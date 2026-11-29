@@ -26,9 +26,11 @@ export function segmentByOffsets(text,tokens=[]) {
   if(cursor<text.length)result.push({surface:text.slice(cursor),morphs:[]});
   return result;
 }
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 export function classifyHeadword(word,pos,hanjaMap,curated={}) {
-  if(curated[word]&&(curated[word].source==="custom"||curated[word].type!=="hanja"||NOUN_POS.has(pos)))
-  return {...curated[word],source:curated[word].source==="custom"?"custom":"curated"};
+  const curatedEntry=hasOwn(curated,word)?curated[word]:null;
+  if(curatedEntry&&(curatedEntry.source==="custom"||curatedEntry.type!=="hanja"||NOUN_POS.has(pos)))
+  return {...curatedEntry,source:curatedEntry.source==="custom"?"custom":"curated"};
   if(/^[a-z]/i.test(word)||pos==="SL")return {type:"loan",gloss:"",source:"pos"};
   if(pos&&(GRAMMAR.test(pos)||NATIVE_POS.has(pos)))return {type:"native",gloss:"",source:"pos"};
   // A homographic Hanja dictionary entry is not proof for verbs, adjectives,
@@ -40,21 +42,20 @@ export function classifyHeadword(word,pos,hanjaMap,curated={}) {
   if(options.length>1)return {type:"ambiguous",gloss:"",choices:options,source:"dictionary"};
   // Unknown lexical nouns are normally rendered as ordinary Hangul, not
   // as alarming "unconfirmed" just because the Hanja dictionary lacks them.
-  if(pos&&NOUN_POS.has(pos))return {type:"native",gloss:"",source:"pos-inferred"};
-  if(pos)return {type:"native",gloss:"",source:"pos-inferred"};
-  return {type:"unknown",gloss:"",source:"no-analysis"};
+  return {type:"native",gloss:"",source:"pos-inferred"};
 }
 export function annotateSpan(span,hanjaMap,curated={}) {
  const surface=span.surface;
  if(!/[가-힣A-Za-z]/.test(surface))return [{text:surface,type:"plain",gloss:""}];
+ const customEntry=hasOwn(curated,surface)?curated[surface]:null;
+ if(customEntry?.source==="custom")return [{text:surface,...customEntry}];
  if(!/[가-힣]/.test(surface))return [{text:surface,type:"loan",gloss:""}];
- if(curated[surface]?.source==="custom")return [{text:surface,...curated[surface]}];
  const morphs=span.morphs||[];
  const main=morphs.find(m=>!/^(J|E)/.test(m.pos||""))||morphs[0];
  const pos=main?.pos;
  // A complete morpheme with grammatical POS must not be converted to Hanja.
  if(pos&&(GRAMMAR.test(pos)||NATIVE_POS.has(pos))){
-  const hint=curated[surface];
+  const hint=hasOwn(curated,surface)?curated[surface]:null;
   // Grammatical evidence must outrank a coincidental curated Hanja homograph.
   return [{text:surface,...(hint?.type==="native"?{...hint,type:"native"}:{type:"native",gloss:"",source:"pos"})}];
  }

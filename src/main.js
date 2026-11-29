@@ -2,7 +2,7 @@ import {Garu} from "garu-ko/browser";
 import {annotateLine} from "./engine.js";
 import {applyGaruLemmaGlosses} from "./lemma-lookup.js";
 import {applyGrammarGlosses} from "./grammar-gloss.js";
-import {fillDictionaryGlosses} from "./krdict.js";
+import {fillDictionaryGlosses,restoreDictionaryAnnotations} from "./krdict.js";
 import {recoverAttestedInflections} from "./inflection-recovery.js";
 import {selectLineGlosses} from "./sense-selection.js";
 import {COMMON_GLOSSARY} from "./glossary.js";
@@ -18,6 +18,7 @@ import {alignProvidedTranslations,translateLines,LINE_CACHE_KEY} from "./line-tr
 import {prepareBrowserTranslator} from "./browser-translation.js";
 import {translateMissing,applyTranslations,translationCandidates,CACHE_KEY} from "./translation.js";
 const $=id=>document.getElementById(id);
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 const helpDialog=$("helpDialog");
 $("helpOpen").addEventListener("click",()=>helpDialog.showModal());
 // Native dialog restores focus and supports Escape; clicking the dimmed
@@ -29,18 +30,17 @@ helpDialog.addEventListener("click",event=>{
 const KEY="korean-lyrics-custom-v1";
 const seed=[
 ["용서","hanja","容恕"],["여자","hanja","女子"],["잔인","hanja","殘忍"],["인연","hanja","因緣"],["후회","hanja","後悔"],["애원","hanja","哀願"],["유혹","hanja","誘惑"],["상처","hanja","傷處"],["변하다","hanja","變"],["변해가는","hanja","變（逐漸改變）"],["최적","hanja","最適"],["분석","hanja","分析"],["중","hanja","中"],["감각","hanja","感覺"],["마비","hanja","麻痺"],["충격","hanja","衝擊"],["자체","hanja","自體"],["시선","hanja","視線"],["고정","hanja","固定"],["계속","hanja","繼續"],["위험","hanja","危險"],["지금","hanja","只今"],["순간","hanja","瞬間"],["직전","hanja","直前"],["이미","native","已經"],["매일","hanja","每日"],["세상","hanja","世上"],["부족","hanja","不足"],["이해","hanja","理解"],["농담","hanja","弄談"],["사소","hanja","些少"],["수","native","可以／可能（依存名詞）"],
-["사랑","native","愛"],["마음","native","心"],["미움","native","恨"],["왜","native","為什麼"],["나","native","我"],["너","native","你"],["너는","native","你"],["나를","native","我（受詞）"],["너를","native","你（受詞）"],["내가","native","我（主格）"],["니가","native","你（口語）"],["날","native","我（受詞）"],["널","native","你（受詞）"],["네가","native","你（主格）"],["그","native","那"],["다시","native","再"],["모두","native","全部"],["모든","native","所有"],["못","native","不能"],["해","native","做"],["울리니","native","讓人哭嗎"],["아프게만","native","只讓人痛苦"],["아파","native","痛"],["만나서","native","見面後"],["주는데","native","給了卻"],["준","native","給的"],["만큼","native","程度"],["돌려줄","native","還給"],["거야","native","會的"],["나쁜","native","壞的"],["하지","native","做"],["마","native","不要"],["같아","native","像"],["길이","native","路／長度（依語境）"],["끝에","native","結束時"],["찾아오면","native","找上門時"],["비로소","native","直到此時"],["남는","native","留下的"],["뿐","native","僅"],["마음이","native","心"],["떠나","native","離開"],["차디찬","native","冰冷的"],["눈빛이","native","眼神"],["싫었어","native","討厭"],["또","native","又"],["다른","native","其他"],["있을","native","有"],["테니","native","因為會"],["뭔데","native","是什麼"],["숨죽여가며","native","屏住呼吸"],["잡고","native","抓住"],["싶었을까","native","曾想要嗎"],["멈출","native","停"],["없어","native","沒有"],["어쩌다","native","怎麼會"],["우린","native","我們"],["이미","native","已經"],["별","native","星"],["불","native","火"],["빛","native","光"],["무지개","native","彩虹"],["놀아줄게","native","陪你玩"],["가진","native","擁有的"],["포스","loan","force"],["에너지","loan","energy"],["네온","loan","neon"],["시스템","loan","system"],["라이트","loan","light"],["드럼","loan","drum"],["포커스","loan","focus"],["컴퓨터","loan","computer"],["버스","loan","bus"],["카메라","loan","camera"],["커피","loan","coffee"]
+["사랑","native","愛"],["마음","native","心"],["미움","native","恨"],["왜","native","為什麼"],["나","native","我"],["너","native","你"],["너는","native","你"],["나를","native","我（受詞）"],["너를","native","你（受詞）"],["내가","native","我（主格）"],["니가","native","你（口語）"],["날","native","我（受詞）"],["널","native","你（受詞）"],["네가","native","你（主格）"],["그","native","那"],["다시","native","再"],["모두","native","全部"],["모든","native","所有"],["못","native","不能"],["해","native","做"],["울리니","native","讓人哭嗎"],["아프게만","native","只讓人痛苦"],["아파","native","痛"],["만나서","native","見面後"],["주는데","native","給了卻"],["준","native","給的"],["만큼","native","程度"],["돌려줄","native","還給"],["거야","native","會的"],["나쁜","native","壞的"],["하지","native","做"],["마","native","不要"],["같아","native","像"],["길이","native","路／長度（依語境）"],["끝에","native","結束時"],["찾아오면","native","找上門時"],["비로소","native","直到此時"],["남는","native","留下的"],["뿐","native","僅"],["마음이","native","心"],["떠나","native","離開"],["차디찬","native","冰冷的"],["눈빛이","native","眼神"],["싫었어","native","討厭"],["또","native","又"],["다른","native","其他"],["있을","native","有"],["테니","native","因為會"],["뭔데","native","是什麼"],["숨죽여가며","native","屏住呼吸"],["잡고","native","抓住"],["싶었을까","native","曾想要嗎"],["멈출","native","停"],["없어","native","沒有"],["어쩌다","native","怎麼會"],["우린","native","我們"],["별","native","星"],["불","native","火"],["빛","native","光"],["무지개","native","彩虹"],["놀아줄게","native","陪你玩"],["가진","native","擁有的"],["포스","loan","force"],["에너지","loan","energy"],["네온","loan","neon"],["시스템","loan","system"],["라이트","loan","light"],["드럼","loan","drum"],["포커스","loan","focus"],["컴퓨터","loan","computer"],["버스","loan","bus"],["카메라","loan","camera"],["커피","loan","coffee"]
 ];
 const curated=Object.fromEntries(seed.map(([word,type,gloss])=>[word,{type,gloss,source:"seed"}]));
 let custom={};try{const saved=JSON.parse(localStorage.getItem(KEY)||"{}");if(saved&&!Array.isArray(saved)&&typeof saved==="object")custom=saved;}catch{}
 const overrides=()=>({...curated,...custom});
-let analyzer=null,hanja=new Map(),initialized=false,lines=[],currentSelected=null,translationController=null,renderSerial=0,showChinese=false,lineTranslations=[],songSearchController=null,lyricImportController=null;
+let analyzer=null,hanja=new Map(),initialized=false,lines=[],translationController=null,renderSerial=0,showChinese=false,lineTranslations=[],songSearchController=null,lyricImportController=null;
 let lineCache=loadCache(localStorage,LINE_CACHE_KEY),translations=loadCache(localStorage,CACHE_KEY);
 let browserTranslator=null;
 let browserTranslatorPending=null;
-function needsAutomaticKoreanTranslation(){
- const sourceLines=splitLyrics($("source").value.replace(/\r\n?/g,"\n"));
- const supplied=alignProvidedTranslations(sourceLines,$("providedChinese").value);
+function needsAutomaticKoreanTranslation(sourceLines=splitLyrics($("source").value),providedText=$("providedChinese").value){
+ const supplied=alignProvidedTranslations(sourceLines,providedText);
  return sourceLines.some((line,i)=>/[가-힣]/u.test(line)&&!supplied[i]);
 }
 function getBrowserTranslator(userGesture=false){
@@ -126,7 +126,7 @@ function enhanceLine(parts,tokens=[],source=parts.map(p=>p.text).join("")){
  // Do not apply song-specific word patches or Chinese-sentence-to-Hanja rules.
  parts=completeUnannotatedKorean(parts);
  for(const part of parts){
-  if(["native","unknown","ambiguous"].includes(part.type)&&!part.gloss&&COMMON_GLOSSARY[part.text]){
+  if(["native","unknown","ambiguous"].includes(part.type)&&!part.gloss&&hasOwn(COMMON_GLOSSARY,part.text)){
    part.gloss=COMMON_GLOSSARY[part.text];
    part.translationSource="lexicon";
   }
@@ -143,10 +143,39 @@ function analyzeLine(input){
   return enhanceLine(annotateLine(input,[],hanja,overrides()),[],input);
  }
 }
+function wordTooltip(w){
+ if(w.source==="custom")return "已儲存的自訂詞義，點擊可修改";
+ if(w.translationSource==="KRDICT-inflection")return "韓國語基礎詞典收錄的動詞活用與詞義，點擊可修正";
+ if(w.translationSource==="KRDICT")return "韓國語基礎詞典（繁體中文詞義），點擊可修正";
+ if(w.translationSource==="garu-compound")return "Garu 複合詞還原 + 內建詞義，點擊可修正";
+ if(w.translationSource==="garu-lemma")return "Garu 還原詞幹 + 內建詞義，點擊可修正";
+ if(w.translationSource==="grammar-evidence")return "韓語文法結構標註，點擊可修正";
+ if(w.translationSource==="MyMemory")return w.contextEvidence==="not-literal"
+  ?"單字機譯未在整句中文逐字出現；整句可能使用不同表達，點擊可修正"
+  :"MyMemory 單字機譯，請依整句確認；點擊修改";
+ if(w.translationSource==="lexicon"||w.translationSource?.startsWith("curated"))return "內建中文詞義，點擊可修正";
+ if(w.choices?.length)return "候選："+w.choices.join("／")+"（點擊選擇）";
+ return "點擊修改詞源與註解";
+}
+function lineTranslationTooltip(source){
+ if(source==="provided")return "自行提供的中文譯文";
+ if(source==="Browser")return "瀏覽器內建翻譯，並非官方版本";
+ return "MyMemory 機器翻譯，並非官方版本";
+}
+output.addEventListener("click",event=>{
+ const el=event.target.closest(".word[data-line][data-word]");
+ if(el&&output.contains(el))edit(Number(el.dataset.line),Number(el.dataset.word));
+});
+output.addEventListener("keydown",event=>{
+ if(event.key!=="Enter"&&event.key!==" ")return;
+ const el=event.target.closest(".word[data-line][data-word]");
+ if(el&&output.contains(el)){event.preventDefault();edit(Number(el.dataset.line),Number(el.dataset.word));}
+});
 function draw(){
   const input=$("source").value.replace(/\r\n?/g,"\n");
-  output.replaceChildren();
+  const fragment=document.createDocumentFragment();
   const stats={hanja:0,native:0,loan:0,unknown:0,ambiguous:0};
+  let sourced=0;
   for(let i=0;i<lines.length;i++){
     const entry=document.createElement("div");entry.className="lyric-entry";
     const div=document.createElement("div");div.className="lyric-line";
@@ -155,31 +184,42 @@ function draw(){
       if(w.type==="plain"){div.append(document.createTextNode(w.text));continue;}
       const element=document.createElement("span");
       element.className="word "+(["ambiguous","unknown"].includes(w.type)?"native":w.type);
-      element.tabIndex=0;element.title=w.translationSource==="KRDICT-inflection"?"韓國語基礎詞典收錄的動詞活用與詞義，點擊可修正":w.translationSource==="KRDICT"?"韓國語基礎詞典（繁體中文詞義），點擊可修正":w.translationSource==="garu-lemma"?"Garu 還原詞幹 + 內建詞義，點擊可修正":w.translationSource==="MyMemory"?(w.contextEvidence==="not-literal"?"單字機譯未在整句中文逐字出現；整句可能使用不同表達，點擊可修正":"MyMemory 單字機譯，請依整句確認；點擊修改"):w.translationSource?.startsWith("curated")?"內建中文詞義，點擊可修正":w.choices?.length?"候選："+w.choices.join("／")+"（點擊選擇）":"點擊修改詞源與註解";
+      element.tabIndex=0;
+      element.dataset.line=String(i);
+      element.dataset.word=String(j);
+      element.title=wordTooltip(w);
       element.append(document.createTextNode(w.text));
-      if(displayAnnotation(w)){
+      const annotation=displayAnnotation(w);
+      if(annotation){
         const note=document.createElement("span");note.className="gloss";
         // Only display meanings that pass the current evidence filters.
-        note.textContent="("+displayAnnotation(w).replace(/^≈/,"")+")";
+        note.textContent="("+annotation+")";
         element.append(note);
+        if(w.translationSource==="KRDICT"||w.translationSource==="KRDICT-inflection")sourced++;
       }
-      element.addEventListener("click",()=>edit(i,j));
-      element.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();edit(i,j);}});
       div.append(element);
       stats[w.type]=(stats[w.type]||0)+1;
     }
     entry.append(div);
-    if(showChinese&&lineTranslations[i]?.text){const translation=document.createElement("div");translation.className="line-translation";translation.dataset.source=lineTranslations[i].source||"";translation.textContent=lineTranslations[i].text;translation.title=lineTranslations[i].source==="provided"?"自行提供的中文譯文":"MyMemory 機器翻譯，並非官方版本";entry.append(translation);}
-    output.append(entry);
+    if(showChinese&&lineTranslations[i]?.text){
+      const translation=document.createElement("div");
+      translation.className="line-translation";
+      translation.dataset.source=lineTranslations[i].source||"";
+      translation.textContent=lineTranslations[i].text;
+      translation.title=lineTranslationTooltip(lineTranslations[i].source);
+      entry.append(translation);
+    }
+    fragment.append(entry);
   }
+  output.replaceChildren(fragment);
   const coverage=countKoreanCoverage(lines,{displayGloss:displayAnnotation});
-  const sourced=lines.flat().filter(p=>p.translationSource==="KRDICT"&&displayAnnotation(p)).length;
   status.textContent="詞典 "+hanja.size.toLocaleString()+" 筆｜漢字詞 "+stats.hanja+
    "｜韓文詞義 "+coverage.glossed+"/"+coverage.words+
    "｜開源詞典補充 "+sourced+"｜未標註 "+coverage.missing+"｜外來語 "+stats.loan;
   syncOutputTitle();
-  $("download").disabled=!input.trim();$("downloadPdf").disabled=!input.trim();$("copy").disabled=!input.trim();
-  $("openReader").disabled=!input.trim();
+  const hasOutput=lines.length>0&&Boolean(input.trim());
+  $("download").disabled=!hasOutput;$("downloadPdf").disabled=!hasOutput;$("copy").disabled=!hasOutput;
+  $("openReader").disabled=!hasOutput;
   refreshReader();
 }
 function setLoading(isLoading,detail="正在分析詞彙與取得中文註解…"){
@@ -187,13 +227,14 @@ function setLoading(isLoading,detail="正在分析詞彙與取得中文註解…
  output.hidden=isLoading;
  status.hidden=isLoading;
  if(isLoading){loadingDetail.textContent=detail;output.replaceChildren();status.textContent="";}
- $("annotate").disabled=isLoading;
+ const hasOutput=lines.length>0&&Boolean($("source").value.trim());
+ $("annotate").disabled=isLoading||!initialized;
  $("toggleChinese").disabled=isLoading;
  $("sample").disabled=isLoading;
- $("download").disabled=isLoading;
- $("downloadPdf").disabled=isLoading;
- $("copy").disabled=isLoading;
- $("openReader").disabled=isLoading||!lines.length;
+ $("download").disabled=isLoading||!hasOutput;
+ $("downloadPdf").disabled=isLoading||!hasOutput;
+ $("copy").disabled=isLoading||!hasOutput;
+ $("openReader").disabled=isLoading||!hasOutput;
  if(isLoading&&readerDialog.open)readerDialog.close();
 }
 async function render({translatorPromise=null}={}){
@@ -205,35 +246,37 @@ async function render({translatorPromise=null}={}){
  const serial=++renderSerial;
  const source=$("source").value.replace(/\r\n?/g,"\n");
  if(!source.trim()){
-  lines=[];setLoading(false);output.replaceChildren();status.textContent="";$("openReader").disabled=true;message("");return;
+  lines=[];lineTranslations=[];setLoading(false);output.replaceChildren();status.textContent="";message("");return;
  }
  setLoading(true);
  message("");
  // Paint the loader before the potentially expensive morphological analysis.
  await new Promise(resolve=>requestAnimationFrame(resolve));
  if(controller.signal.aborted||serial!==renderSerial)return;
- let result;
+ let result,unsavedWordItems=0;
  try{
   const koreanLines=splitLyrics(source);
+  const providedText=$("providedChinese").value;
   // Prefer browser-local translation, with MyMemory as automatic fallback.
-  if(needsAutomaticKoreanTranslation()){
+  if(needsAutomaticKoreanTranslation(koreanLines,providedText)){
    loadingDetail.textContent="正在確認瀏覽器韓中翻譯是否可用…";
-   browserTranslator=await (translatorPromise||getBrowserTranslator(false));
+   const resolved=await (translatorPromise||getBrowserTranslator(false));
+   if(resolved)browserTranslator=resolved;
    if(controller.signal.aborted||serial!==renderSerial)return;
   }
   // Stage 1: translate the whole sentence BEFORE morphological annotation.
   // Even with Chinese subtitles hidden, its meaning guides disambiguation.
   loadingDetail.textContent="先翻譯完整韓文句子…";
   const lineResult=await translateLines(koreanLines,{
-    provided:$("providedChinese").value,cache:lineCache,signal:controller.signal,browserTranslator,
+    provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,
     onProgress:({attempted,total})=>{
       if(!controller.signal.aborted&&serial===renderSerial)
         loadingDetail.textContent="整句翻譯中 "+attempted+" / "+total+"…";
     }
   });
+  if(lineResult.translated)saveCache(localStorage,LINE_CACHE_KEY,lineCache);
   if(controller.signal.aborted||serial!==renderSerial)return;
   lineTranslations=lineResult.rows;
-  saveCache(localStorage,LINE_CACHE_KEY,lineCache);
 
   // Stage 2: Garu and the etymology dictionary classify Korean tokens.
   // A Chinese rendering never proves a Chinese-character origin.
@@ -262,7 +305,14 @@ async function render({translatorPromise=null}={}){
     loadingDetail.textContent="正在補充尚未收錄的韓文詞義…";
     result=await translateMissing(lines,{
       cache:translations,contexts:koreanLines,signal:controller.signal,
-      onItem:()=>{saveCache(localStorage,CACHE_KEY,translations);}
+      onItem:()=>{
+        unsavedWordItems++;
+        if(unsavedWordItems>=5){saveCache(localStorage,CACHE_KEY,translations);unsavedWordItems=0;}
+      },
+      onProgress:({attempted,total:requestTotal})=>{
+        if(!controller.signal.aborted&&serial===renderSerial)
+          loadingDetail.textContent="正在補充韓文詞義 "+attempted+" / "+requestTotal+"…";
+      }
     });
   }
   if(controller.signal.aborted||serial!==renderSerial)return;
@@ -271,7 +321,6 @@ async function render({translatorPromise=null}={}){
   // align individual words; preserve complete lexical annotations.
   lines=selectLineGlosses(lines,lineTranslations);
   lines=validateAnnotationLines(lines,lineTranslations,{custom});
-  saveCache(localStorage,CACHE_KEY,translations);
   if(controller.signal.aborted||serial!==renderSerial)return;
   draw();setLoading(false);
   const missing=result?result.failed+Math.max(0,result.total-result.attempted):0;
@@ -282,26 +331,44 @@ async function render({translatorPromise=null}={}){
   console.error(e);
   draw();setLoading(false);
   message("翻譯服務暫時無法完成，已保留原文及現有詞典註解。");
+ }finally{
+  if(unsavedWordItems>0)saveCache(localStorage,CACHE_KEY,translations);
  }
 }
+const editorDialog=$("editor");
+editorDialog.addEventListener("click",event=>{
+ if(event.target===editorDialog)editorDialog.close();
+});
+$("editWord").addEventListener("input",()=>$("editWord").setCustomValidity(""));
 function edit(i,j){
-  currentSelected={i,j};
-  const w=lines[i][j];
+  const w=lines[i]?.[j];
+  if(!w)return;
+  $("editWord").setCustomValidity("");
   $("editWord").value=w.text;$("editGloss").value=displayAnnotation(w)||"";
   $("editType").value=["hanja","native","loan","unknown"].includes(w.type)?w.type:"hanja";
   if(w.choices?.length) {
     $("editGloss").placeholder="漢字候選："+w.choices.join("／");
   } else $("editGloss").placeholder="例如：容恕";
-  $("editor").showModal();
+  editorDialog.showModal();
 }
 $("editForm").addEventListener("submit",e=>{
   if(e.submitter?.value!=="save")return;
-  const word=$("editWord").value.trim(),type=$("editType").value,gloss=$("editGloss").value.trim();
-  if(!/^[가-힣]+$/.test(word)){e.preventDefault();message("詞彙請輸入純韓文。");return;}
+  const wordInput=$("editWord");
+  const word=wordInput.value.trim(),type=$("editType").value,gloss=$("editGloss").value.trim();
+  if(!/^(?:[가-힣]+|[A-Za-z][A-Za-z0-9'_’\-]*)$/.test(word)){
+    e.preventDefault();
+    wordInput.setCustomValidity("詞彙請輸入純韓文或英文單字。");
+    wordInput.reportValidity();
+    return;
+  }
+  wordInput.setCustomValidity("");
   custom[word]={type,gloss,source:"custom"};try{localStorage.setItem(KEY,JSON.stringify(custom));}catch{}
-  // Local correction must not start dozens of MyMemory calls again.
-  lines=splitLyrics($("source").value).map(analyzeLine);
+  // Local correction must not start dozens of MyMemory calls again,
+  // while preserving already-fetched KRDICT / attested-inflection glosses.
+  const previousLines=lines;
   const sourceLines=splitLyrics($("source").value);
+  lines=sourceLines.map(analyzeLine);
+  restoreDictionaryAnnotations(lines,previousLines,custom);
   applyTranslations(lines,translations,{contexts:sourceLines});
   lines=selectLineGlosses(lines,lineTranslations);
   lines=validateAnnotationLines(lines,lineTranslations,{custom});
@@ -310,7 +377,11 @@ $("editForm").addEventListener("submit",e=>{
 function esc(x){return String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function exportMarkup(){
 const title=$("title").value.trim()||"韓語歌詞詞源對照";
-const body=lines.map((parts,index)=>'<div class="line">'+parts.map(p=>p.type==="plain"?esc(p.text):'<span class="'+(["ambiguous","unknown"].includes(p.type)?"native":p.type)+'">'+esc(p.text)+(displayAnnotation(p)?'<small>('+esc(displayAnnotation(p).replace(/^≈/,""))+')</small>':"")+'</span>').join("")+'</div>'+(showChinese&&lineTranslations[index]?.text?'<div class="translation">'+esc(lineTranslations[index].text)+'</div>':"")).join("\n");
+const body=lines.map((parts,index)=>'<div class="line">'+parts.map(p=>{
+ if(p.type==="plain")return esc(p.text);
+ const annotation=displayAnnotation(p);
+ return '<span class="'+(["ambiguous","unknown"].includes(p.type)?"native":p.type)+'">'+esc(p.text)+(annotation?'<small>('+esc(annotation)+')</small>':"")+'</span>';
+}).join("")+'</div>'+(showChinese&&lineTranslations[index]?.text?'<div class="translation">'+esc(lineTranslations[index].text)+'</div>':"")).join("\n");
 return '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{background:#10151e;color:white;font:19px/2 system-ui,"Noto Sans KR","Noto Sans TC",sans-serif;max-width:820px;margin:35px auto;padding:0 20px}.hanja{color:#ff667e}.native{color:white}.loan{color:#c69bff}.unknown{color:#ffc77d}small{font-size:.74em;opacity:.8}.line{white-space:pre;min-height:1.6em;width:max-content;min-width:100%}small{white-space:nowrap}.translation{white-space:pre;color:#b7cced;font-size:.85em;border-left:2px solid #42658d;padding-left:12px;margin-bottom:10px}</style><h1>'+esc(title)+'</h1>'+body+'</html>';
 }
 function download(name,body,type){const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
@@ -433,7 +504,7 @@ $("annotate").onclick=()=>{
 };
 
 $("sample").onclick=()=>{$("artist").value="";$("providedChinese").value="";$("title").value="詞源對照範例";$("source").value="왜 너는 나를 만나서\n용서 못 해\n감각도 마비 충격 그 자체\n시선 고정 Li li like that\n사랑이 너무 아파";render();};
-$("clear").onclick=()=>{resetSongSearch();$("source").value="";$("title").value="";$("artist").value="";$("providedChinese").value="";$("songResults").replaceChildren();$("songSearchStatus").textContent="";render();};
+$("clear").onclick=()=>{resetSongSearch();$("source").value="";$("title").value="";$("artist").value="";$("providedChinese").value="";render();};
 $("title").addEventListener("input",syncOutputTitle);
 function safeFilename(title){
  return String(title).replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").trim().slice(0,90)||"韓語歌詞";
@@ -456,6 +527,6 @@ $("downloadPdf").onclick=async()=>{
   button.disabled=!lines.length||!$("source").value.trim()||!loading.hidden;
  }
 };
-$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(lines.map((parts,i)=>{const annotated=parts.map(p=>p.text+(displayAnnotation(p)?"("+displayAnnotation(p)+")":"")).join("");return showChinese&&lineTranslations[i]?.text?annotated+"\n"+lineTranslations[i].text:annotated;}).join("\n"));message("已複製標註文字。");}catch{message("複製失敗，請下載 HTML。");}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(lines.map((parts,i)=>{const annotated=parts.map(p=>{const ann=displayAnnotation(p);return p.text+(ann?"("+ann+")":"");}).join("");return showChinese&&lineTranslations[i]?.text?annotated+"\n"+lineTranslations[i].text:annotated;}).join("\n"));message("已複製標註文字。");}catch{message("複製失敗，請下載 HTML。");}};
 $("annotate").disabled=true;
 initialize();

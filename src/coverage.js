@@ -2,22 +2,24 @@
 // them into several *unannotated* fragments. Otherwise each fragment can be
 // sent to translation alone ("한" instead of "꾸준한"), yielding empty glosses.
 // Do not combine words that already contain confirmed Hanjas or meanings.
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 export function completeUnannotatedKorean(parts, surfaceGlossary={}){
  const result=[];
  let pending=[];
  const flush=()=>{
   if(!pending.length)return;
   const text=pending.map(p=>p.text).join("");
+  const surfaceGloss=hasOwn(surfaceGlossary,text)?surfaceGlossary[text]:"";
   if(pending.length===1){
    const token=pending[0];
-   if(!token.gloss&&surfaceGlossary[text]){
-    result.push({...token,gloss:surfaceGlossary[text],translationSource:"curated"});
+   if(!token.gloss&&surfaceGloss){
+    result.push({...token,gloss:surfaceGloss,translationSource:"curated"});
    }else result.push(token);
   }else{
    result.push({
-    text,type:"native",gloss:surfaceGlossary[text]||"",
+    text,type:"native",gloss:surfaceGloss||"",
     source:"surface-recovered",
-    ...(surfaceGlossary[text]?{translationSource:"curated"}:{})
+    ...(surfaceGloss?{translationSource:"curated"}:{})
    });
   }
   pending=[];

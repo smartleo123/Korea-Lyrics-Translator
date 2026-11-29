@@ -1,7 +1,7 @@
 // Optional no-key Korean->Chinese learner dictionary; on-demand shards only.
 // Data: Korean Basic Dictionary / basickorean-vocab, CC BY-SA 2.0 KR.
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
-import {selectSense,senseOptions,phraseEvidence} from "./sense-selection.js";
+import {senseOptions,phraseEvidence} from "./sense-selection.js";
 export const DICTIONARY_SOURCE="https://github.com/basickorean/basickorean-vocab";
 export const DICTIONARY_REVISION="01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1";
 export const DICTIONARY_BASE="https://cdn.jsdelivr.net/gh/basickorean/basickorean-vocab@"+DICTIONARY_REVISION+"/shards/tr/zh/";
@@ -18,6 +18,7 @@ function remember(key,promise){
 
 let openCCPromise;
 const HANGUL=/^[가-힣]+$/u;
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 export function keyForLemma(lemma){
  if(!HANGUL.test(lemma))return null;
  return [...lemma][0].codePointAt(0).toString(16);
@@ -65,25 +66,72 @@ export function getDictionaryConverter(){
  ).catch(error=>{openCCPromise=null;throw error;});
  return openCCPromise;
 }
-export async function dictionaryShard(key,{fetcher=fetch,signal,baseUrl=DICTIONARY_BASE}={}){
+export async function dictionaryShard(key,{fetcher=fetch,signal,baseUrl=DICTIONARY_BASE,timeoutMs=10000}={}){
  if(!/^[a-f0-9]{4,6}$/.test(key))return null;
+ if(signal?.aborted)throw Error("詞典查詢已取消");
  // Sharing a pending Promise deduplicates duplicate words and repeated song lines.
  const cacheKey=baseUrl+key;
  if(!SHARD_CACHE.has(cacheKey)){
-  const pending=(async()=>{
-   const response=await fetcher(baseUrl+key+".json",{signal});
-   if(!response.ok)throw Error("Dictionary HTTP "+response.status);
-   const data=await response.json();
-   if(!data||Array.isArray(data)||typeof data!=="object")throw Error("Invalid dictionary shard");
-   return data;
+  const controller=new AbortController();
+  let pending;
+  const evict=()=>{if(pending&&SHARD_CACHE.get(cacheKey)===pending)SHARD_CACHE.delete(cacheKey);};
+  const onAbort=()=>{evict();controller.abort();};
+  signal?.addEventListener("abort",onAbort,{once:true});
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  pending=(async()=>{
+   try{
+    const response=await fetcher(baseUrl+key+".json",{signal:controller.signal});
+    if(!response.ok)throw Error("Dictionary HTTP "+response.status);
+    const data=await response.json();
+    if(!data||Array.isArray(data)||typeof data!=="object")throw Error("Invalid dictionary shard");
+    return data;
+   }finally{
+    clearTimeout(timer);
+    signal?.removeEventListener("abort",onAbort);
+   }
   })();
   remember(cacheKey,pending);
-  pending.catch(()=>{if(SHARD_CACHE.get(cacheKey)===pending)SHARD_CACHE.delete(cacheKey);});
+  pending.catch(evict);
  }else{
   // Recently used shards stay resident; seldom used shards are evicted.
   remember(cacheKey,SHARD_CACHE.get(cacheKey));
  }
  return SHARD_CACHE.get(cacheKey);
+}
+export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={}){
+ if(!Array.isArray(previousLines)||!previousLines.length)return nextLines;
+ for(let i=0;i<nextLines.length&&i<previousLines.length;i++){
+  const prevByPos=new Map();
+  let prevOffset=0;
+  for(const part of previousLines[i]||[]){
+   const key=prevOffset+":"+part.text;
+   if(part.translationSource==="KRDICT"||part.translationSource==="KRDICT-inflection"){
+    prevByPos.set(key,part);
+   }
+   prevOffset+=part.text.length;
+  }
+  if(!prevByPos.size)continue;
+  let offset=0;
+  for(const part of nextLines[i]||[]){
+   const key=offset+":"+part.text;
+   offset+=part.text.length;
+   if(part.source==="custom"||hasOwn(custom,part.text))continue;
+   const prev=prevByPos.get(key);
+   if(!prev||!prev.gloss)continue;
+   if(prev.translationSource==="KRDICT-inflection"){
+    part.type=prev.type;
+    part.source=prev.source;
+    part.gloss=prev.gloss;
+    if(prev.lemma)part.lemma=prev.lemma;
+    part.translationSource=prev.translationSource;
+   }else if(prev.translationSource==="KRDICT"&&!part.gloss&&["native","unknown"].includes(part.type)&&part.source!=="grammar"){
+    part.gloss=prev.gloss;
+    if(prev.lemma)part.lemma=prev.lemma;
+    part.translationSource=prev.translationSource;
+   }
+  }
+ }
+ return nextLines;
 }
 export async function fillDictionaryGlosses(lines,{
  fetcher=fetch,signal,converter,onProgress=()=>{},contexts=[],baseUrl=DICTIONARY_BASE,maxShards=Infinity,concurrency=4

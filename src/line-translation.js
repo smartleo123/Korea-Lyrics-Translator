@@ -23,14 +23,18 @@ export function alignProvidedTranslations(koreanLines,provided){
  }
  return out;
 }
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 export async function translateLines(koreanLines,{provided="",cache={},fetcher=fetch,signal,onProgress=()=>{},limit=70,browserTranslator=null}={}){
  const out=alignProvidedTranslations(koreanLines,provided);
  let translated=0,failed=0,attempted=0,consecutiveFailures=0,stopped=false;
  const unique=new Map();
- koreanLines.forEach((text,i)=>{
-  if(!text.trim()||out[i])return;
-  const browserCache=cache[cacheKey("Browser",text)];
-  const memoryCache=cache[cacheKey("MyMemory",text)];
+ koreanLines.forEach((rawText,i)=>{
+  const text=rawText.trim();
+  if(!text||out[i]||!/[가-힣]/u.test(text))return;
+  const browserKey=cacheKey("Browser",text);
+  const memoryKey=cacheKey("MyMemory",text);
+  const browserCache=hasOwn(cache,browserKey)?cache[browserKey]:undefined;
+  const memoryCache=hasOwn(cache,memoryKey)?cache[memoryKey]:undefined;
   if(browserTranslator&&typeof browserCache==="string"&&usableTranslation(browserCache,text)){
    out[i]={text:browserCache,source:"Browser"};return;
   }
@@ -51,9 +55,12 @@ export async function translateLines(koreanLines,{provided="",cache={},fetcher=f
      result=usableTranslation(await browserTranslator.translate(text,{signal}),text);
      if(result)provider="Browser";
     }catch{result="";}
+    if(signal?.aborted)break;
    }
    if(!result){
-    result=usableTranslation(cache[cacheKey("MyMemory",text)],text)||
+    const memoryKey=cacheKey("MyMemory",text);
+    const cachedMemory=hasOwn(cache,memoryKey)?cache[memoryKey]:undefined;
+    result=usableTranslation(cachedMemory,text)||
       usableTranslation(await translateOne(text,{fetcher,signal,maxChars:500}),text);
    }
    if(result){

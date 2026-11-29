@@ -67,3 +67,17 @@ test("a noun followed by an attested particle is not mislabeled using a full-for
  assert.equal(parts[1].text,"도");
  assert.equal(parts.map(p=>p.text).join(""),"음악도");
 });
+test("Object.prototype property names never collide with curated overrides",()=>{
+ const result=classifyHeadword("constructor","SL",hanja,curated);
+ assert.equal(result.type,"loan");
+ assert.equal(result.source,"pos");
+ const spanResult=annotateSpan({surface:"toString",morphs:[]},hanja,curated);
+ assert.equal(spanResult[0].type,"loan");
+});
+test("custom user overrides apply to Latin loanwords",()=>{
+ const override={like:{type:"loan",gloss:"喜歡",source:"custom"}};
+ const parts=annotateSpan({surface:"like",morphs:[]},hanja,override);
+ assert.equal(parts[0].type,"loan");
+ assert.equal(parts[0].gloss,"喜歡");
+ assert.equal(parts[0].source,"custom");
+});

@@ -16,9 +16,10 @@ export function lexicalContextEvidence(gloss,sentence){
  }
  return "not-literal";
 }
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 export function validateWordAnnotations(parts,sentence,{custom={}}={}){
  return parts.map(part=>{
-  if(!part.gloss||custom[part.text]||part.source==="custom")return part;
+  if(!part.gloss||(hasOwn(custom,part.text)&&custom[part.text])||part.source==="custom")return part;
   if(part.type==="loan")return part;
   const evidence=lexicalContextEvidence(part.gloss,sentence);
   if(part.type==="hanja")return part;

@@ -142,3 +142,33 @@ test('song title matching retries Hangul artist spelling before returning empty'
  assert.equal(songs.length,1);
  assert.deepEqual(params,['BESTie','베스티']);
 });
+test('decodeSyncedLyrics strips repeated timestamps and indented metadata tags',()=>{
+ const raw='  [ar:IU]\n[00:01.00][01:02.50]첫 줄\n[00:05.00]두 번째 줄';
+ assert.equal(decodeSyncedLyrics(raw),'첫 줄\n두 번째 줄');
+});
+test('3-alias artist group falls back to Hangul spelling from 3rd alias',async()=>{
+ const searched=[];
+ const fetcher=async(url)=>{
+  const q=new URL(url).searchParams.get('q');searched.push(q);
+  return {ok:true,json:async()=>q==='소녀시대'?
+   [{id:950,trackName:'다시 만난 세계',artistName:'소녀시대',albumName:'Into The New World'}]:[]};
+ };
+ const hits=await searchArtistTracks('SNSD',{fetcher});
+ assert.deepEqual(searched,['SNSD',"Girls' Generation",'소녀시대']);
+ assert.equal(hits.length,1);
+});
+test('groupArtistTracks merges apostrophe variants and fallback preserves network errors',async()=>{
+ const grouped=groupArtistTracks([
+  {id:1,name:"It's Me",artist:'ILLIT',album:'A'},
+  {id:2,name:'It’s Me',artist:'ILLIT',album:'B'}
+ ]);
+ assert.equal(grouped.length,1);
+ assert.equal(grouped[0].versions.length,2);
+ await assert.rejects(
+  getKoreanLyricsWithFallback(grouped[0].versions[0],grouped[0].versions,{
+   fetcher:async()=>({ok:false,status:503}),
+   searcher:async()=>[]
+  }),
+  /HTTP 503/
+ );
+});
