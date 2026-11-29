@@ -8,3 +8,9 @@ const rank=(source,context='',entries=core)=>rankKoreanSenses(tr,entries,'눈',s
 test('Korean examples can distinguish senses when Chinese context is missing',()=>assert.equal(rank('눈을 감고 잠을 자요'),'眼睛'));
 test('mismatched dictionary groups never get silently paired',()=>assert.equal(rank('눈을 감고 잠을 자요','',core.slice(0,1)),'雪'));
 test('strong Chinese evidence survives weak Korean overlap',()=>assert.equal(rank('눈을 감고 잠을 자요','白雪'),'雪'));
+
+test("Chinese dictionary definitions retain evidence when label synonyms differ",()=>{
+ const tr2=[[["清晰","明晰明确"]],[["聰慧","聰明伶俐"]]];
+ const core2=[{s:[{d:"분명하다",ex:[]}]},{s:[{d:"영리하다",ex:[]}]}];
+ assert.equal(rankKoreanSenses(tr2,core2,"똑똑하다","아이가 똑똑해요",x=>x,"孩子很聰明","聰慧",phraseEvidence,senseOptions),"聰慧");
+});

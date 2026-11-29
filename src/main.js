@@ -319,7 +319,13 @@ async function render({translatorPromise=null}={}){
   // Fill missing meanings from a real Korean learner dictionary before
   // calling an approximate translation service.
   loadingDetail.textContent="正在查詢開源韓中詞典…";
-  const dictionaryResult=await fillDictionaryGlosses(lines,{signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
+  let koreanContext=false;
+  try{
+   const quality=await fetch(import.meta.env.BASE_URL+"sense-quality.json",{signal:controller.signal});
+   if(quality.ok)koreanContext=(await quality.json()).enabled===true;
+  }catch{}
+  if(controller.signal.aborted||serial!==renderSerial)return;
+  const dictionaryResult=await fillDictionaryGlosses(lines,{koreanContext,signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
     if(!controller.signal.aborted&&serial===renderSerial)
       loadingDetail.textContent="開源詞典查詢中 "+completed+" / "+total+"…";
   }});

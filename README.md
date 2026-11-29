@@ -124,3 +124,6 @@ Standalone morphologically identified particles/endings are no longer sent as le
 
 ### Korean source evidence experiment
 The sense benchmark compares first-sense baseline, Chinese context, and Korean dictionary example evidence. Pairing requires identical group and sense counts. Experimental Korean ranking is disabled in production until measured; source examples are retrieved from the pinned dictionary rather than embedded song answers.
+
+### Sense release gate
+Preserve Chinese definition evidence when adding Korean examples. CI logs individual misses and improvements/regressions, and writes sense-quality.json. Production enables the experimental ranker only on full diagnostic coverage, zero network errors, a net improvement and no newly failing cases. This is a conservative development-set gate, not independent validation or real lyric accuracy.

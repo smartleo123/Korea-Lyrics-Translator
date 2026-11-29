@@ -18,7 +18,12 @@ for(const c of cases){
  }catch(e){error=String(e);}
  rows.push({...c,gloss,candidate,candidatePass:!!candidate&&c.acceptedContains.some(x=>candidate.includes(x)),baseline,baselinePass:!!baseline&&c.acceptedContains.some(x=>baseline.includes(x)),error,pass:!!gloss&&c.acceptedContains.some(x=>gloss.includes(x))});
 }
-const summary={total:rows.length,covered:rows.filter(x=>x.gloss).length,passed:rows.filter(x=>x.pass).length,errors:rows.filter(x=>x.error).length,baselinePassed:rows.filter(x=>x.baselinePass).length,candidatePassed:rows.filter(x=>x.candidatePass).length,metric:'dictionary selection with reference Chinese context and supplied gold lemma; not full annotation accuracy'};
+const summary={changed:rows.filter(x=>x.candidate!==x.gloss).length,improved:rows.filter(x=>x.candidatePass&&!x.pass).length,regressed:rows.filter(x=>x.pass&&!x.candidatePass).length,total:rows.length,covered:rows.filter(x=>x.gloss).length,passed:rows.filter(x=>x.pass).length,errors:rows.filter(x=>x.error).length,baselinePassed:rows.filter(x=>x.baselinePass).length,candidatePassed:rows.filter(x=>x.candidatePass).length,metric:'dictionary selection with reference Chinese context and supplied gold lemma; not full annotation accuracy'};
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/sense.json',JSON.stringify({summary,rows},null,2));
 console.log(JSON.stringify(summary));
+for(const row of rows.filter(x=>!x.candidatePass||x.candidatePass!==x.pass))
+ console.log(JSON.stringify({id:row.id,lemma:row.lemma,source:row.source,expected:row.acceptedContains,old:row.gloss,new:row.candidate,error:row.error}));
+// Keep experimental ranking disabled unless coverage is complete and the
+// candidate improves the same-case baseline without introducing regressions.
+writeFileSync('public/sense-quality.json',JSON.stringify({enabled:summary.errors===0&&summary.covered===summary.total&&summary.candidatePassed>summary.passed&&summary.regressed===0,summary},null,2));
