@@ -3,7 +3,10 @@ import {createHash} from 'node:crypto';
 import {searchTrackWithArtistAliases,getKoreanLyricsWithFallback,inspectLyricLanguage} from '../src/song-search.js';
 import {chromium} from '@playwright/test';
 const catalog=JSON.parse(readFileSync(new URL('./song-catalog.json',import.meta.url),'utf8'));
-const limit=Math.max(1,Math.min(catalog.length,Number(process.env.SONG_LIMIT)||20));
+import {selectSongs} from './song-split.mjs';
+const split=process.env.SONG_SPLIT||'development';
+const selected=selectSongs(catalog,{split,offset:Math.max(0,Number(process.env.SONG_OFFSET)||0),limit:Math.max(1,Math.min(catalog.length,Number(process.env.SONG_LIMIT)||20))});
+const limit=selected.length;
 const maxLines=Math.max(1,Math.min(12,Number(process.env.SONG_LINES)||4));
 const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -11,7 +14,7 @@ const browser=await chromium.launch({headless:true});
 const rows=[];
 const globalSeen=new Set();
 try{
- for(const song of catalog.slice(0,limit)){
+ for(const song of selected){
   const row={...song,status:'failed',sampled:0,preserved:0,translated:0,words:0,glossed:0,hanja:0,issues:[]};
   let page;
   try{
@@ -26,11 +29,11 @@ try{
    // repository, CI logs, artifacts or public site.
    const candidates=[...new Set(result.lyrics.split(/\r?\n/).map(s=>s.trim()).filter(s=>/[가-힣]/u.test(s)&&s.length>=4&&s.length<=120))];
    row.availableLines=candidates.length;
-   const sample=candidates.sort((a,b)=>hash(song.id+a).localeCompare(hash(song.id+b))).filter(s=>!globalSeen.has(s)).slice(0,maxLines);
-   sample.forEach(s=>globalSeen.add(s));
+   const sample=candidates.sort((a,b)=>hash(song.id+a).localeCompare(hash(song.id+b))).filter(s=>!globalSeen.has(normalize(s))).slice(0,maxLines);
+   sample.forEach(s=>globalSeen.add(normalize(s)));
    if(!sample.length)throw Error('No unique Korean lines');
    row.sampled=sample.length;
-   row.sampleHashes=sample.map(hash);
+   row.sampleHashes=sample.map(s=>hash(s.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'')));
    page=await browser.newPage();
    page.setDefaultTimeout(120000);
    await page.goto('http://127.0.0.1:4173/');
@@ -67,7 +70,7 @@ try{
  }
 }finally{await browser.close();}
 const sum=k=>rows.reduce((n,r)=>n+(r[k]||0),0);
-const summary={requested:limit,successful:rows.filter(r=>r.status==='ok').length,acquired:rows.filter(r=>r.trackId).length,sampled:sum('sampled'),preserved:sum('preserved'),translated:sum('translated'),words:sum('words'),glossed:sum('glossed'),hanja:sum('hanja'),metric:'real lyric browser structural and coverage diagnostic; no human semantic or etymology gold labels; no lyric text persisted'};
+const summary={split,requested:limit,successful:rows.filter(r=>r.status==='ok').length,acquired:rows.filter(r=>r.trackId).length,sampled:sum('sampled'),preserved:sum('preserved'),translated:sum('translated'),words:sum('words'),glossed:sum('glossed'),hanja:sum('hanja'),metric:'real lyric browser structural and coverage diagnostic; no human semantic or etymology gold labels; no lyric text persisted'};
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/real-songs.json',JSON.stringify({summary,rows},null,2));
 console.log(JSON.stringify(summary));
