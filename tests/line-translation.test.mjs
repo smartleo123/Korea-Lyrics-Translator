@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {alignProvidedTranslations,translateLines,outputLinesWithTranslation} from '../src/line-translation.js';
+import {alignProvidedTranslations,groupStanzas,translateLines,outputLinesWithTranslation} from '../src/line-translation.js';
 test('provided translation takes priority and keeps original blank lines',async()=>{
  const ko=['안녕','','고마워'];
  const arr=alignProvidedTranslations(ko,'你好\n\n謝謝');
@@ -75,4 +75,45 @@ test('aborted browser translation does not fall back to MyMemory cache or networ
  });
  assert.equal(fetched,false);
  assert.equal(result.rows[0],null);
+});
+test('whole-song scan groups stanzas and translates multi-line context together',async()=>{
+ const stanzas=groupStanzas(['첫 줄','두 번째 줄','','세 번째 줄']);
+ assert.equal(stanzas.length,2);
+ assert.deepEqual(stanzas[0].indices,[0,1]);
+ assert.deepEqual(stanzas[1].indices,[3]);
+ const calls=[];
+ const translator={
+  translate:async text=>{
+   calls.push(text);
+   return '也許像南北極一樣\n相反的兩極為什麼互相吸引';
+  }
+ };
+ const ko=['어쩌면 N극 S극같이','반대가 끌리는 이유','','어쩌면 N극 S극같이'];
+ const result=await translateLines(ko,{
+  browserTranslator:translator,
+  fetcher:async()=>{throw Error('should not call MyMemory');}
+ });
+ assert.equal(calls.length,1);
+ assert.equal(calls[0],'어쩌면 N극 S극같이\n반대가 끌리는 이유');
+ assert.equal(result.rows[0].text,'也許像南北極一樣');
+ assert.equal(result.rows[1].text,'相反的兩極為什麼互相吸引');
+ // Repeated line later in the song reuses the stanza-translated cache.
+ assert.equal(result.rows[3].text,'也許像南北極一樣');
+});
+test('stanza translation falls back safely to line-by-line when line count drifts',async()=>{
+ const calls=[];
+ const translator={
+  translate:async text=>{
+   calls.push(text);
+   if(text.includes('\n'))return '合併成單行了';
+   return text==='첫 줄'?'第一行':'第二行';
+  }
+ };
+ const result=await translateLines(['첫 줄','두 번째 줄'],{
+  browserTranslator:translator,
+  fetcher:async()=>{throw Error('should not call MyMemory');}
+ });
+ assert.equal(calls.length,3);
+ assert.equal(result.rows[0].text,'第一行');
+ assert.equal(result.rows[1].text,'第二行');
 });

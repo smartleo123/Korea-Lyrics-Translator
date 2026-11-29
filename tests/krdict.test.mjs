@@ -137,3 +137,9 @@ test("restoreDictionaryAnnotations preserves KRDICT and inflection glosses while
  assert.equal(next[0][2].translationSource,"KRDICT-inflection");
  assert.equal(next[0][4].gloss,"");
 });
+test("dictionaryGloss uses whole-song Chinese context when single line lacks cues",()=>{
+ const senses=[[["清晰，清楚","明晰、明确。"],["聪慧","聪明伶俐。"]]];
+ const convert=x=>x.replaceAll("聪","聰").replaceAll("确","確");
+ assert.equal(dictionaryGloss(senses,convert,"無關句子","整首歌都在稱讚你很聰明"),"聰慧");
+ assert.equal(dictionaryGloss(senses,convert,"畫面很清晰","整首歌都在稱讚你很聰明"),"清晰");
+});

@@ -23,7 +23,7 @@ export function keyForLemma(lemma){
  if(!HANGUL.test(lemma))return null;
  return [...lemma][0].codePointAt(0).toString(16);
 }
-export function dictionaryGloss(translation,convert=x=>x,context=""){
+export function dictionaryGloss(translation,convert=x=>x,context="",songContext=""){
  if(!Array.isArray(translation))return "";
  const options=[];
  function visit(value){
@@ -48,16 +48,22 @@ export function dictionaryGloss(translation,convert=x=>x,context=""){
   if(!converted.length)return "";
   // The dictionary definition can carry the exact contextual synonym even
   // when the concise headword gloss does not (e.g. "intelligent" vs "clear").
-  let winner=converted[0],best=0;
-  for(const option of converted){
-   const primary=phraseEvidence(option.label,context);
-   // A definition match is weaker than a literal headword match, but should
-   // still outrank the dictionary's first unrelated sense.
-   const secondary=phraseEvidence(option.description,context);
-   const rank=primary>=100?primary+100:Math.max(primary,secondary>=100?45:secondary?5+secondary/10:0);
-   if(rank>best){best=rank;winner=option;}
-  }
-  return winner.label.trim().slice(0,40);
+  const rankOptions=ctx=>{
+   let winner=converted[0],best=0;
+   if(!ctx)return {winner,best};
+   for(const option of converted){
+    const primary=phraseEvidence(option.label,ctx);
+    // A definition match is weaker than a literal headword match, but should
+    // still outrank the dictionary's first unrelated sense.
+    const secondary=phraseEvidence(option.description,ctx);
+    const rank=primary>=100?primary+100:Math.max(primary,secondary>=100?45:secondary?5+secondary/10:0);
+    if(rank>best){best=rank;winner=option;}
+   }
+   return {winner,best};
+  };
+  const linePick=rankOptions(context);
+  const pick=linePick.best>0?linePick:rankOptions(songContext);
+  return pick.winner.label.trim().slice(0,40);
  }catch{return "";}
 }
 export function getDictionaryConverter(){
@@ -161,10 +167,11 @@ export async function fillDictionaryGlosses(lines,{
  const convert=converter||await getDictionaryConverter().catch(()=>null);
  if(!convert)return {matched:0,total:candidates.length,failed:failed+1,skippedShards};
  let matched=0;
+ const songContext=(contexts||[]).map(c=>c?.text||"").filter(Boolean).join("\n");
  for(const {part,lookups,line} of candidates){
   for(const word of lookups){
    const translations=shards.get(keyForLemma(word))?.[word];
-   const gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"");
+   const gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"",songContext);
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
    if(part.gloss)break;

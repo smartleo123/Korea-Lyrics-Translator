@@ -23,25 +23,32 @@ export function phraseEvidence(gloss,context=""){
  }
  return 0;
 }
-export function selectSense(options,context=""){
+export function selectSense(options,context="",songContext=""){
  const senses=[...new Set(options.flatMap(x=>senseOptions(x)))].filter(x=>x&&!/^[?？]/u.test(x));
  if(!senses.length)return "";
- const sentence=clean(context);
- let winner=senses[0],best=0;
- for(const gloss of senses){
-  if(!sentence)continue;
-  const score=phraseEvidence(gloss,sentence);
-  if(score>best){best=score;winner=gloss;}
- }
- return winner;
+ const scoreAgainst=ctx=>{
+  const text=clean(ctx);
+  if(!text)return {winner:senses[0],best:0};
+  let winner=senses[0],best=0;
+  for(const gloss of senses){
+   const score=phraseEvidence(gloss,text);
+   if(score>best){best=score;winner=gloss;}
+  }
+  return {winner,best};
+ };
+ const lineMatch=scoreAgainst(context);
+ if(lineMatch.best>0)return lineMatch.winner;
+ const songMatch=scoreAgainst(songContext);
+ return songMatch.best>0?songMatch.winner:senses[0];
 }
 // Run on every produced annotation (including built-in entries), but leave
 // custom edits and verified Hanja spellings intact.
 export function selectLineGlosses(lines,translations=[]){
+ const songContext=(translations||[]).map(t=>t?.text||"").filter(Boolean).join("\n");
  return lines.map((parts,i)=>parts.map(part=>{
   if(part.source==="custom"||part.type==="hanja"||!part.gloss)return part;
   const original=part.rawGloss||part.gloss;
-  const selected=selectSense([original],translations[i]?.text||"");
+  const selected=selectSense([original],translations[i]?.text||"",songContext);
   return selected&&selected!==part.gloss
    ?{...part,gloss:selected,rawGloss:original,translationSource:part.translationSource}:part;
  }));

@@ -5,7 +5,7 @@ import {applyGrammarGlosses} from "./grammar-gloss.js";
 import {fillDictionaryGlosses,restoreDictionaryAnnotations} from "./krdict.js";
 import {recoverAttestedInflections} from "./inflection-recovery.js";
 import {selectLineGlosses} from "./sense-selection.js";
-import {COMMON_GLOSSARY} from "./glossary.js";
+import {COMMON_GLOSSARY,inferHanjaInContext} from "./glossary.js";
 import {completeUnannotatedKorean,countKoreanCoverage} from "./coverage.js";
 import {validateAnnotationLines} from "./annotation-validation.js";
 import {displayAnnotation} from "./contextual-meaning.js";
@@ -16,7 +16,6 @@ import {saveAnnotatedPdf} from "./pdf-export.js";
 import {searchTracks,searchTrackWithArtistAliases,artistMatches,artistNameVariants,searchArtistTracks,groupArtistTracks,getKoreanLyricsWithFallback} from "./song-search.js";
 import {alignProvidedTranslations,translateLines,LINE_CACHE_KEY} from "./line-translation.js";
 import {prepareBrowserTranslator} from "./browser-translation.js";
-import {GEMINI_KEY_STORAGE,GEMINI_MODEL_STORAGE,DEFAULT_GEMINI_MODEL,GEMINI_MODELS} from "./gemini-translation.js";
 import {translateMissing,applyTranslations,translationCandidates,CACHE_KEY} from "./translation.js";
 const $=id=>document.getElementById(id);
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
@@ -40,47 +39,6 @@ let analyzer=null,hanja=new Map(),initialized=false,lines=[],translationControll
 let lineCache=loadCache(localStorage,LINE_CACHE_KEY),translations=loadCache(localStorage,CACHE_KEY);
 let browserTranslator=null;
 let browserTranslatorPending=null;
-const geminiKeyInput=$("geminiApiKey"),geminiModelSelect=$("geminiModel"),geminiSummary=$("geminiSummary");
-function syncGeminiSummary(){
- if(!geminiSummary)return;
- const hasKey=Boolean(geminiKeyInput?.value.trim());
- geminiSummary.textContent=hasKey
-  ?"整首語境 AI 翻譯（已設定 Gemini API Key）"
-  :"整首語境 AI 翻譯（選填免費 Gemini API Key，譯文更自然）";
-}
-try{
- if(geminiKeyInput)geminiKeyInput.value=localStorage.getItem(GEMINI_KEY_STORAGE)||"";
- const savedModel=localStorage.getItem(GEMINI_MODEL_STORAGE)||DEFAULT_GEMINI_MODEL;
- if(geminiModelSelect&&GEMINI_MODELS.includes(savedModel))geminiModelSelect.value=savedModel;
-}catch{}
-syncGeminiSummary();
-geminiKeyInput?.addEventListener("input",()=>{
- try{
-  const val=geminiKeyInput.value.trim();
-  if(val)localStorage.setItem(GEMINI_KEY_STORAGE,val);
-  else localStorage.removeItem(GEMINI_KEY_STORAGE);
- }catch{}
- syncGeminiSummary();
-});
-geminiModelSelect?.addEventListener("change",()=>{
- try{localStorage.setItem(GEMINI_MODEL_STORAGE,geminiModelSelect.value);}catch{}
-});
-$("clearGeminiKey")?.addEventListener("click",()=>{
- if(geminiKeyInput)geminiKeyInput.value="";
- try{localStorage.removeItem(GEMINI_KEY_STORAGE);}catch{}
- syncGeminiSummary();
- message("已清除 Gemini API Key，將改用免費瀏覽器翻譯／MyMemory。");
-});
-function getGeminiConfig(){
- const apiKey=geminiKeyInput?.value.trim()||"";
- if(!apiKey)return null;
- return {
-  apiKey,
-  model:geminiModelSelect?.value||DEFAULT_GEMINI_MODEL,
-  title:$("title").value.trim(),
-  artist:$("artist").value.trim()
- };
-}
 function needsAutomaticKoreanTranslation(sourceLines=splitLyrics($("source").value),providedText=$("providedChinese").value){
  const supplied=alignProvidedTranslations(sourceLines,providedText);
  return sourceLines.some((line,i)=>/[가-힣]/u.test(line)&&!supplied[i]);
@@ -202,14 +160,20 @@ function wordTooltip(w){
 function lineTranslationTooltip(source){
  if(source==="provided")return "自行提供的中文譯文，點擊可修正";
  if(source==="edited")return "已手動修正的中文譯文，點擊可再修改";
- if(source==="Gemini")return "Gemini AI 整首語境翻譯，點擊可修正";
  if(source==="Browser")return "瀏覽器內建翻譯（並非官方版本），點擊可修正";
  return "MyMemory 機器翻譯（並非官方版本），點擊可修正";
 }
 function translationSourceSummary(rows){
- const labels={Gemini:"Gemini AI",Browser:"瀏覽器翻譯",MyMemory:"MyMemory",provided:"自行提供",edited:"手動修正"};
+ const labels={Browser:"瀏覽器翻譯",MyMemory:"MyMemory",provided:"自行提供",edited:"手動修正"};
  const found=[...new Set((rows||[]).map(r=>r?.source).filter(Boolean))].map(s=>labels[s]||s);
  return found.length?"｜譯文 "+found.join("／"):"";
+}
+function applyWholeSongHanjaContext(songLines,fullSource){
+ return songLines.map(parts=>parts.map(part=>{
+  if(part.type!=="ambiguous"||part.source==="custom"||!part.choices?.length)return part;
+  const inferred=inferHanjaInContext(part.text,part.choices,fullSource);
+  return inferred?{...part,...inferred}:part;
+ }));
 }
 output.addEventListener("click",event=>{
  const wordEl=event.target.closest(".word[data-line][data-word]");
@@ -313,22 +277,21 @@ async function render({translatorPromise=null}={}){
  try{
   const koreanLines=splitLyrics(source);
   const providedText=$("providedChinese").value;
-  const gemini=getGeminiConfig();
-  // Prefer Gemini (if user configured a key), then browser-local translation, then MyMemory.
-  if(!gemini&&needsAutomaticKoreanTranslation(koreanLines,providedText)){
+  // Prefer browser-local translation, with MyMemory as automatic fallback.
+  if(needsAutomaticKoreanTranslation(koreanLines,providedText)){
    loadingDetail.textContent="正在確認瀏覽器韓中翻譯是否可用…";
    const resolved=await (translatorPromise||getBrowserTranslator(false));
    if(resolved)browserTranslator=resolved;
    if(controller.signal.aborted||serial!==renderSerial)return;
   }
-  // Stage 1: translate the whole sentence BEFORE morphological annotation.
-  // Even with Chinese subtitles hidden, its meaning guides disambiguation.
-  loadingDetail.textContent=gemini?"正在以 Gemini 依整首歌詞語境翻譯…":"先翻譯完整韓文句子…";
+  // Stage 1: scan stanzas and translate BEFORE morphological annotation.
+  // Even with Chinese subtitles hidden, whole-song translations guide disambiguation.
+  loadingDetail.textContent="先掃描段落並翻譯完整韓文句子…";
   const lineResult=await translateLines(koreanLines,{
-    provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,gemini,
+    provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,
     onProgress:({attempted,total})=>{
       if(!controller.signal.aborted&&serial===renderSerial)
-        loadingDetail.textContent="整句翻譯中 "+attempted+" / "+total+"…";
+        loadingDetail.textContent="語境翻譯中 "+attempted+" / "+total+"…";
     }
   });
   if(lineResult.translated)saveCache(localStorage,LINE_CACHE_KEY,lineCache);
@@ -337,8 +300,8 @@ async function render({translatorPromise=null}={}){
 
   // Stage 2: Garu and the etymology dictionary classify Korean tokens.
   // A Chinese rendering never proves a Chinese-character origin.
-  loadingDetail.textContent="結合整句語境進行形態分析與詞源標註…";
-  lines=koreanLines.map(analyzeLine);
+  loadingDetail.textContent="結合整首語境進行形態分析與詞源標註…";
+  lines=applyWholeSongHanjaContext(koreanLines.map(analyzeLine),source);
   // Supplement Garu with dictionary-attested inflections, never a guessed suffix.
   loadingDetail.textContent="正在確認韓語活用詞形…";
   await recoverAttestedInflections(lines,lineTranslations,{signal:controller.signal});
@@ -382,8 +345,7 @@ async function render({translatorPromise=null}={}){
   draw();setLoading(false);
   const missing=result?result.failed+Math.max(0,result.total-result.attempted):0;
   const incomplete=dictionaryResult.failed||dictionaryResult.skippedShards;
-  const geminiNote=lineResult.geminiError?lineResult.geminiError+"，已改用免費翻譯。":"";
-  message(geminiNote+(missing||incomplete?"歌詞標註完成；部分詞典或免費翻譯請求未取得詞義，未確認的字詞保留原文。":"歌詞標註完成。"));
+  message(missing||incomplete?"歌詞標註完成；部分詞典或免費翻譯請求未取得詞義，未確認的字詞保留原文。":"歌詞標註完成。");
  }catch(e){
   if(controller.signal.aborted||serial!==renderSerial)return;
   console.error(e);
@@ -447,8 +409,9 @@ $("editForm").addEventListener("submit",e=>{
   // Local correction must not start dozens of MyMemory calls again,
   // while preserving already-fetched KRDICT / attested-inflection glosses.
   const previousLines=lines;
-  const sourceLines=splitLyrics($("source").value);
-  lines=sourceLines.map(analyzeLine);
+  const fullSource=$("source").value;
+  const sourceLines=splitLyrics(fullSource);
+  lines=applyWholeSongHanjaContext(sourceLines.map(analyzeLine),fullSource);
   restoreDictionaryAnnotations(lines,previousLines,custom);
   applyTranslations(lines,translations,{contexts:sourceLines});
   lines=selectLineGlosses(lines,lineTranslations);
@@ -579,7 +542,7 @@ $("providedChinese").addEventListener("input",()=>{
  if(lines.length||!loading.hidden)invalidateOutput();
 });
 $("annotate").onclick=()=>{
- const translatorPromise=!getGeminiConfig()&&needsAutomaticKoreanTranslation()
+ const translatorPromise=needsAutomaticKoreanTranslation()
   ?getBrowserTranslator(true):Promise.resolve(null);
  render({translatorPromise});
 };

@@ -3,9 +3,9 @@
 // user-supplied licensed translations take priority.
 import {translateOne} from "./translation.js";
 import {usableTranslation} from "./browser-translation.js";
-import {translateLyricsWithGemini} from "./gemini-translation.js";
 export const LINE_CACHE_KEY="korean-lyrics-line-translation-v3";
 const cacheKey=(provider,source)=>provider+"\u241E"+source;
+const HANGUL=/[가-힣]/u;
 export function alignProvidedTranslations(koreanLines,provided){
  const input=String(provided||"");
  if(!input.trim())return koreanLines.map(()=>null);
@@ -24,45 +24,33 @@ export function alignProvidedTranslations(koreanLines,provided){
  }
  return out;
 }
+// Scan the whole song first and group consecutive non-empty lines into stanzas
+// so the browser translator receives multi-line context instead of fragments.
+export function groupStanzas(koreanLines,{maxLines=6,maxChars=320}={}){
+ const stanzas=[];
+ let indices=[],lines=[],chars=0;
+ const flush=()=>{
+  if(indices.length){stanzas.push({indices,lines});indices=[];lines=[];chars=0;}
+ };
+ koreanLines.forEach((raw,i)=>{
+  const text=String(raw||"").trim();
+  if(!text){flush();return;}
+  if(lines.length&&(lines.length>=maxLines||chars+text.length+1>maxChars))flush();
+  indices.push(i);
+  lines.push(text);
+  chars+=text.length+1;
+ });
+ flush();
+ return stanzas;
+}
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
-export async function translateLines(koreanLines,{provided="",cache={},fetcher=fetch,signal,onProgress=()=>{},limit=70,browserTranslator=null,gemini=null}={}){
+export async function translateLines(koreanLines,{provided="",cache={},fetcher=fetch,signal,onProgress=()=>{},limit=70,browserTranslator=null}={}){
  const out=alignProvidedTranslations(koreanLines,provided);
- let translated=0,failed=0,attempted=0,consecutiveFailures=0,stopped=false,geminiError="";
- // Optional whole-song contextual translation via user-supplied Gemini API key.
- if(gemini?.apiKey&&String(gemini.apiKey).trim()){
-  const geminiUnique=new Map();
-  koreanLines.forEach((rawText,i)=>{
-   const text=rawText.trim();
-   if(!text||out[i]||!/[가-힣]/u.test(text))return;
-   const gKey=cacheKey("Gemini",text);
-   const cached=hasOwn(cache,gKey)?cache[gKey]:undefined;
-   if(typeof cached==="string"&&usableTranslation(cached,text)){
-    out[i]={text:cached,source:"Gemini"};return;
-   }
-   if(!geminiUnique.has(text))geminiUnique.set(text,[]);
-   geminiUnique.get(text).push(i);
-  });
-  const neededIndices=[...geminiUnique.values()].map(indices=>indices[0]);
-  if(neededIndices.length&&!signal?.aborted){
-   const gem=await translateLyricsWithGemini(koreanLines,{
-    apiKey:gemini.apiKey,model:gemini.model,title:gemini.title,artist:gemini.artist,
-    neededIndices,fetcher,signal
-   });
-   if(gem.error)geminiError=gem.error;
-   for(const [idx,value] of gem.translations){
-    const text=koreanLines[idx].trim();
-    const indices=geminiUnique.get(text)||[idx];
-    for(const target of indices)out[target]={text:value,source:"Gemini"};
-    cache[cacheKey("Gemini",text)]=value;
-    translated++;
-   }
-  }
- }
- if(signal?.aborted)return {rows:out,translated,failed,skipped:0,attempted,stopped,geminiError};
- const unique=new Map();
+ let translated=0,failed=0,attempted=0,consecutiveFailures=0,stopped=false;
+ // Pre-fill cached translations first so we never re-translate already cached lines.
  koreanLines.forEach((rawText,i)=>{
   const text=rawText.trim();
-  if(!text||out[i]||!/[가-힣]/u.test(text))return;
+  if(!text||out[i]||!HANGUL.test(text))return;
   const browserKey=cacheKey("Browser",text);
   const memoryKey=cacheKey("MyMemory",text);
   const browserCache=hasOwn(cache,browserKey)?cache[browserKey]:undefined;
@@ -71,8 +59,64 @@ export async function translateLines(koreanLines,{provided="",cache={},fetcher=f
    out[i]={text:browserCache,source:"Browser"};return;
   }
   if(!browserTranslator&&typeof memoryCache==="string"&&usableTranslation(memoryCache,text)){
-   out[i]={text:memoryCache,source:"MyMemory"};return;
+   out[i]={text:memoryCache,source:"MyMemory"};
   }
+ });
+ // Stage 1A: whole-song stanza-context pass for Chrome's built-in translator.
+ // Only runs on multi-line stanzas (>=2 distinct lines) that still need Korean translation.
+ if(browserTranslator&&!signal?.aborted){
+  const stanzas=groupStanzas(koreanLines);
+  const contextualStanzas=stanzas.filter(stanza=>{
+   const distinct=new Set(stanza.lines);
+   if(distinct.size<2)return false;
+   return stanza.indices.some((idx,k)=>!out[idx]&&HANGUL.test(stanza.lines[k]));
+  });
+  let stanzaAttempted=0;
+  const seenBlocks=new Map();
+  for(const stanza of contextualStanzas){
+   if(signal?.aborted)break;
+   const block=stanza.lines.join("\n");
+   let translatedBlock=seenBlocks.get(block);
+   if(translatedBlock===undefined){
+    stanzaAttempted++;
+    try{
+     const raw=await browserTranslator.translate(block,{signal});
+     translatedBlock=typeof raw==="string"?raw.replace(/\r\n?/g,"\n").trim():"";
+    }catch{translatedBlock="";}
+    if(signal?.aborted)break;
+    seenBlocks.set(block,translatedBlock);
+    onProgress({attempted:stanzaAttempted,total:contextualStanzas.length,translated,failed});
+   }
+   if(!translatedBlock)continue;
+   const parts=translatedBlock.split("\n");
+   // Only adopt stanza translations when exact line boundaries are preserved.
+   if(parts.length!==stanza.lines.length)continue;
+   for(let k=0;k<stanza.indices.length;k++){
+    const idx=stanza.indices[k],src=stanza.lines[k];
+    if(out[idx]||!HANGUL.test(src))continue;
+    const clean=usableTranslation(parts[k],src);
+    if(!clean)continue;
+    out[idx]={text:clean,source:"Browser"};
+    cache[cacheKey("Browser",src)]=clean;
+    translated++;
+   }
+  }
+  // Propagate newly cached stanza translations to identical lines later in the song.
+  koreanLines.forEach((rawText,i)=>{
+   const text=rawText.trim();
+   if(!text||out[i]||!HANGUL.test(text))return;
+   const browserKey=cacheKey("Browser",text);
+   const cached=hasOwn(cache,browserKey)?cache[browserKey]:undefined;
+   if(typeof cached==="string"&&usableTranslation(cached,text)){
+    out[i]={text:cached,source:"Browser"};
+   }
+  });
+ }
+ // Stage 1B: deduplicated line-by-line fallback for any remaining Korean lines.
+ const unique=new Map();
+ koreanLines.forEach((rawText,i)=>{
+  const text=rawText.trim();
+  if(!text||out[i]||!HANGUL.test(text))return;
   if(!unique.has(text))unique.set(text,[]);
   unique.get(text).push(i);
  });
@@ -103,7 +147,7 @@ export async function translateLines(koreanLines,{provided="",cache={},fetcher=f
   onProgress({attempted,total:pending.length,translated,failed});
   if(consecutiveFailures>=3){stopped=true;break;}
  }
- return {rows:out,translated,failed,skipped:Math.max(0,unique.size-attempted),attempted,stopped,geminiError};
+ return {rows:out,translated,failed,skipped:Math.max(0,unique.size-attempted),attempted,stopped};
 }
 export function outputLinesWithTranslation(koreanLines,translations){
  return koreanLines.map((k,i)=>({source:k,translation:translations?.[i]?.text||"",translationSource:translations?.[i]?.source||""}));
