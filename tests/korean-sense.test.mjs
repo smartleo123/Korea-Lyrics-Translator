@@ -45,3 +45,17 @@ test('same sense retains literal synonym rather than picking a different sense',
  const core=[{s:[{d:'사람들이 줄을 서다'}]},{s:[{d:'수량 단위'}]}];
  assert.equal(rankDiscriminativeSenses(translations,core,'줄','사람들이 줄을 섰다',x=>x,'人們排隊','隊',phraseEvidence,senseOptions,{roots:['사람']}),'隊');
 });
+
+import {objectFrameEvidence} from '../src/korean-sense.js';
+test('explicit local object distinguishes transitive and intransitive dictionary frames',()=>{
+ const t=[{text:'천',pos:'NNG',start:0,end:1},{text:'을',pos:'JKO',start:1,end:2},{text:'마르',pos:'VV',start:3,end:5}];
+ assert.equal(objectFrameEvidence('마르다',t,'1이 2를 마르다'),1);
+ assert.equal(objectFrameEvidence('마르다',t,'1이 마르다'),-1);
+ assert.equal(objectFrameEvidence('마르다',t.slice(2),'1이 2를 마르다'),0);
+ assert.equal(objectFrameEvidence('마르다',t,''),0);
+});
+test('object marker in a different predicate clause or repeated target supplies no evidence',()=>{
+ const t=[{text:'천',pos:'NNG',start:0,end:1},{text:'을',pos:'JKO',start:1,end:2},{text:'보',pos:'VV',start:3,end:4},{text:'마르',pos:'VV',start:6,end:8}];
+ assert.equal(objectFrameEvidence('마르다',t,'1이 2를 마르다'),0);
+ assert.equal(objectFrameEvidence('마르다',[...t,{text:'마르',pos:'VV',start:10,end:12}],'1이 2를 마르다'),0);
+});

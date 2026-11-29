@@ -10,7 +10,7 @@ const {loadBenchmarkAnalyzer}=await import('./analyzer.mjs');
 const analyzer=await loadBenchmarkAnalyzer();
 // Report a dictionary-order baseline alongside reference-context ranking.
 for(const c of cases){
- let gloss='',baseline='',candidate='',legacyCandidate='',oracle=false,definitionOracle=false,error=null;
+ let gloss='',baseline='',candidate='',legacyCandidate='',frameCandidate='',oracle=false,definitionOracle=false,error=null;
  try{
   const shard=await dictionaryShard(keyForLemma(c.lemma));
   const candidates=(shard?.[c.lemma]||[]).flatMap(group=>Array.isArray(group)?group:[]).filter(row=>Array.isArray(row)&&typeof row[0]==='string');
@@ -22,18 +22,19 @@ for(const c of cases){
   const tokens=analyzer.analyze(c.source);
   const root=c.lemma.endsWith('다')?c.lemma.slice(0,-1):c.lemma;
   const pos=tokens.find(t=>t.text===root)?.pos;
-  const opts={pos,roots:tokens.filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)};
+  const opts={pos,tokens,roots:tokens.filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)};
   legacyCandidate=rankKoreanSenses(shard?.[c.lemma],core?.[c.lemma],c.lemma,c.source,convert,c.reference,gloss,phraseEvidence,senseOptions,opts);
   candidate=rankDiscriminativeSenses(shard?.[c.lemma],core?.[c.lemma],c.lemma,c.source,convert,c.reference,gloss,phraseEvidence,senseOptions,opts);
+  frameCandidate=rankDiscriminativeSenses(shard?.[c.lemma],core?.[c.lemma],c.lemma,c.source,convert,c.reference,gloss,phraseEvidence,senseOptions,{...opts,useFrame:true});
  }catch(e){error=String(e);candidate=gloss;}
- rows.push({...c,gloss,candidate,legacyCandidate,oracle,definitionOracle,legacyPass:!!legacyCandidate&&c.acceptedContains.some(x=>legacyCandidate.includes(x)),candidatePass:!!candidate&&c.acceptedContains.some(x=>candidate.includes(x)),baseline,baselinePass:!!baseline&&c.acceptedContains.some(x=>baseline.includes(x)),error,pass:!!gloss&&c.acceptedContains.some(x=>gloss.includes(x))});
+ rows.push({...c,gloss,candidate,legacyCandidate,frameCandidate,framePass:!!frameCandidate&&c.acceptedContains.some(x=>frameCandidate.includes(x)),oracle,definitionOracle,legacyPass:!!legacyCandidate&&c.acceptedContains.some(x=>legacyCandidate.includes(x)),candidatePass:!!candidate&&c.acceptedContains.some(x=>candidate.includes(x)),baseline,baselinePass:!!baseline&&c.acceptedContains.some(x=>baseline.includes(x)),error,pass:!!gloss&&c.acceptedContains.some(x=>gloss.includes(x))});
 }
 const holdout=rows.filter(x=>x.split==='holdout');
 const unseen=rows.filter(x=>x.split==='unseen-lemma');
 const development=rows.filter(x=>x.split!=='unseen-lemma');
 const unseenSummary={total:unseen.length,passed:unseen.filter(x=>x.pass).length,candidatePassed:unseen.filter(x=>x.candidatePass).length,regressed:unseen.filter(x=>x.pass&&!x.candidatePass).length};
 const oracleSummary=r=>({total:r.length,labelOracle:r.filter(x=>x.oracle).length,definitionOnly:r.filter(x=>!x.oracle&&x.definitionOracle).length,neither:r.filter(x=>!x.oracle&&!x.definitionOracle).length,legacyPassed:r.filter(x=>x.legacyPass).length,rankingMisses:r.filter(x=>x.oracle&&!x.candidatePass).length});
-const summary={oracle:oracleSummary(rows),unseenOracle:oracleSummary(unseen),unseen:unseenSummary,development:{total:development.length,passed:development.filter(x=>x.pass).length,candidatePassed:development.filter(x=>x.candidatePass).length},analyzer:analyzer.name,holdout:{total:holdout.length,passed:holdout.filter(x=>x.pass).length,candidatePassed:holdout.filter(x=>x.candidatePass).length,regressed:holdout.filter(x=>x.pass&&!x.candidatePass).length},changed:rows.filter(x=>x.candidate!==x.gloss).length,improved:rows.filter(x=>x.candidatePass&&!x.pass).length,regressed:rows.filter(x=>x.pass&&!x.candidatePass).length,total:rows.length,covered:rows.filter(x=>x.gloss).length,passed:rows.filter(x=>x.pass).length,errors:rows.filter(x=>x.error).length,baselinePassed:rows.filter(x=>x.baselinePass).length,candidatePassed:rows.filter(x=>x.candidatePass).length,metric:'dictionary selection with reference Chinese context and supplied gold lemma; not full annotation accuracy'};
+const summary={frameExperiment:{passed:rows.filter(x=>x.framePass).length,unseenPassed:unseen.filter(x=>x.framePass).length,regressed:rows.filter(x=>x.candidatePass&&!x.framePass).length,improved:rows.filter(x=>!x.candidatePass&&x.framePass).length},oracle:oracleSummary(rows),unseenOracle:oracleSummary(unseen),unseen:unseenSummary,development:{total:development.length,passed:development.filter(x=>x.pass).length,candidatePassed:development.filter(x=>x.candidatePass).length},analyzer:analyzer.name,holdout:{total:holdout.length,passed:holdout.filter(x=>x.pass).length,candidatePassed:holdout.filter(x=>x.candidatePass).length,regressed:holdout.filter(x=>x.pass&&!x.candidatePass).length},changed:rows.filter(x=>x.candidate!==x.gloss).length,improved:rows.filter(x=>x.candidatePass&&!x.pass).length,regressed:rows.filter(x=>x.pass&&!x.candidatePass).length,total:rows.length,covered:rows.filter(x=>x.gloss).length,passed:rows.filter(x=>x.pass).length,errors:rows.filter(x=>x.error).length,baselinePassed:rows.filter(x=>x.baselinePass).length,candidatePassed:rows.filter(x=>x.candidatePass).length,metric:'dictionary selection with reference Chinese context and supplied gold lemma; not full annotation accuracy'};
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/sense.json',JSON.stringify({summary,rows},null,2));
 console.log(JSON.stringify(summary));

@@ -65,7 +65,7 @@ export function distinctDefinitionEvidence(definition,context,otherDefinitions=[
  }
  return Math.min(4,score);
 }
-export function rankDiscriminativeSenses(translations,core,lemma,source,convert,context,baseline,phraseEvidence,senseOptions,{pos,roots=[]}={}){
+export function rankDiscriminativeSenses(translations,core,lemma,source,convert,context,baseline,phraseEvidence,senseOptions,{pos,roots=[],tokens=[],useFrame=false}={}){
  if(!Array.isArray(translations)||!Array.isArray(core)||translations.length!==core.length||
     !core.every((entry,i)=>Array.isArray(entry.s)&&Array.isArray(translations[i])&&entry.s.length===translations[i].length))return baseline;
  const entries=[];
@@ -84,10 +84,28 @@ export function rankDiscriminativeSenses(translations,core,lemma,source,convert,
   // A multi-character exact label is a strong sense-level anchor. Single
   // characters may occur in an unrelated word; require corroboration.
   const strongest=Math.max(...matches.map(x=>x.hit>=102?120+x.hit: x.hit===101?24:x.hit));
-  const rank=strongest+distinctive*20+ko*8+(posMap[pos]===e.pos?12:0)+(e.labels.includes(baseline)?3:0);
+  const rank=strongest+distinctive*20+ko*8+(posMap[pos]===e.pos?12:0)+(e.labels.includes(baseline)?3:0)+(useFrame?objectFrameEvidence(lemma,tokens,e.sense.ptn)*12:0);
   // Do not let the choice between synonymous display labels change sense rank.
   const label=matches.reduce((a,b)=>b.hit>a.hit?b:a).label;
   if(rank>best){best=rank;winner=label;}
  }
  return winner;
+}
+
+// Use only an explicit nearby object marker in the same predicate clause.
+// An omitted object is normal in Korean lyrics and is never a negative signal.
+export function objectFrameEvidence(lemma,tokens=[],pattern=""){
+ if(typeof pattern!=="string"||!pattern)return 0;
+ const root=lemma.endsWith("다")?lemma.slice(0,-1):lemma;
+ const ordered=tokens.filter(t=>Number.isInteger(t.start)&&Number.isInteger(t.end)).slice().sort((a,b)=>a.start-b.start||a.end-b.end);
+ const matches=ordered.filter(t=>t.text===root&&/^(VV|VA|VX)$/.test(t.pos));
+ if(matches.length!==1)return 0;
+ const target=matches[0],before=ordered.filter(t=>t.end<=target.start);
+ let explicitObject=false;
+ for(let i=before.length-1;i>=0;i--){
+  const t=before[i];if(target.start-t.end>14||/^(VV|VA|VX|SF|SP|EC)$/.test(t.pos))break;
+  if(t.pos==="JKO"){explicitObject=true;break;}
+ }
+ if(!explicitObject)return 0;
+ return /[0-9]\s*(?:을|를)/u.test(pattern)?1:-1;
 }
