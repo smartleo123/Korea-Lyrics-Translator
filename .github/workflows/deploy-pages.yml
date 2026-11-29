@@ -53,6 +53,15 @@ jobs:
         with:
           name: morphology-comparison
           path: benchmark/results/morphology.json
+      - name: Evaluate real Korean dictionary senses
+        continue-on-error: true
+        run: node benchmark/sense.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sense-comparison
+          path: benchmark/results/sense.json
+          if-no-files-found: warn
       - name: Run tests
         run: npm test
       - name: Build browser application

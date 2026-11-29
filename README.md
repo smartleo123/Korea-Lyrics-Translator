@@ -115,3 +115,6 @@ Expanded targeted morphology cases to 178; use CONG model files from the pinned 
 
 ### Reliability
 Overlapping morpheme intervals retain their evidence in a shared display span. Whole-song Hanja guessing is disabled. Failed experimental Kiwi comparisons explicitly disable Kiwi without blocking ordinary Garu deployment; normal tests remain mandatory.
+
+### Dictionary sense diagnostics
+47 independently authored examples compare real pinned KRDICT output with reference Chinese context and an explicitly supplied lemma. This isolates sense selection from morphology and MT errors; substring acceptance is a diagnostic proxy, not human semantic accuracy. Network failures count as misses and are separately recorded. The diagnostic is not a deployment gate. Auxiliary predicates now retain the main lexical lemma when morphology identifies following VX auxiliaries.

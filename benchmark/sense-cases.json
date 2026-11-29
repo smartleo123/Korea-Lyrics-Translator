@@ -1,0 +1,425 @@
+[
+  {
+    "id": "s1",
+    "lemma": "눈",
+    "source": "눈이 내려요",
+    "reference": "雪下來了",
+    "acceptedContains": [
+      "雪"
+    ]
+  },
+  {
+    "id": "s2",
+    "lemma": "눈",
+    "source": "하얀 눈이 쌓였어요",
+    "reference": "白雪堆積起來了",
+    "acceptedContains": [
+      "雪"
+    ]
+  },
+  {
+    "id": "s3",
+    "lemma": "눈",
+    "source": "눈을 감아요",
+    "reference": "閉上眼睛",
+    "acceptedContains": [
+      "眼睛"
+    ]
+  },
+  {
+    "id": "s4",
+    "lemma": "눈",
+    "source": "눈이 아파요",
+    "reference": "眼睛痛",
+    "acceptedContains": [
+      "眼睛"
+    ]
+  },
+  {
+    "id": "s5",
+    "lemma": "밤",
+    "source": "밤이 깊었어요",
+    "reference": "夜已深",
+    "acceptedContains": [
+      "夜晚"
+    ]
+  },
+  {
+    "id": "s6",
+    "lemma": "밤",
+    "source": "밤에 별을 봐요",
+    "reference": "夜晚看星星",
+    "acceptedContains": [
+      "夜晚"
+    ]
+  },
+  {
+    "id": "s7",
+    "lemma": "밤",
+    "source": "밤을 구워 먹어요",
+    "reference": "烤栗子吃",
+    "acceptedContains": [
+      "栗子"
+    ]
+  },
+  {
+    "id": "s8",
+    "lemma": "밤",
+    "source": "밤 껍질을 벗겨요",
+    "reference": "剝栗子殼",
+    "acceptedContains": [
+      "栗子"
+    ]
+  },
+  {
+    "id": "s9",
+    "lemma": "배",
+    "source": "배가 고파요",
+    "reference": "肚子餓了",
+    "acceptedContains": [
+      "肚子"
+    ]
+  },
+  {
+    "id": "s10",
+    "lemma": "배",
+    "source": "배가 항구에 도착했어요",
+    "reference": "船抵達港口",
+    "acceptedContains": [
+      "船"
+    ]
+  },
+  {
+    "id": "s11",
+    "lemma": "배",
+    "source": "배를 깎아 먹어요",
+    "reference": "削梨子吃",
+    "acceptedContains": [
+      "梨"
+    ]
+  },
+  {
+    "id": "s12",
+    "lemma": "배",
+    "source": "배가 아파요",
+    "reference": "肚子痛",
+    "acceptedContains": [
+      "肚子"
+    ]
+  },
+  {
+    "id": "s13",
+    "lemma": "말",
+    "source": "말을 타고 가요",
+    "reference": "騎馬去",
+    "acceptedContains": [
+      "馬"
+    ]
+  },
+  {
+    "id": "s14",
+    "lemma": "말",
+    "source": "말을 조심해요",
+    "reference": "說話小心",
+    "acceptedContains": [
+      "話"
+    ]
+  },
+  {
+    "id": "s15",
+    "lemma": "말",
+    "source": "말을 먹여요",
+    "reference": "餵馬",
+    "acceptedContains": [
+      "馬"
+    ]
+  },
+  {
+    "id": "s16",
+    "lemma": "말",
+    "source": "그 말을 믿어요",
+    "reference": "相信那句話",
+    "acceptedContains": [
+      "話"
+    ]
+  },
+  {
+    "id": "s17",
+    "lemma": "다리",
+    "source": "다리가 아파요",
+    "reference": "腿痛",
+    "acceptedContains": [
+      "腿"
+    ]
+  },
+  {
+    "id": "s18",
+    "lemma": "다리",
+    "source": "다리를 건너요",
+    "reference": "過橋",
+    "acceptedContains": [
+      "橋"
+    ]
+  },
+  {
+    "id": "s19",
+    "lemma": "다리",
+    "source": "다리가 길어요",
+    "reference": "腿很長",
+    "acceptedContains": [
+      "腿"
+    ]
+  },
+  {
+    "id": "s20",
+    "lemma": "다리",
+    "source": "다리를 놓아요",
+    "reference": "架橋",
+    "acceptedContains": [
+      "橋"
+    ]
+  },
+  {
+    "id": "s21",
+    "lemma": "손",
+    "source": "손을 씻어요",
+    "reference": "洗手",
+    "acceptedContains": [
+      "手"
+    ]
+  },
+  {
+    "id": "s22",
+    "lemma": "손",
+    "source": "손이 차가워요",
+    "reference": "手很冷",
+    "acceptedContains": [
+      "手"
+    ]
+  },
+  {
+    "id": "s23",
+    "lemma": "거리",
+    "source": "거리를 걸어요",
+    "reference": "走在街道上",
+    "acceptedContains": [
+      "街道"
+    ]
+  },
+  {
+    "id": "s24",
+    "lemma": "거리",
+    "source": "거리를 재요",
+    "reference": "測量距離",
+    "acceptedContains": [
+      "距離"
+    ]
+  },
+  {
+    "id": "s25",
+    "lemma": "거리",
+    "source": "거리에 사람이 많아요",
+    "reference": "街道上有很多人",
+    "acceptedContains": [
+      "街道"
+    ]
+  },
+  {
+    "id": "s26",
+    "lemma": "거리",
+    "source": "두 점 사이의 거리를 구해요",
+    "reference": "求兩點間的距離",
+    "acceptedContains": [
+      "距離"
+    ]
+  },
+  {
+    "id": "s27",
+    "lemma": "지우다",
+    "source": "글씨를 지워요",
+    "reference": "擦掉字跡",
+    "acceptedContains": [
+      "擦掉"
+    ]
+  },
+  {
+    "id": "s28",
+    "lemma": "지우다",
+    "source": "기록을 지워요",
+    "reference": "刪除紀錄",
+    "acceptedContains": [
+      "刪除"
+    ]
+  },
+  {
+    "id": "s29",
+    "lemma": "지우다",
+    "source": "칠판을 지워요",
+    "reference": "擦掉黑板上的字",
+    "acceptedContains": [
+      "擦掉"
+    ]
+  },
+  {
+    "id": "s30",
+    "lemma": "설레다",
+    "source": "마음이 설레요",
+    "reference": "心動",
+    "acceptedContains": [
+      "心動"
+    ]
+  },
+  {
+    "id": "s31",
+    "lemma": "설레다",
+    "source": "내일이 기대돼서 설레요",
+    "reference": "期待明天而心動",
+    "acceptedContains": [
+      "心動"
+    ]
+  },
+  {
+    "id": "s32",
+    "lemma": "뜨다",
+    "source": "해가 떠요",
+    "reference": "太陽升起",
+    "acceptedContains": [
+      "升起"
+    ]
+  },
+  {
+    "id": "s33",
+    "lemma": "뜨다",
+    "source": "물에 떠요",
+    "reference": "漂浮在水面",
+    "acceptedContains": [
+      "漂浮"
+    ]
+  },
+  {
+    "id": "s34",
+    "lemma": "뜨다",
+    "source": "눈을 떠요",
+    "reference": "睜開眼睛",
+    "acceptedContains": [
+      "睜開"
+    ]
+  },
+  {
+    "id": "s35",
+    "lemma": "뜨다",
+    "source": "화면에 떠요",
+    "reference": "出現在畫面上",
+    "acceptedContains": [
+      "出現"
+    ]
+  },
+  {
+    "id": "s36",
+    "lemma": "열다",
+    "source": "문을 열어요",
+    "reference": "打開門",
+    "acceptedContains": [
+      "打開"
+    ]
+  },
+  {
+    "id": "s37",
+    "lemma": "열다",
+    "source": "창문을 열어요",
+    "reference": "打開窗戶",
+    "acceptedContains": [
+      "打開"
+    ]
+  },
+  {
+    "id": "s38",
+    "lemma": "열다",
+    "source": "가게를 열어요",
+    "reference": "開店",
+    "acceptedContains": [
+      "開"
+    ]
+  },
+  {
+    "id": "s39",
+    "lemma": "반짝반짝",
+    "source": "별이 반짝반짝 빛나요",
+    "reference": "星星閃閃發光",
+    "acceptedContains": [
+      "閃閃"
+    ]
+  },
+  {
+    "id": "s40",
+    "lemma": "반짝반짝",
+    "source": "눈이 반짝반짝 빛나요",
+    "reference": "眼睛閃閃發光",
+    "acceptedContains": [
+      "閃閃"
+    ]
+  },
+  {
+    "id": "s41",
+    "lemma": "아슬아슬",
+    "source": "아슬아슬하게 통과했어요",
+    "reference": "驚險地通過了",
+    "acceptedContains": [
+      "驚險"
+    ]
+  },
+  {
+    "id": "s42",
+    "lemma": "아슬아슬",
+    "source": "아슬아슬한 순간이에요",
+    "reference": "驚險的瞬間",
+    "acceptedContains": [
+      "驚險"
+    ]
+  },
+  {
+    "id": "s43",
+    "lemma": "똑똑하다",
+    "source": "아이가 똑똑해요",
+    "reference": "孩子很聰明",
+    "acceptedContains": [
+      "聰"
+    ]
+  },
+  {
+    "id": "s44",
+    "lemma": "똑똑하다",
+    "source": "발음이 똑똑해요",
+    "reference": "發音很清晰",
+    "acceptedContains": [
+      "清"
+    ]
+  },
+  {
+    "id": "s45",
+    "lemma": "걸다",
+    "source": "벽에 그림을 걸어요",
+    "reference": "把畫掛在牆上",
+    "acceptedContains": [
+      "掛"
+    ]
+  },
+  {
+    "id": "s46",
+    "lemma": "걸다",
+    "source": "전화를 걸어요",
+    "reference": "打電話",
+    "acceptedContains": [
+      "打"
+    ]
+  },
+  {
+    "id": "s47",
+    "lemma": "걸다",
+    "source": "목에 목걸이를 걸어요",
+    "reference": "把項鍊掛在脖子上",
+    "acceptedContains": [
+      "掛"
+    ]
+  }
+]

@@ -16,6 +16,15 @@ export function lemmaFromMorphs(surface,morphs,glossary){
   if(NOMINAL.test(root.pos)&&!surface.startsWith(root.text))return null;
   return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma"};
  }
+ // Productive auxiliary constructions: preserve the lexical predicate rather
+ // than translating the auxiliary as an unrelated standalone homograph.
+ if(lexical.length>1&&/^(VV|VA)$/.test(lexical[0].pos)&&
+    lexical.slice(1).every(m=>m.pos==="VX")&&
+    other.every(m=>/^(E|EP)/.test(m.pos||""))){
+  const root=lexical[0].text;
+  const lemma=root.endsWith("다")?root:root+"다";
+  return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma"};
+ }
  // Compound nominal roots, optionally followed by a case particle:
  // e.g. 손+끝+으로 -> dictionary headword 손끝.
  // Only use contiguous Garu-attested nouns, never reconstruct syllables.

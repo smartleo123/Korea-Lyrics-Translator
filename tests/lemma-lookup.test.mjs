@@ -70,3 +70,9 @@ test("compound nouns followed by a particle look up the longest Garu-supported n
  assert.equal(result[0].lemma,"손끝");
  assert.equal(result[0].gloss,"指尖");
 });
+
+test("lexical predicate with auxiliary keeps its lexical lemma",()=>{
+ const morphs=[{text:"달리",pos:"VV"},{text:"어",pos:"EC"},{text:"주",pos:"VX"},{text:"ㄹ래",pos:"EF"}];
+ assert.equal(lemmaFromMorphs("달려줄래",morphs,{}).lemma,"달리다");
+ assert.equal(lemmaFromMorphs("달려가",[{text:"달리",pos:"VV"},{text:"가",pos:"VV"}],{}),null);
+});
