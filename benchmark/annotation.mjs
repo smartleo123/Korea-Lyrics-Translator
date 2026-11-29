@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-import {Garu} from 'garu-ko';
+import {loadBenchmarkAnalyzer} from './analyzer.mjs';
 import {annotateLine} from '../src/engine.js';
 import {applyGrammarGlosses} from '../src/grammar-gloss.js';
 import {completeUnannotatedKorean} from '../src/coverage.js';
@@ -9,8 +9,8 @@ import {fillDictionaryGlosses} from '../src/krdict.js';
 import {selectLineGlosses} from '../src/sense-selection.js';
 import {displayAnnotation} from '../src/contextual-meaning.js';
 const cases=JSON.parse(readFileSync(new URL('./sense-holdout.json',import.meta.url),'utf8'));
-const garu=await Garu.load();
-const tokens=cases.map(c=>garu.analyze(c.source).tokens);
+const analyzer=await loadBenchmarkAnalyzer();
+const tokens=cases.map(c=>analyzer.analyze(c.source));
 let lines=cases.map((c,i)=>applyGaruLemmaGlosses(completeUnannotatedKorean(applyGrammarGlosses(annotateLine(c.source,tokens[i],new Map()),tokens[i],c.source)),tokens[i],COMMON_GLOSSARY));
 const contexts=cases.map(c=>({text:c.reference}));
 await fillDictionaryGlosses(lines,{contexts,koreanContext:true,morphologies:tokens});
@@ -21,5 +21,5 @@ const rows=cases.map((c,i)=>{
  const glosses=target.map(displayAnnotation).filter(Boolean);
  return {...c,parts,glosses,covered:glosses.length>0,pass:glosses.some(g=>c.acceptedContains.some(a=>g.includes(a))),preserved:parts.map(p=>p.text).join('')===c.source};
 });
-const summary={total:rows.length,covered:rows.filter(r=>r.covered).length,passed:rows.filter(r=>r.pass).length,preserved:rows.filter(r=>r.preserved).length,metric:'annotation pipeline subset; Garu, gold sentence context, no Hanja map or live MT'};
+const summary={analyzer:analyzer.name,total:rows.length,covered:rows.filter(r=>r.covered).length,passed:rows.filter(r=>r.pass).length,preserved:rows.filter(r=>r.preserved).length,metric:'annotation pipeline subset; selected analyzer, gold sentence context, no Hanja map or live MT'};
 mkdirSync('benchmark/results',{recursive:true});writeFileSync('benchmark/results/annotation.json',JSON.stringify({summary,rows},null,2));console.log(JSON.stringify(summary));

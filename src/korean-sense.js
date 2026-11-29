@@ -28,7 +28,7 @@ export function rankKoreanSenses(translations,core,lemma,source,convert,context,
  if(!Array.isArray(translations)||!Array.isArray(core)||translations.length!==core.length||
     !core.every((entry,i)=>Array.isArray(entry.s)&&Array.isArray(translations[i])&&entry.s.length===translations[i].length))return baseline;
  const expected=posMap[pos];
- const eligible=core.map((e,i)=>i).filter(i=>!expected||core[i].p===expected);
+ const eligible=core.map((e,i)=>i);
  // Unknown dictionary POS or analyzer disagreement: retain prior ranking.
  if(!eligible.length)return baseline;
  const all=eligible.flatMap(i=>core[i].s);
@@ -42,7 +42,7 @@ export function rankKoreanSenses(translations,core,lemma,source,convert,context,
    const definition=phraseEvidence(convert(row[1]||""),context);
    // Preserve exact multi-character Chinese matches; Korean evidence
    // is principally a tie breaker or a fallback for absent Chinese clues.
-   const rank=(zh>=100?200+zh:Math.max(zh,definition>=100?45:definition?5+definition/10:0))+Math.min(ko,6)*8+(label===baseline?4:0);
+   const rank=(zh>=100?200+zh:Math.max(zh,definition>=100?45:definition?5+definition/10:0))+Math.min(ko,6)*8+(label===baseline?4:0)+(expected&&core[i].p===expected?18:0);
    if(rank>best){best=rank;winner=label;}
   }
  }

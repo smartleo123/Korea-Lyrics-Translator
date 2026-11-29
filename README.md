@@ -130,3 +130,6 @@ Preserve Chinese definition evidence when adding Korean examples. CI logs indivi
 
 ### Expanded validation
 32 new authored holdout sentences are scored separately (not yet independently human-reviewed). Candidate ranking uses dictionary POS and analyzed lexical roots; diagnostic labels are rejected, transient requests retried within a shared timeout. The release gate checks holdout non-regression. Annotation diagnostic executes real lexical components with Garu and reference Chinese, but is not a complete browser/MT/Hanja benchmark.
+
+### Analyzer consistency and soft POS evidence
+Use the same enabled Kiwi model in sense and annotation diagnostics, with Garu fallback. POS compatibility is now a bounded bonus rather than hard exclusion, so a mistaken POS cannot suppress strong Chinese evidence. Production also supplies Garu roots when Kiwi is unavailable. Existing test labels remain unchanged.

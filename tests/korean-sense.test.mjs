@@ -20,3 +20,9 @@ test("dictionary POS filters adjective homograph from verb",()=>{
  const core3=[{p:"형용사",s:[{d:"맛이 쓰다"}]},{p:"동사",s:[{d:"글을 쓰다"}]}];
  assert.equal(rankKoreanSenses(tr3,core3,"쓰다","글을 써요",x=>x,"","苦",phraseEvidence,senseOptions,{pos:"VV",roots:["글"]}),"寫");
 });
+
+test("strong semantic evidence survives incorrect analyzer POS",()=>{
+ const tr3=[[["苦","味道苦"]],[["寫","記錄"]]];
+ const core3=[{p:"형용사",s:[{d:"맛이 쓰다"}]},{p:"동사",s:[{d:"글을 쓰다"}]}];
+ assert.equal(rankKoreanSenses(tr3,core3,"쓰다","약이 써요",x=>x,"藥很苦","苦",phraseEvidence,senseOptions,{pos:"VV",roots:["약"]}),"苦");
+});

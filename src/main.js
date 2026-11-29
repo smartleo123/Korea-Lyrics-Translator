@@ -325,7 +325,7 @@ async function render({translatorPromise=null}={}){
    if(quality.ok)koreanContext=(await quality.json()).enabled===true;
   }catch{}
   if(controller.signal.aborted||serial!==renderSerial)return;
-  const dictionaryResult=await fillDictionaryGlosses(lines,{koreanContext,morphologies:koreanLines.map(line=>kiwiTokens.get(line)||[]),signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
+  const dictionaryResult=await fillDictionaryGlosses(lines,{koreanContext,morphologies:koreanLines.map(line=>{try{return kiwiTokens.get(line)||analyzer.analyze(line).tokens||[];}catch{return [];}}),signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
     if(!controller.signal.aborted&&serial===renderSerial)
       loadingDetail.textContent="開源詞典查詢中 "+completed+" / "+total+"…";
   }});
