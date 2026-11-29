@@ -95,6 +95,15 @@ jobs:
             benchmark/results/external-sense.json
             benchmark/results/tatoeba-pairs.json
           if-no-files-found: warn
+      - name: Train Korean-only weak-label sense ranker
+        continue-on-error: true
+        run: node benchmark/learned-sense.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learned-sense
+          path: benchmark/results/learned-sense.json
+          if-no-files-found: warn
       - name: Run tests
         run: npm test
       - name: Build browser application

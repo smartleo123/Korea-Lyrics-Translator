@@ -3,6 +3,7 @@ import {loadBenchmarkAnalyzer} from './analyzer.mjs';
 import {dictionaryShard,dictionaryGloss,keyForLemma,getDictionaryConverter,DICTIONARY_BASE} from '../src/krdict.js';
 import {rankKoreanSenses,validSense} from '../src/korean-sense.js';
 import {senseOptions,phraseEvidence} from '../src/sense-selection.js';
+import {buildRankCandidates} from '../src/learned-sense.js';
 const pairs=JSON.parse(readFileSync('benchmark/results/tatoeba-pairs.json','utf8'));
 const excluded=new Set(['sense-cases.json','sense-holdout.json','sense-unseen.json'].flatMap(f=>JSON.parse(readFileSync(new URL(f,import.meta.url),'utf8')).map(x=>x.lemma)));
 const analyzer=await loadBenchmarkAnalyzer(),convert=await getDictionaryConverter();
@@ -36,7 +37,8 @@ for(const pair of pairs){
   const options={pos:token.pos,roots:tokens.filter(t=>/^(NNG|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)};
   const candidate=rankKoreanSenses(tr,core,lemma,pair.source,convert,ref,old,phraseEvidence,senseOptions,options);
   const koreanOnly=rankKoreanSenses(tr,core,lemma,pair.source,convert,'',dictionaryGloss(tr,convert,''),phraseEvidence,senseOptions,options);
-  rows.push({...pair,lemma,expected,old,candidate,koreanOnly,pass:expected.includes(old),candidatePass:expected.includes(candidate),koreanOnlyPass:expected.includes(koreanOnly)});
+  const features=buildRankCandidates(tr,core,lemma,pair.source,convert,options);
+  rows.push({...pair,lemma,expected,expectedId:matches[0].id,features,old,candidate,koreanOnly,pass:expected.includes(old),candidatePass:expected.includes(candidate),koreanOnlyPass:expected.includes(koreanOnly)});
   counts.set(lemma,(counts.get(lemma)||0)+1);break;
  }
 }

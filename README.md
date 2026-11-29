@@ -151,3 +151,6 @@ A 100-song catalog spans artists, eras and styles. CI initially requests 20 song
 
 ### Artist-disjoint corpus
 456 candidate song metadata records. Previously exposed first 100 songs and their artist families are development only. New artist families use deterministic 60/20/20 hash assignment; actual proportions vary. Default CI samples development only, round-robin by artist. Set SONG_SPLIT=validation or test and SONG_OFFSET to select batches separately; do not tune against test results. Normalized line hashes are stored for duplicate audit, but cross-run near-duplicate checks and human gold labels are still required. Catalog entries are candidates, not confirmed available lyrics. No raw lyrics are committed.
+
+### Weak-supervision learning to rank
+A seven-feature Korean-only listwise linear ranker learns from Tatoeba silver sense IDs, with deterministic lemma-disjoint train/validation/test splits. Regularization is chosen only on validation; test results are reported once per run. No Chinese reference text or lemma ID is a feature. Reports micro and macro-lemma accuracy and compares dictionary order and old Korean-only ranker. Weights are diagnostic artifacts, never activated in production without separate real-song semantic evaluation. Silver labels are not human-reviewed and the corpus is not lyrics.
