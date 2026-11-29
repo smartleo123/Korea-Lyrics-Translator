@@ -7,9 +7,9 @@ export async function prepareBrowserTranslator({
 }={}){
  if(readyTranslator&&api===globalThis.Translator)return readyTranslator;
  if(!api||typeof api.availability!=="function"||typeof api.create!=="function")return null;
- // In a direct user click, call create synchronously before the first await:
+ // In a direct user click with download allowed, call create synchronously before the first await:
  // a downloadable Chrome language pack requires transient user activation.
- if(!userGesture){
+ if(!allowDownload||!userGesture){
   let availability;
   try{availability=await api.availability({...LANGUAGE_PAIR});}catch{return null;}
   if(availability!=="available")return null;

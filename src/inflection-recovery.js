@@ -48,22 +48,34 @@ export async function recoverAttestedInflections(lines,translations=[],{
  const convert=converter||await getDictionaryConverter().catch(()=>null);
  if(!convert)return {matched:0,corrected:0,failed:failed+1,checked:0};
  let matched=0,corrected=0,checked=0;
+ const formsCache=new Map();
  for(const {i,j,part,ambiguousHanja} of candidates){
   if(signal?.aborted)break;
-  const forms=candidatesForForm(cores.get(keyForLemma(part.text)),part.text);
+  const key=keyForLemma(part.text);
+  const cacheKey=key+":"+part.text;
+  let forms=formsCache.get(cacheKey);
+  if(!forms){
+   forms=candidatesForForm(cores.get(key),part.text);
+   formsCache.set(cacheKey,forms);
+  }
   if(!forms.length)continue;
   checked++;
   const sentence=translations[i]?.text||"";
   const ranked=[];
   for(const lemma of forms){
+   if(signal?.aborted)break;
    let translation;
    try{
     const shard=await dictionaryShard(keyForLemma(lemma),{baseUrl:translationBase,fetcher,signal});
     translation=dictionaryGloss(shard?.[lemma],convert,sentence);
-   }catch{failed++;continue;}
+   }catch{
+    if(signal?.aborted)break;
+    failed++;continue;
+   }
    if(!translation)continue;
    ranked.push({lemma,gloss:translation,match:hasChineseEvidence(translation,sentence)});
   }
+  if(signal?.aborted)break;
   if(!ranked.length)continue;
   const confirmed=ranked.filter(x=>x.match);
   // For inflections with multiple plausible dictionary lemmas, require a
@@ -81,5 +93,5 @@ export async function recoverAttestedInflections(lines,translations=[],{
    matched++;
   }
  }
- return {matched,corrected,failed,checked};
+ return {matched,corrected,failed,checked,...(signal?.aborted?{aborted:true}:{})};
 }

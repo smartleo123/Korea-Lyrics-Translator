@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {dictionaryGloss,fillDictionaryGlosses,keyForLemma} from "../src/krdict.js";
+import {dictionaryGloss,dictionaryShard,fillDictionaryGlosses,keyForLemma,restoreDictionaryAnnotations} from "../src/krdict.js";
 
 test("real Korean learner dictionary shard schema yields a concise Chinese gloss",()=>{
  assert.equal(dictionaryGloss([[["讲，述说","用语言表达"]]],x=>x.replace("讲","講")),"講");
@@ -83,4 +83,57 @@ test("dictionary definition disambiguates synonyms without a song-specific answe
  const convert=x=>x.replaceAll("聪","聰").replaceAll("丽","麗").replaceAll("晰","晰").replaceAll("确","確");
  assert.equal(dictionaryGloss(senses,convert,"因為我很聰明"),"聰慧");
  assert.equal(dictionaryGloss(senses,convert,"說明很清晰"),"清晰");
+});
+test("aborting an in-flight shard immediately evicts it so a retry succeeds",async()=>{
+ const firstAbort=new AbortController();
+ let calls=0;
+ const fetcher=(url,{signal})=>{
+  calls++;
+  if(calls===1){
+   return new Promise((_,reject)=>{
+    signal.addEventListener("abort",()=>reject(new Error("aborted")),{once:true});
+   });
+  }
+  return Promise.resolve({ok:true,json:async()=>({"가을":[[["秋天","季節"]]]})});
+ };
+ const first=dictionaryShard("ac00",{fetcher,signal:firstAbort.signal,baseUrl:"https://abort-race.test/"});
+ firstAbort.abort();
+ // Retry synchronously right after abort, before microtask rejection settles.
+ const second=dictionaryShard("ac00",{fetcher,baseUrl:"https://abort-race.test/"});
+ await assert.rejects(first,/aborted/);
+ const data=await second;
+ assert.ok(data["가을"]);
+ assert.equal(calls,2);
+});
+test("stalled dictionary shard fetch respects timeoutMs",async()=>{
+ const fetcher=(url,{signal})=>new Promise((_,reject)=>{
+  signal.addEventListener("abort",()=>reject(new Error("timeout abort")),{once:true});
+ });
+ await assert.rejects(
+  dictionaryShard("ac01",{fetcher,baseUrl:"https://timeout.test/",timeoutMs:25}),
+  /timeout abort/
+ );
+});
+test("restoreDictionaryAnnotations preserves KRDICT and inflection glosses while honoring custom edits",()=>{
+ const previous=[[
+  {text:"다람쥐",type:"native",gloss:"松鼠",lemma:"다람쥐",translationSource:"KRDICT"},
+  {text:" ",type:"plain",gloss:""},
+  {text:"밀어",type:"native",source:"attested-inflection",gloss:"推",lemma:"밀다",translationSource:"KRDICT-inflection"},
+  {text:" ",type:"plain",gloss:""},
+  {text:"사랑",type:"native",gloss:"愛",translationSource:"KRDICT"}
+ ]];
+ const next=[[
+  {text:"다람쥐",type:"native",gloss:""},
+  {text:" ",type:"plain",gloss:""},
+  {text:"밀어",type:"hanja",gloss:"蜜語",source:"dictionary"},
+  {text:" ",type:"plain",gloss:""},
+  {text:"사랑",type:"native",gloss:"",source:"custom"}
+ ]];
+ restoreDictionaryAnnotations(next,previous,{사랑:{type:"native",gloss:"",source:"custom"}});
+ assert.equal(next[0][0].gloss,"松鼠");
+ assert.equal(next[0][0].translationSource,"KRDICT");
+ assert.equal(next[0][2].type,"native");
+ assert.equal(next[0][2].gloss,"推");
+ assert.equal(next[0][2].translationSource,"KRDICT-inflection");
+ assert.equal(next[0][4].gloss,"");
 });

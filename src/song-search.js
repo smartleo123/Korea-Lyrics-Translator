@@ -5,6 +5,7 @@ function safeStr(x){return typeof x==="string"?x:"";}
 const recentSearch=new Map();
 const SEARCH_CACHE_MS=10*60*1000;
 function rememberSearch(key,items){
+ recentSearch.delete(key);
  recentSearch.set(key,{at:Date.now(),items});
  if(recentSearch.size>30)recentSearch.delete(recentSearch.keys().next().value);
 }
@@ -42,7 +43,10 @@ async function runSearch(params,{fetcher=fetch,signal}={}){
  const url=BASE+"/search?"+new URLSearchParams(params);
  const key=url;
  const cached=fetcher===fetch?recentSearch.get(key):null;
- if(cached&&Date.now()-cached.at<SEARCH_CACHE_MS)return cached.items;
+ if(cached&&Date.now()-cached.at<SEARCH_CACHE_MS){
+  rememberSearch(key,cached.items);
+  return cached.items;
+ }
  const json=await requestJson(url,{fetcher,signal});
  if(!Array.isArray(json))throw new Error("歌曲搜尋資料格式異常");
  const tracks=json.map(normalizeTrack).filter(Boolean).filter(t=>t.name||t.artist).slice(0,20);
@@ -60,6 +64,9 @@ export async function searchTracks(query,{fetcher=fetch,signal}={}){
 }
 export function normalizeSearchTitle(title){
  return String(title||"").trim().replace(/[′’‘＇ʼ]/g,"'");
+}
+function canonicalTrackTitle(title){
+ return normalizeSearchTitle(title).normalize("NFKC").toLocaleLowerCase();
 }
 export async function searchTrackByMetadata(track,artist="",{fetcher=fetch,signal}={}){
  const title=normalizeSearchTitle(track),name=String(artist||"").trim();
@@ -101,7 +108,7 @@ export async function searchTrackWithArtistAliases(track,artist,{fetcher=fetch,s
  if(!title)return [];
  const variants=artistNameVariants(artist);
  if(!variants.length)return searchTrackByMetadata(title,"",{fetcher,signal});
- for(const name of variants.slice(0,2)){
+ for(const name of variants.slice(0,3)){
   if(signal?.aborted)throw abortError();
   const results=await searchTrackByMetadata(title,name,{fetcher,signal});
   const matched=results.filter(item=>artistMatches(item.artist,artist));
@@ -113,7 +120,7 @@ export async function searchArtistTracks(artist,{fetcher=fetch,signal}={}){
  const variants=artistNameVariants(artist);
  if(!variants.length)return [];
  const found=new Map();
- for(const name of variants.slice(0,2)){
+ for(const name of variants.slice(0,3)){
   if(signal?.aborted)throw abortError();
   const result=await searchTracks(name,{fetcher,signal});
   for(const track of result){
@@ -132,7 +139,7 @@ function normalizeArtist(str){return normalizedArtist(str);}
 export function groupArtistTracks(tracks){
  const result=[],byKey=new Map();
  for(const track of tracks){
-  const key=track.name.normalize("NFKC").toLocaleLowerCase().trim()+"\u0000"+normalizeArtist(track.artist);
+  const key=canonicalTrackTitle(track.name)+"\u0000"+normalizeArtist(track.artist);
   if(!byKey.has(key)){
    const group={name:track.name,artist:track.artist,versions:[]};
    byKey.set(key,group);result.push(group);
@@ -144,8 +151,8 @@ export function groupArtistTracks(tracks){
 
 export function decodeSyncedLyrics(raw){
  const lines=safeStr(raw).replace(/\r\n?/g,"\n").split("\n");
- return lines.map(line=>line.replace(/^\s*\[\d{1,3}:\d{2}(?:\.\d{1,3})?\]\s*/,""))
-  .filter(line=>!/^\[(?:ar|al|ti|by|offset|length):/i.test(line))
+ return lines.map(line=>line.replace(/^(?:\s*\[\d{1,3}:\d{2}(?:\.\d{1,3})?\])+\s*/,""))
+  .filter(line=>!/^\s*\[(?:ar|al|ti|by|offset|length):/i.test(line))
   .join("\n").trim();
 }
 /**
@@ -196,42 +203,37 @@ export async function getKoreanLyricsWithFallback(track,versions=[],{fetcher=fet
  const variants=[track,...versions].filter(Boolean);
  const seen=new Set(),candidates=[];
  const add=candidate=>{
-  if(!candidate||seen.has(candidate.id)||normalizeArtist(candidate.artist)!==normalizeArtist(track.artist)||candidate.name.normalize("NFKC").toLowerCase().trim()!==track.name.normalize("NFKC").toLowerCase().trim())return;
+  if(!candidate||seen.has(candidate.id)||normalizeArtist(candidate.artist)!==normalizeArtist(track.artist)||canonicalTrackTitle(candidate.name)!==canonicalTrackTitle(track.name))return;
   seen.add(candidate.id);candidates.push(candidate);
  };
  variants.forEach(add);
- let lastError;
- async function tryCandidates(){
-  for(const candidate of candidates){
-   if(signal?.aborted)throw new Error("搜尋已取消");
-   if(candidate.instrumental)continue;
+ let lastError,sawNonKoreanOrEmpty=false;
+ async function tryList(list,forceAlt=false){
+  for(const candidate of list){
+   if(signal?.aborted)throw abortError();
+   if(candidate.instrumental){sawNonKoreanOrEmpty=true;continue;}
    try{
     const found=await getLyricsForTrack(candidate.id,{fetcher,signal});
-    return {...found,usedAlternative:candidate.id!==track.id};
+    return {...found,usedAlternative:forceAlt||candidate.id!==track.id};
    }catch(err){
     if(signal?.aborted||/429/.test(err.message||""))throw err;
+    if(/(?:純音樂|英文／羅馬拼音|沒有可用的文字歌詞)/.test(err.message||""))sawNonKoreanOrEmpty=true;
     lastError=err;
    }
   }
   return null;
  }
- const first=await tryCandidates();
+ const first=await tryList(candidates,false);
  if(first)return first;
  // Retry a focused lookup when the original broad search gave only English.
  const more=await searcher([track.name,track.artist].filter(Boolean).join(" "),{fetcher,signal}).catch(err=>{if(signal?.aborted||/429/.test(err.message||""))throw err;return [];});
  const previousCount=candidates.length;
  more.forEach(add);
  if(candidates.length>previousCount){
-  const later=candidates.slice(previousCount);
-  for(const candidate of later){
-   if(signal?.aborted)throw new Error("搜尋已取消");
-   if(candidate.instrumental)continue;
-   try{
-    const found=await getLyricsForTrack(candidate.id,{fetcher,signal});
-    return {...found,usedAlternative:true};
-   }catch(err){if(signal?.aborted||/429/.test(err.message||""))throw err;lastError=err;}
-  }
+  const second=await tryList(candidates.slice(previousCount),true);
+  if(second)return second;
  }
+ if(!sawNonKoreanOrEmpty&&lastError)throw lastError;
  throw new Error("找不到這首歌的韓文原文版本；LRCLIB 可能只有英文翻譯或羅馬拼音。請改選其他版本，或自行貼上韓文歌詞。");
 }
 export function externalLyricsLinks(query){

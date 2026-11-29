@@ -22,10 +22,11 @@ export function buildPdfContent(document,lines,{title="韓語歌詞詞源對照"
    const word=document.createElement("span");
    word.style.color=part.type==="hanja"?"#ff667e":part.type==="loan"?"#c69bff":"#f7f9ff";
    word.textContent=part.text;
-   if(displayAnnotation(part)){
+   const annotation=displayAnnotation(part);
+   if(annotation){
     const gloss=document.createElement("small");
     gloss.style.cssText="font-size:.76em;opacity:.88;";
-    gloss.textContent="("+displayAnnotation(part).replace(/^≈/,"")+")";
+    gloss.textContent="("+annotation+")";
     word.append(gloss);
    }
    line.append(word);
@@ -46,7 +47,7 @@ export async function saveAnnotatedPdf(lines,{title,showChinese=false,translatio
  // Lazy-load only when downloading; avoids slowing song search and analysis.
  const {default:html2pdf}=await import("html2pdf.js");
  const root=buildPdfContent(document,lines,{title,showChinese,translations});
- await document.fonts.ready;
+ await document.fonts?.ready;
  await html2pdf().set({
   margin:0,
   filename:pdfName(title),

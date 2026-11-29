@@ -14,29 +14,36 @@ const SURFACES=new Map([
  ["말고",{gloss:"不要",lemma:"말다",type:"NEGATIVE-AUX"}],
  ["돼",{gloss:"行",lemma:"되다",type:"NEGATED-PREDICATE"}]
 ]);
-function nearby(tokens,start,end,dir){
- const sorted=tokens.filter(t=>Number.isInteger(t.start)&&Number.isInteger(t.end))
+function validSortedTokens(tokens){
+ return (tokens||[])
+  .filter(t=>Number.isInteger(t.start)&&Number.isInteger(t.end)&&t.end>t.start)
   .sort((a,b)=>a.start-b.start||a.end-b.end);
- return dir<0?[...sorted].reverse().find(t=>t.end<=start):sorted.find(t=>t.start>=end);
 }
-function partTokens(tokens,start,end){
- return tokens.filter(t=>Number.isInteger(t.start)&&Number.isInteger(t.end)
-  &&t.start>=start&&t.end<=end&&t.end>t.start);
+function nearby(sorted,start,end,dir){
+ if(dir<0){
+  for(let i=sorted.length-1;i>=0;i--)if(sorted[i].end<=start)return sorted[i];
+  return undefined;
+ }
+ return sorted.find(t=>t.start>=end);
 }
-function grammarMatch(part,tokens,spanStart,spanEnd,source){
+function partTokens(sorted,start,end){
+ return sorted.filter(t=>t.start>=start&&t.end<=end);
+}
+function grammarMatch(part,sortedTokens,spanStart,spanEnd,sourceChars){
  const rule=SURFACES.get(part.text)||
    (/^수[가은는을를]$/u.test(part.text)?SURFACES.get("수"):null);
  if(!rule)return null;
- const local=partTokens(tokens,spanStart,spanEnd);
- const previous=nearby(tokens,spanStart,spanEnd,-1);
- const next=nearby(tokens,spanStart,spanEnd,1);
+ const local=partTokens(sortedTokens,spanStart,spanEnd);
+ const previous=nearby(sortedTokens,spanStart,spanEnd,-1);
+ const next=nearby(sortedTokens,spanStart,spanEnd,1);
  const pos=local.map(t=>t.pos||"");
+ const before=sourceChars.slice(0,spanStart).join("");
  if(rule.type==="NEGATIVE-AUX"){
-  if(/지\s*$/u.test(source.slice(0,spanStart))&&
+  if(/지\s*$/u.test(before)&&
      (pos.includes("VX")||pos.includes("VV")||pos.includes("EC")||!pos.length))return rule;
  }
  if(rule.type==="NEGATED-PREDICATE"){
-  if(/(?:^|\s)안\s+$/u.test(source.slice(0,spanStart))&&
+  if(/(?:^|\s)안\s+$/u.test(before)&&
     (pos.some(x=>PREDICATE.test(x))||!pos.length))return rule;
  }
  if(rule.type==="POSSESSIVE"){
@@ -46,8 +53,8 @@ function grammarMatch(part,tokens,spanStart,spanEnd,source){
  if(rule.type==="NP"){
   // Confirmed pronouns or contractions in independent clause position.
   // Avoid reinterpreting e.g. a proper name ending in the same syllable.
-  const atClauseStart=/^[\s"'“”‘’([{]*$/u.test(source.slice(0,spanStart))||
-    /[,，。!?！？\n]\s*$/u.test(source.slice(0,spanStart));
+  const atClauseStart=/^[\s"'“”‘’([{]*$/u.test(before)||
+    /[,，。!?！？\n]\s*$/u.test(before);
   const followedByClause=!!next&&(PREDICATE.test(next.pos||"")||next.pos==="NP"||next.pos==="JX");
   if(pos.some(x=>x==="NP") || (atClauseStart&&followedByClause))return rule;
  }
@@ -66,11 +73,13 @@ function grammarMatch(part,tokens,spanStart,spanEnd,source){
  return null;
 }
 export function applyGrammarGlosses(parts,tokens=[],source=parts.map(p=>p.text).join("")){
+ const sortedTokens=validSortedTokens(tokens);
+ const sourceChars=[...source];
  let position=0;
  return parts.map(part=>{
   const start=position,end=start+[...part.text].length;position=end;
   if(!HANGUL.test(part.text)||part.source==="custom"||part.source==="grammar")return part;
-  const rule=grammarMatch(part,tokens,start,end,source);
+  const rule=grammarMatch(part,sortedTokens,start,end,sourceChars);
   if(!rule)return part;
   // Strong morphosyntactic evidence beats a dictionary homograph, even Hanja.
   return {...part,type:"native",gloss:rule.gloss,lemma:rule.lemma,
@@ -79,7 +88,8 @@ export function applyGrammarGlosses(parts,tokens=[],source=parts.map(p=>p.text).
 }
 // Preserve morphosyntactic input for educational regression tests.
 export function isGrammaticalReading(text,tokens,source=text){
- const offset=source.indexOf(text);
- if(offset<0)return false;
- return !!grammarMatch({text},tokens,offset,offset+[...text].length,source);
+ const utf16Offset=source.indexOf(text);
+ if(utf16Offset<0)return false;
+ const start=[...source.slice(0,utf16Offset)].length;
+ return !!grammarMatch({text},validSortedTokens(tokens),start,start+[...text].length,[...source]);
 }

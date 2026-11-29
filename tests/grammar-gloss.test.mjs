@@ -87,3 +87,17 @@ test("a standalone positive predicate is not rewritten as negative",()=>{
  assert.equal(applyGrammarGlosses([{text:"돼",type:"native",gloss:"成為"}],[],"돼")[0].gloss,"成為");
  assert.equal(applyGrammarGlosses([{text:"말고",type:"native",gloss:"其他"}],[],"말고")[0].gloss,"其他");
 });
+test("astral characters (emoji) before grammatical words do not skew code-point slicing",()=>{
+ const source="🥰 안 돼";
+ // Code-point offsets: 🥰=0, ' '=1, 안=2, ' '=3, 돼=4
+ const ts=[{text:"안",pos:"MAG",start:2,end:3},{text:"돼",pos:"VV",start:4,end:5}];
+ const parts=[{text:"🥰 ",type:"plain"},{text:"안",type:"native",gloss:"裡面"},{text:" ",type:"plain"},{text:"돼",type:"native",gloss:"成為"}];
+ const out=applyGrammarGlosses(parts,ts,source);
+ assert.equal(out[1].gloss,"不");
+ assert.equal(out[3].gloss,"行");
+ assert.equal(isGrammaticalReading("돼",ts,source),true);
+ const auxSource="✨ 참지 말고";
+ const auxTokens=[{text:"참지",pos:"VV",start:2,end:4},{text:"말고",pos:"VX",start:5,end:7}];
+ const auxParts=[{text:"✨ ",type:"plain"},{text:"참지",type:"native"},{text:" ",type:"plain"},{text:"말고",type:"hanja",gloss:"卷"}];
+ assert.equal(applyGrammarGlosses(auxParts,auxTokens,auxSource)[3].gloss,"不要");
+});

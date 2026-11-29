@@ -5,6 +5,8 @@ const PREDICATE=/^(?:VV|VA|VX)$/;
 const NOMINAL=/^(?:NNG|NNP|XR)$/;
 const GRAMMATICAL=/^(?:J|E|S|XSN|VCP|VCN|EP)/;
 
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+const glossaryValue=(glossary,key)=>glossary&&hasOwn(glossary,key)&&typeof glossary[key]==="string"?glossary[key]:"";
 export function lemmaFromMorphs(surface,morphs,glossary){
  if(!/^[가-힣]+$/u.test(surface)||!Array.isArray(morphs)||!morphs.length)return null;
  const lexical=morphs.filter(m=>LEXICAL.test(m.pos||"")&&/^[가-힣]+$/u.test(m.text||""));
@@ -12,7 +14,7 @@ export function lemmaFromMorphs(surface,morphs,glossary){
  if(lexical.length===1&&other.every(m=>GRAMMATICAL.test(m.pos||"")||m.pos==="")){
   const root=lexical[0],lemma=PREDICATE.test(root.pos)?(root.text.endsWith("다")?root.text:root.text+"다"):root.text;
   if(NOMINAL.test(root.pos)&&!surface.startsWith(root.text))return null;
-  return {lemma,gloss:typeof glossary[lemma]==="string"?glossary[lemma]:"",source:"garu-lemma"};
+  return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma"};
  }
  // Compound nominal roots, optionally followed by a case particle:
  // e.g. 손+끝+으로 -> dictionary headword 손끝.
@@ -21,7 +23,7 @@ export function lemmaFromMorphs(surface,morphs,glossary){
     other.every(m=>GRAMMATICAL.test(m.pos||"")||m.pos==="")){
   const lemma=lexical.map(m=>m.text).join("");
   if(surface.startsWith(lemma))
-   return {lemma,gloss:typeof glossary[lemma]==="string"?glossary[lemma]:"",source:"garu-compound"};
+   return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-compound"};
  }
  // Nominal stem + derivational 하 + verbal/adjectival ending (e.g. 행복하다).
  // Only accept a lemma present in the dictionary; never synthesize a gloss.
@@ -29,7 +31,7 @@ export function lemmaFromMorphs(surface,morphs,glossary){
   const deriv=other.filter(m=>m.pos==="XSV"||m.pos==="XSA");
   if(deriv.length===1&&deriv[0].text==="하"&&other.every(m=>m===deriv[0]||GRAMMATICAL.test(m.pos||""))){
    const lemma=lexical[0].text+"하다";
-   return {lemma,gloss:typeof glossary[lemma]==="string"?glossary[lemma]:"",source:"garu-lemma"};
+   return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma"};
   }
  }
  return null;

@@ -47,3 +47,32 @@ test('provided line remains highest priority even if browser is enabled',async()
  const out=await translateLines(["안녕"],{provided:"人工你好",browserTranslator:translator});
  assert.equal(out.rows[0].source,"provided");
 });
+test('non-Korean intro lines do not trigger failure abort or waste quota for Korean lines',async()=>{
+ const requested=[];
+ const fetcher=async(url)=>{
+  const q=new URL(url).searchParams.get('q');
+  requested.push(q);
+  return {ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:'愛你'}})};
+ };
+ const ko=['Yeah, yeah','Ooh, ooh, ooh','Baby got me looking crazy','사랑해','사랑해 '];
+ const result=await translateLines(ko,{fetcher});
+ assert.deepEqual(requested,['사랑해']);
+ assert.equal(result.stopped,false);
+ assert.equal(result.failed,0);
+ assert.equal(result.rows[0],null);
+ assert.equal(result.rows[3].text,'愛你');
+ assert.equal(result.rows[4].text,'愛你');
+});
+test('aborted browser translation does not fall back to MyMemory cache or network',async()=>{
+ const controller=new AbortController();
+ let fetched=false;
+ const translator={translate:async()=>{controller.abort();throw Error('aborted');}};
+ const result=await translateLines(['안녕'],{
+  browserTranslator:translator,
+  cache:{'MyMemory\u241E안녕':'快取你好'},
+  signal:controller.signal,
+  fetcher:async()=>{fetched=true;return {ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:'你好'}})};}
+ });
+ assert.equal(fetched,false);
+ assert.equal(result.rows[0],null);
+});

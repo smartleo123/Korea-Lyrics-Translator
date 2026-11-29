@@ -5,16 +5,17 @@ import {translationScheduler} from "./request-scheduler.js";
 export const PROVIDER="MyMemory";
 export const DAILY_LIMIT=80;
 export const CACHE_KEY="korean-lyrics-mymemory-context-v3";
+const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
 export function translationKey(word,context=""){return context?word+"\u241E"+context:word;}
 export function translationCandidates(lines,cache={},max=DAILY_LIMIT,{contexts=[]}={}){
  const frequency=new Map();
  for(let i=0;i<lines.length;i++)for(const p of lines[i]){
    // Ambiguous Hanjas also need a Chinese meaning; that is NOT a Hanja
    // spelling and does not resolve their etymological ambiguity.
-   if(!["native","unknown","ambiguous"].includes(p.type)||p.gloss||!/^[가-힣]{2,}$/.test(p.text)||cache[translationKey(p.text,contexts[i])])continue;
+   const key=translationKey(p.text,contexts[i]);
+   if(!["native","unknown","ambiguous"].includes(p.type)||p.gloss||!/^[가-힣]{2,}$/.test(p.text)||(hasOwn(cache,key)&&cache[key]))continue;
    // Don't translate detached particles or grammatical endings as dictionary words.
    if(p.source==="grammar"||p.source==="grammar-evidence")continue;
-   const key=translationKey(p.text,contexts[i]);
    frequency.set(key,(frequency.get(key)||0)+1);
  }
  // Prioritize frequently used vocabulary: if the free service has a quota,
@@ -49,23 +50,27 @@ export function extractTranslation(payload,source,maxChars=100){
 export async function translateOne(word,{fetcher=fetch,signal,timeoutMs=10000,maxChars=100}={}){
  const url="https://api.mymemory.translated.net/get?"+
   new URLSearchParams({q:word,langpair:"ko|zh-TW"}).toString();
+ if(signal?.aborted)throw new Error("請求已取消");
  const controller=new AbortController();
  const abort=()=>controller.abort();
- if(signal?.aborted)throw new Error("請求已取消");
  signal?.addEventListener("abort",abort,{once:true});
- const timer=setTimeout(()=>controller.abort(),timeoutMs);
+ let timer=null;
  try{
-  const response=await translationScheduler.run(()=>fetcher(url,{method:"GET",signal:controller.signal}),{signal:controller.signal});
-  if(!response.ok)throw new Error("翻譯 API HTTP "+response.status);
-  return extractTranslation(await response.json(),word,maxChars);
+  return await translationScheduler.run(async()=>{
+   // Start timeout only when this request is actually dispatched, not while queued.
+   timer=setTimeout(()=>controller.abort(),timeoutMs);
+   const response=await fetcher(url,{method:"GET",signal:controller.signal});
+   if(!response.ok)throw new Error("翻譯 API HTTP "+response.status);
+   return extractTranslation(await response.json(),word,maxChars);
+  },{signal:controller.signal});
  }finally{
-  clearTimeout(timer);
+  if(timer!==null)clearTimeout(timer);
   signal?.removeEventListener("abort",abort);
  }
 }
 // Back off after consecutive failures rather than issuing dozens of slow
 // requests to an unavailable/rate-limited free service.
-export async function translateMissing(lines,{cache={},fetcher=fetch,signal,onItem=()=>{},limit=DAILY_LIMIT,maxFailures=3,contexts=[]}={}){
+export async function translateMissing(lines,{cache={},fetcher=fetch,signal,onItem=()=>{},onProgress=()=>{},limit=DAILY_LIMIT,maxFailures=3,contexts=[]}={}){
  const {requests,total}=translationCandidates(lines,cache,limit,{contexts});
  let done=0,failed=0,attempted=0,stopped=false;
  let consecutiveFailures=0;
@@ -77,15 +82,15 @@ export async function translateMissing(lines,{cache={},fetcher=fetch,signal,onIt
    if(translation){cache[key]=translation;onItem(word,translation);done++;consecutiveFailures=0;}
    else {failed++;consecutiveFailures++;}
   }catch(e){if(signal?.aborted)break;failed++;consecutiveFailures++;}
+  onProgress({attempted,total:requests.length,done,failed});
   if(consecutiveFailures>=maxFailures){stopped=true;break;}
-
  }
  return {done,failed,total,attempted,skipped:Math.max(0,total-attempted),limited:total>requests.length,stopped};
 }
 export function applyTranslations(lines,cache,{contexts=[]}={}){
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
   const key=translationKey(part.text,contexts[i]);
-  if(["native","unknown","ambiguous"].includes(part.type)&&!part.gloss&&cache[key]){
+  if(["native","unknown","ambiguous"].includes(part.type)&&!part.gloss&&hasOwn(cache,key)&&cache[key]){
    part.gloss=cache[key];
    part.translationSource=PROVIDER;
   }

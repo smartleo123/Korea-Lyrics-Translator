@@ -38,3 +38,9 @@ test("non-gesture initialization does not initiate language package download",as
  assert.equal(await prepareBrowserTranslator({api}),null);
  assert.equal(calls,0);
 });
+test("allowDownload false checks availability even when userGesture is true",async()=>{
+ let calls=0;
+ const api={availability:async()=> "downloadable",create:async()=>{calls++;return {translate:async()=> "你好"}}};
+ assert.equal(await prepareBrowserTranslator({api,allowDownload:false,userGesture:true}),null);
+ assert.equal(calls,0);
+});
