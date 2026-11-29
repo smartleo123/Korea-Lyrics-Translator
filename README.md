@@ -136,3 +136,6 @@ Use the same enabled Kiwi model in sense and annotation diagnostics, with Garu f
 
 ### Lexical prior correction
 Generic native lexicon/lemma glosses may be replaced only by a dictionary-attested label with strictly stronger literal line evidence. Custom, grammatical and Hanja annotations stay protected. Lemmas are retained even if a generic gloss already exists. Annotation diagnostic now follows the deployed sense quality flag instead of forcing the experimental ranker.
+
+### Live translation verification
+CI now sends 28 public test sentences through the actual MyMemory line pipeline and reports coverage, keyword hits and forbidden phrases separately. No private user inputs are used by this CI. Browser Translator per-line calls have a timeout and automatic fallback. Incomplete line translation is reflected in the completion notice. Browser-local translation accuracy still requires a real supported browser language pack; the live benchmark is MyMemory only.

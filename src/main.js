@@ -360,7 +360,7 @@ async function render({translatorPromise=null}={}){
   if(controller.signal.aborted||serial!==renderSerial)return;
   draw();setLoading(false);
   const missing=result?result.failed+Math.max(0,result.total-result.attempted):0;
-  const incomplete=dictionaryResult.failed||dictionaryResult.skippedShards;
+  const incomplete=dictionaryResult.failed||dictionaryResult.skippedShards||lineResult.failed||lineResult.skipped;
   message(missing||incomplete?"歌詞標註完成；部分詞典或免費翻譯請求未取得詞義，未確認的字詞保留原文。":"歌詞標註完成。");
  }catch(e){
   if(controller.signal.aborted||serial!==renderSerial)return;

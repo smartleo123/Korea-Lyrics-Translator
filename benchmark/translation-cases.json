@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "16 manually checked user-provided short source excerpts, references, and observed site outputs. Existing observed translations are data for a baseline comparison, NOT production song fixes or new model measurements.",
+  "description": "16 historical short excerpts plus 12 authored lyric-style probes. Observed values are historical only; live benchmark generates fresh output.",
   "cases": [
     {
       "id": "pronoun-possessive",
@@ -212,6 +212,139 @@
         "裡面"
       ],
       "observed": "我還是不明白，真的不明白。"
+    },
+    {
+      "id": "original-sleep",
+      "source": "오늘은 잠이 오지 않아",
+      "reference": "今天睡不著",
+      "requiredAny": [
+        "睡不著",
+        "無法入睡",
+        "不能入睡"
+      ],
+      "forbidden": [
+        "睡得很好"
+      ]
+    },
+    {
+      "id": "original-heartbeat",
+      "source": "네 생각에 심장이 두근거려",
+      "reference": "想到你就心跳加速",
+      "requiredAny": [
+        "心跳",
+        "怦怦",
+        "心動"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-delete",
+      "source": "메시지를 썼다가 지웠어",
+      "reference": "寫了訊息又刪掉",
+      "requiredAny": [
+        "刪",
+        "擦",
+        "抹"
+      ],
+      "forbidden": [
+        "度過"
+      ]
+    },
+    {
+      "id": "original-night",
+      "source": "뜬눈으로 밤을 지샜어",
+      "reference": "一夜沒闔眼",
+      "requiredAny": [
+        "熬夜",
+        "通宵",
+        "沒睡",
+        "一夜",
+        "整夜"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-count",
+      "source": "하나부터 열까지 세어 봐",
+      "reference": "試著從一數到十",
+      "requiredAny": [
+        "十"
+      ],
+      "forbidden": [
+        "打開"
+      ]
+    },
+    {
+      "id": "original-fire",
+      "source": "마음에 불이 났어",
+      "reference": "心裡燃起火焰",
+      "requiredAny": [
+        "火",
+        "燃"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-neg",
+      "source": "아무 말도 하지 말아 줘",
+      "reference": "請什麼都不要說",
+      "requiredAny": [
+        "不要",
+        "別",
+        "不"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-mixed",
+      "source": "Baby, 지금 내게 와 줘",
+      "reference": "寶貝，現在來我身邊",
+      "requiredAny": [
+        "現在",
+        "此刻"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-idiom2",
+      "source": "네가 없으면 마음이 텅 비어",
+      "reference": "沒有你我的心空蕩蕩",
+      "requiredAny": [
+        "空"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-conditional",
+      "source": "꿈이라면 깨고 싶지 않아",
+      "reference": "若是夢，我不想醒來",
+      "requiredAny": [
+        "不想",
+        "不願",
+        "不要"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-metaphor",
+      "source": "기억 속에 네 목소리가 남아",
+      "reference": "你的聲音留在記憶裡",
+      "requiredAny": [
+        "聲音",
+        "嗓音"
+      ],
+      "forbidden": []
+    },
+    {
+      "id": "original-imperative",
+      "source": "더 이상 시간을 끌지 마",
+      "reference": "別再拖延時間",
+      "requiredAny": [
+        "拖",
+        "浪費",
+        "耽誤"
+      ],
+      "forbidden": []
     }
   ]
 }

@@ -44,7 +44,20 @@ export function groupStanzas(koreanLines,{maxLines=6,maxChars=320}={}){
  return stanzas;
 }
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
-export async function translateLines(koreanLines,{provided="",cache={},fetcher=fetch,signal,onProgress=()=>{},limit=70,browserTranslator=null}={}){
+// A provider can stall after initialization. Bound each individual call.
+export async function boundedBrowserTranslation(translator,text,signal,timeoutMs=12000){
+ if(signal?.aborted)return "";
+ const controller=new AbortController();
+ let timer,abort;
+ const stop=new Promise(resolve=>{
+  abort=()=>{controller.abort();resolve("");};
+  signal?.addEventListener("abort",abort,{once:true});
+  timer=setTimeout(abort,timeoutMs);
+ });
+ try{return await Promise.race([Promise.resolve().then(()=>translator.translate(text,{signal:controller.signal})),stop]);}
+ finally{clearTimeout(timer);signal?.removeEventListener("abort",abort);}
+}
+export async function translateLines(koreanLines,{provided="",cache={},fetcher=fetch,signal,onProgress=()=>{},limit=70,browserTranslator=null,browserTimeoutMs=12000}={}){
  const out=alignProvidedTranslations(koreanLines,provided);
  let translated=0,failed=0,attempted=0,consecutiveFailures=0,stopped=false;
  // Pre-fill cached translations first so we never re-translate already cached lines.
@@ -79,7 +92,7 @@ export async function translateLines(koreanLines,{provided="",cache={},fetcher=f
    let result="",provider="MyMemory";
    if(browserTranslator){
     try{
-     result=usableTranslation(await browserTranslator.translate(text,{signal}),text);
+     result=usableTranslation(await boundedBrowserTranslation(browserTranslator,text,signal,browserTimeoutMs),text);
      if(result)provider="Browser";
     }catch{result="";}
     if(signal?.aborted)break;

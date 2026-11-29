@@ -71,6 +71,16 @@ jobs:
           name: annotation-comparison
           path: benchmark/results/annotation.json
           if-no-files-found: warn
+      - name: Evaluate live sentence translation (public test sentences only)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node benchmark/live-translation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-translation
+          path: benchmark/results/live-translation.json
+          if-no-files-found: warn
       - name: Run tests
         run: npm test
       - name: Build browser application

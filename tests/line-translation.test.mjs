@@ -88,3 +88,8 @@ test('unusable browser translation falls back on the same line',async()=>{
  assert.equal(result.rows[0].text,'更遠');
  assert.equal(result.rows[0].source,'MyMemory');
 });
+
+test('stalled browser translation falls back without blocking the lyric pipeline',async()=>{
+ const r=await translateLines(['안녕'],{browserTimeoutMs:15,browserTranslator:{translate:()=>new Promise(()=>{})},fetcher:async()=>({ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:'你好'}})})});
+ assert.equal(r.rows[0].source,'MyMemory');
+});
