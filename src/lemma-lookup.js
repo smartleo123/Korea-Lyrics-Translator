@@ -57,7 +57,7 @@ export function applyGaruLemmaGlosses(parts,tokens,glossary){
   const morphs=(tokens||[]).filter(t=>Number.isInteger(t.start)&&Number.isInteger(t.end)
    &&t.start>=start&&t.end<=end&&t.start<t.end);
   const found=lemmaFromMorphs(part.text,morphs,glossary);
-  out.push(found?{...part,lemma:found.lemma,
+  out.push(found?{...part,lemma:found.lemma,lexicalPos:morphs.find(m=>LEXICAL.test(m.pos||""))?.pos,
    ...(found.gloss?{gloss:found.gloss,translationSource:found.source}:{})}:part);
  }
  return out;

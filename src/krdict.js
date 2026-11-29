@@ -1,7 +1,7 @@
 // Optional no-key Korean->Chinese learner dictionary; on-demand shards only.
 // Data: Korean Basic Dictionary / basickorean-vocab, CC BY-SA 2.0 KR.
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
-import {rankKoreanSenses} from "./korean-sense.js";
+import {rankKoreanSenses,validSense} from "./korean-sense.js";
 import {senseOptions,phraseEvidence} from "./sense-selection.js";
 export const DICTIONARY_SOURCE="https://github.com/basickorean/basickorean-vocab";
 export const DICTIONARY_REVISION="01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1";
@@ -33,7 +33,7 @@ export function dictionaryGloss(translation,convert=x=>x,context="",songContext=
    const label=value[0].trim(),description=value[1].trim();
    if(label&&label.length<=100&&/[\u3400-\u9fff]/u.test(label)){
     for(const option of senseOptions(label)){
-     if(!options.some(x=>x.label===option))options.push({label:option,description});
+     if(validSense(option)&&!options.some(x=>x.label===option))options.push({label:option,description});
     }
    }
    return;
@@ -73,7 +73,7 @@ export function getDictionaryConverter(){
  ).catch(error=>{openCCPromise=null;throw error;});
  return openCCPromise;
 }
-export async function dictionaryShard(key,{fetcher=fetch,signal,baseUrl=DICTIONARY_BASE,timeoutMs=10000}={}){
+export async function dictionaryShard(key,{fetcher=fetch,signal,baseUrl=DICTIONARY_BASE,timeoutMs=10000,retries=1}={}){
  if(!/^[a-f0-9]{4,6}$/.test(key))return null;
  if(signal?.aborted)throw Error("詞典查詢已取消");
  // Sharing a pending Promise deduplicates duplicate words and repeated song lines.
@@ -87,7 +87,14 @@ export async function dictionaryShard(key,{fetcher=fetch,signal,baseUrl=DICTIONA
   const timer=setTimeout(()=>controller.abort(),timeoutMs);
   pending=(async()=>{
    try{
-    const response=await fetcher(baseUrl+key+".json",{signal:controller.signal});
+    let response;
+    for(let attempt=0;attempt<=retries;attempt++){
+     try{
+      response=await fetcher(baseUrl+key+".json",{signal:controller.signal});
+      if(response.ok||![429,500,502,503,504].includes(response.status)||attempt===retries)break;
+     }catch(error){if(controller.signal.aborted||attempt===retries)throw error;}
+     if(controller.signal.aborted)throw Error("Dictionary aborted");
+    }
     if(!response.ok)throw Error("Dictionary HTTP "+response.status);
     const data=await response.json();
     if(!data||Array.isArray(data)||typeof data!=="object")throw Error("Invalid dictionary shard");
@@ -141,7 +148,7 @@ export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={
  return nextLines;
 }
 export async function fillDictionaryGlosses(lines,{
- fetcher=fetch,signal,converter,onProgress=()=>{},contexts=[],baseUrl=DICTIONARY_BASE,maxShards=Infinity,concurrency=4,koreanContext=false
+ fetcher=fetch,signal,converter,onProgress=()=>{},contexts=[],baseUrl=DICTIONARY_BASE,maxShards=Infinity,concurrency=4,koreanContext=false,morphologies=[]
 }={}){
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
@@ -174,7 +181,7 @@ export async function fillDictionaryGlosses(lines,{
   for(const word of lookups){
    const translations=shards.get(keyForLemma(word))?.[word];
    let gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"");
-   if(gloss&&koreanContext)gloss=rankKoreanSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,contexts[line]?.text||"",gloss,phraseEvidence,senseOptions);
+   if(gloss&&koreanContext)gloss=rankKoreanSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,contexts[line]?.text||"",gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
    if(part.gloss)break;

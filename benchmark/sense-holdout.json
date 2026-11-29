@@ -1,0 +1,322 @@
+[
+  {
+    "id": "h1",
+    "lemma": "눈",
+    "source": "눈이 소복하게 쌓였다",
+    "reference": "雪堆得厚厚的",
+    "acceptedContains": [
+      "雪"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h2",
+    "lemma": "눈",
+    "source": "눈을 비비지 마세요",
+    "reference": "不要揉眼睛",
+    "acceptedContains": [
+      "眼"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h3",
+    "lemma": "배",
+    "source": "배를 타고 섬으로 갔다",
+    "reference": "搭船去了島上",
+    "acceptedContains": [
+      "船"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h4",
+    "lemma": "배",
+    "source": "달콤한 배를 먹었다",
+    "reference": "吃了甜梨",
+    "acceptedContains": [
+      "梨"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h5",
+    "lemma": "말",
+    "source": "말이 달린다",
+    "reference": "馬在奔跑",
+    "acceptedContains": [
+      "馬"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h6",
+    "lemma": "말",
+    "source": "네 말을 이해했다",
+    "reference": "理解你的話",
+    "acceptedContains": [
+      "話"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h7",
+    "lemma": "밤",
+    "source": "긴 밤이 지나갔다",
+    "reference": "漫長的夜過去了",
+    "acceptedContains": [
+      "夜"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h8",
+    "lemma": "밤",
+    "source": "삶은 밤을 먹었다",
+    "reference": "吃了煮栗子",
+    "acceptedContains": [
+      "栗"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h9",
+    "lemma": "다리",
+    "source": "다리 위에서 사진을 찍었다",
+    "reference": "在橋上拍照",
+    "acceptedContains": [
+      "橋"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h10",
+    "lemma": "다리",
+    "source": "다리가 저리다",
+    "reference": "腿麻了",
+    "acceptedContains": [
+      "腿"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h11",
+    "lemma": "쓰다",
+    "source": "안경을 써요",
+    "reference": "戴眼鏡",
+    "acceptedContains": [
+      "戴"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h12",
+    "lemma": "쓰다",
+    "source": "커피가 너무 써요",
+    "reference": "咖啡太苦",
+    "acceptedContains": [
+      "苦"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h13",
+    "lemma": "타다",
+    "source": "기차를 타고 왔다",
+    "reference": "乘火車來",
+    "acceptedContains": [
+      "乘"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h14",
+    "lemma": "타다",
+    "source": "종이가 타고 있다",
+    "reference": "紙在燃燒",
+    "acceptedContains": [
+      "燒"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h15",
+    "lemma": "감다",
+    "source": "샴푸로 머리를 감았다",
+    "reference": "用洗髮精洗頭",
+    "acceptedContains": [
+      "洗"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h16",
+    "lemma": "감다",
+    "source": "조용히 눈을 감았다",
+    "reference": "靜靜閉眼",
+    "acceptedContains": [
+      "閉"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h17",
+    "lemma": "차",
+    "source": "따뜻한 차를 마셨다",
+    "reference": "喝了熱茶",
+    "acceptedContains": [
+      "茶"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h18",
+    "lemma": "차",
+    "source": "차를 세웠다",
+    "reference": "停車",
+    "acceptedContains": [
+      "車"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h19",
+    "lemma": "풀",
+    "source": "정원에 풀이 자란다",
+    "reference": "庭院長草",
+    "acceptedContains": [
+      "草"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h20",
+    "lemma": "풀",
+    "source": "풀을 발라 붙였다",
+    "reference": "塗糨糊黏貼",
+    "acceptedContains": [
+      "糊"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h21",
+    "lemma": "거리",
+    "source": "거리에서 음악을 들었다",
+    "reference": "在街上聽音樂",
+    "acceptedContains": [
+      "街"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h22",
+    "lemma": "거리",
+    "source": "두 도시의 거리가 멀다",
+    "reference": "兩城市距離遠",
+    "acceptedContains": [
+      "距離"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h23",
+    "lemma": "지다",
+    "source": "서쪽으로 해가 진다",
+    "reference": "太陽向西落下",
+    "acceptedContains": [
+      "落"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h24",
+    "lemma": "지다",
+    "source": "결승전에서 졌다",
+    "reference": "決賽輸了",
+    "acceptedContains": [
+      "輸"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h25",
+    "lemma": "맞다",
+    "source": "정답이 맞다",
+    "reference": "答案正確",
+    "acceptedContains": [
+      "正"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h26",
+    "lemma": "맞다",
+    "source": "소나기를 맞았다",
+    "reference": "淋了陣雨",
+    "acceptedContains": [
+      "淋"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h27",
+    "lemma": "차다",
+    "source": "발로 공을 찼다",
+    "reference": "用腳踢球",
+    "acceptedContains": [
+      "踢"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h28",
+    "lemma": "차다",
+    "source": "컵에 물이 찼다",
+    "reference": "杯子裝滿水",
+    "acceptedContains": [
+      "滿"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h29",
+    "lemma": "걸다",
+    "source": "옷을 옷걸이에 걸었다",
+    "reference": "把衣服掛在衣架上",
+    "acceptedContains": [
+      "掛"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h30",
+    "lemma": "걸다",
+    "source": "엄마에게 전화를 걸었다",
+    "reference": "打電話給媽媽",
+    "acceptedContains": [
+      "打"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h31",
+    "lemma": "빠지다",
+    "source": "구덩이에 빠졌다",
+    "reference": "掉進坑裡",
+    "acceptedContains": [
+      "掉"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "h32",
+    "lemma": "빠지다",
+    "source": "음악에 푹 빠졌다",
+    "reference": "沉迷音樂",
+    "acceptedContains": [
+      "迷"
+    ],
+    "split": "holdout"
+  }
+]

@@ -14,3 +14,9 @@ test("Chinese dictionary definitions retain evidence when label synonyms differ"
  const core2=[{s:[{d:"분명하다",ex:[]}]},{s:[{d:"영리하다",ex:[]}]}];
  assert.equal(rankKoreanSenses(tr2,core2,"똑똑하다","아이가 똑똑해요",x=>x,"孩子很聰明","聰慧",phraseEvidence,senseOptions),"聰慧");
 });
+
+test("dictionary POS filters adjective homograph from verb",()=>{
+ const tr3=[[["苦","味道苦"]],[["寫","記錄"]]];
+ const core3=[{p:"형용사",s:[{d:"맛이 쓰다"}]},{p:"동사",s:[{d:"글을 쓰다"}]}];
+ assert.equal(rankKoreanSenses(tr3,core3,"쓰다","글을 써요",x=>x,"","苦",phraseEvidence,senseOptions,{pos:"VV",roots:["글"]}),"寫");
+});

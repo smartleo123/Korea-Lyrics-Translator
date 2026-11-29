@@ -1,0 +1,25 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {Garu} from 'garu-ko';
+import {annotateLine} from '../src/engine.js';
+import {applyGrammarGlosses} from '../src/grammar-gloss.js';
+import {completeUnannotatedKorean} from '../src/coverage.js';
+import {applyGaruLemmaGlosses} from '../src/lemma-lookup.js';
+import {COMMON_GLOSSARY} from '../src/glossary.js';
+import {fillDictionaryGlosses} from '../src/krdict.js';
+import {selectLineGlosses} from '../src/sense-selection.js';
+import {displayAnnotation} from '../src/contextual-meaning.js';
+const cases=JSON.parse(readFileSync(new URL('./sense-holdout.json',import.meta.url),'utf8'));
+const garu=await Garu.load();
+const tokens=cases.map(c=>garu.analyze(c.source).tokens);
+let lines=cases.map((c,i)=>applyGaruLemmaGlosses(completeUnannotatedKorean(applyGrammarGlosses(annotateLine(c.source,tokens[i],new Map()),tokens[i],c.source)),tokens[i],COMMON_GLOSSARY));
+const contexts=cases.map(c=>({text:c.reference}));
+await fillDictionaryGlosses(lines,{contexts,koreanContext:true,morphologies:tokens});
+lines=selectLineGlosses(lines,contexts);
+const rows=cases.map((c,i)=>{
+ const parts=lines[i];const root=c.lemma.endsWith('다')?c.lemma.slice(0,-1):c.lemma;
+ const target=parts.filter(p=>p.lemma===c.lemma||p.text===root||p.text===c.lemma);
+ const glosses=target.map(displayAnnotation).filter(Boolean);
+ return {...c,parts,glosses,covered:glosses.length>0,pass:glosses.some(g=>c.acceptedContains.some(a=>g.includes(a))),preserved:parts.map(p=>p.text).join('')===c.source};
+});
+const summary={total:rows.length,covered:rows.filter(r=>r.covered).length,passed:rows.filter(r=>r.pass).length,preserved:rows.filter(r=>r.preserved).length,metric:'annotation pipeline subset; Garu, gold sentence context, no Hanja map or live MT'};
+mkdirSync('benchmark/results',{recursive:true});writeFileSync('benchmark/results/annotation.json',JSON.stringify({summary,rows},null,2));console.log(JSON.stringify(summary));

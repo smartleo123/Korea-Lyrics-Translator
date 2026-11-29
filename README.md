@@ -127,3 +127,6 @@ The sense benchmark compares first-sense baseline, Chinese context, and Korean d
 
 ### Sense release gate
 Preserve Chinese definition evidence when adding Korean examples. CI logs individual misses and improvements/regressions, and writes sense-quality.json. Production enables the experimental ranker only on full diagnostic coverage, zero network errors, a net improvement and no newly failing cases. This is a conservative development-set gate, not independent validation or real lyric accuracy.
+
+### Expanded validation
+32 new authored holdout sentences are scored separately (not yet independently human-reviewed). Candidate ranking uses dictionary POS and analyzed lexical roots; diagnostic labels are rejected, transient requests retried within a shared timeout. The release gate checks holdout non-regression. Annotation diagnostic executes real lexical components with Garu and reference Chinese, but is not a complete browser/MT/Hanja benchmark.

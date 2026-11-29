@@ -62,6 +62,15 @@ jobs:
           name: sense-comparison
           path: benchmark/results/sense.json
           if-no-files-found: warn
+      - name: Evaluate lexical annotation pipeline
+        continue-on-error: true
+        run: node benchmark/annotation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: annotation-comparison
+          path: benchmark/results/annotation.json
+          if-no-files-found: warn
       - name: Run tests
         run: npm test
       - name: Build browser application
