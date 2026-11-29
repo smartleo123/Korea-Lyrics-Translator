@@ -13,7 +13,8 @@ const analyzer=await loadBenchmarkAnalyzer();
 const tokens=cases.map(c=>analyzer.analyze(c.source));
 let lines=cases.map((c,i)=>applyGaruLemmaGlosses(completeUnannotatedKorean(applyGrammarGlosses(annotateLine(c.source,tokens[i],new Map()),tokens[i],c.source)),tokens[i],COMMON_GLOSSARY));
 const contexts=cases.map(c=>({text:c.reference}));
-await fillDictionaryGlosses(lines,{contexts,koreanContext:true,morphologies:tokens});
+const quality=JSON.parse(readFileSync("public/sense-quality.json","utf8"));
+await fillDictionaryGlosses(lines,{contexts,koreanContext:quality.enabled===true,morphologies:tokens});
 lines=selectLineGlosses(lines,contexts);
 const rows=cases.map((c,i)=>{
  const parts=lines[i];const root=c.lemma.endsWith('다')?c.lemma.slice(0,-1):c.lemma;
@@ -21,5 +22,5 @@ const rows=cases.map((c,i)=>{
  const glosses=target.map(displayAnnotation).filter(Boolean);
  return {...c,parts,glosses,covered:glosses.length>0,pass:glosses.some(g=>c.acceptedContains.some(a=>g.includes(a))),preserved:parts.map(p=>p.text).join('')===c.source};
 });
-const summary={analyzer:analyzer.name,total:rows.length,covered:rows.filter(r=>r.covered).length,passed:rows.filter(r=>r.pass).length,preserved:rows.filter(r=>r.preserved).length,metric:'annotation pipeline subset; selected analyzer, gold sentence context, no Hanja map or live MT'};
+const summary={analyzer:analyzer.name,koreanContext:quality.enabled===true,total:rows.length,covered:rows.filter(r=>r.covered).length,passed:rows.filter(r=>r.pass).length,preserved:rows.filter(r=>r.preserved).length,metric:'annotation pipeline subset; selected analyzer, gold sentence context, no Hanja map or live MT'};
 mkdirSync('benchmark/results',{recursive:true});writeFileSync('benchmark/results/annotation.json',JSON.stringify({summary,rows},null,2));console.log(JSON.stringify(summary));

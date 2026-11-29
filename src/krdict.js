@@ -20,6 +20,14 @@ function remember(key,promise){
 let openCCPromise;
 const HANGUL=/^[가-힣]+$/u;
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+// Existing generic glosses are priors, not immutable answers. Only replace
+// them when an attested dictionary label has strictly stronger line evidence.
+const revisable=p=>p.type==="native"&&p.source!=="custom"&&p.source!=="grammar-evidence"&&
+ ["lexicon","garu-lemma","garu-compound","curated"].includes(p.translationSource||p.source);
+export function preferAttestedGloss(existing,candidate,context){
+ return validSense(candidate)&&(!existing||!validSense(existing)||
+  (phraseEvidence(candidate,context)>=100&&phraseEvidence(candidate,context)>phraseEvidence(existing,context)));
+}
 export function keyForLemma(lemma){
  if(!HANGUL.test(lemma))return null;
  return [...lemma][0].codePointAt(0).toString(16);
@@ -152,7 +160,7 @@ export async function fillDictionaryGlosses(lines,{
 }={}){
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
-  if(!["native","unknown"].includes(part.type)||part.gloss||part.source==="custom"||part.source==="grammar"||!HANGUL.test(part.text))continue;
+  if(!["native","unknown"].includes(part.type)||(part.gloss&&!revisable(part))||part.source==="custom"||part.source==="grammar"||!HANGUL.test(part.text))continue;
   const lookups=[part.lemma,part.text].filter(word=>typeof word==="string"&&HANGUL.test(word));
   if(lookups.length)candidates.push({part,line:i,lookups:[...new Set(lookups)]});
  }
@@ -184,7 +192,7 @@ export async function fillDictionaryGlosses(lines,{
    if(gloss&&koreanContext)gloss=rankKoreanSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,contexts[line]?.text||"",gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
-   if(part.gloss)break;
+   if(part.gloss&&!preferAttestedGloss(part.gloss,gloss,contexts[line]?.text||""))continue;
    part.gloss=gloss;
    part.lemma=word;
    part.translationSource="KRDICT";

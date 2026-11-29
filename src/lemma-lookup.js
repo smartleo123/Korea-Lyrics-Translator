@@ -50,7 +50,7 @@ export function applyGaruLemmaGlosses(parts,tokens,glossary){
  for(const part of parts){
   const start=offset,end=start+[...part.text].length;
   offset=end;
-  if(part.gloss||part.source==="custom"||part.source==="grammar"||!["native","unknown"].includes(part.type)){
+  if(part.source==="custom"||part.source==="grammar-evidence"||part.source==="grammar"||!["native","unknown"].includes(part.type)){
    out.push(part);continue;
   }
   // Garu offsets count Unicode code points; use the unmodified surface positions.
@@ -58,7 +58,7 @@ export function applyGaruLemmaGlosses(parts,tokens,glossary){
    &&t.start>=start&&t.end<=end&&t.start<t.end);
   const found=lemmaFromMorphs(part.text,morphs,glossary);
   out.push(found?{...part,lemma:found.lemma,lexicalPos:morphs.find(m=>LEXICAL.test(m.pos||""))?.pos,
-   ...(found.gloss?{gloss:found.gloss,translationSource:found.source}:{})}:part);
+   ...(!part.gloss&&found.gloss?{gloss:found.gloss,translationSource:found.source}:{})}:part);
  }
  return out;
 }

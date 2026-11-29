@@ -143,3 +143,15 @@ test("dictionaryGloss ignores unrelated song-wide cues",()=>{
  assert.equal(dictionaryGloss(senses,convert,"無關句子","整首歌都在稱讚你很聰明"),"清晰");
  assert.equal(dictionaryGloss(senses,convert,"畫面很清晰","整首歌都在稱讚你很聰明"),"清晰");
 });
+
+test("generic lexical prior can be corrected by stronger attested context, not custom or grammar glosses",async()=>{
+ const lines=[[{text:"눈",type:"native",gloss:"眼睛",translationSource:"lexicon"},{text:"눈",type:"native",gloss:"自訂",source:"custom"},{text:"눈",type:"native",gloss:"眼睛",source:"grammar-evidence"}]];
+ const fetcher=async()=>({ok:true,json:async()=>({"눈":[[["雪","冰晶"]],[["眼睛","視覺器官"]]]})});
+ await fillDictionaryGlosses(lines,{fetcher,converter:x=>x,baseUrl:"https://reselect.test/",contexts:[{text:"白雪落下"}]});
+ assert.deepEqual(lines[0].map(p=>p.gloss),["雪","自訂","眼睛"]);
+});
+test("weak or missing context does not replace an existing gloss",async()=>{
+ const lines=[[{text:"눈",type:"native",gloss:"眼睛",translationSource:"lexicon"}]];
+ await fillDictionaryGlosses(lines,{fetcher:async()=>({ok:true,json:async()=>({"눈":[[["雪","冰晶"]]]})}),converter:x=>x,baseUrl:"https://retain.test/"});
+ assert.equal(lines[0][0].gloss,"眼睛");
+});

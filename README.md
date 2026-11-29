@@ -133,3 +133,6 @@ Preserve Chinese definition evidence when adding Korean examples. CI logs indivi
 
 ### Analyzer consistency and soft POS evidence
 Use the same enabled Kiwi model in sense and annotation diagnostics, with Garu fallback. POS compatibility is now a bounded bonus rather than hard exclusion, so a mistaken POS cannot suppress strong Chinese evidence. Production also supplies Garu roots when Kiwi is unavailable. Existing test labels remain unchanged.
+
+### Lexical prior correction
+Generic native lexicon/lemma glosses may be replaced only by a dictionary-attested label with strictly stronger literal line evidence. Custom, grammatical and Hanja annotations stay protected. Lemmas are retained even if a generic gloss already exists. Annotation diagnostic now follows the deployed sense quality flag instead of forcing the experimental ranker.
