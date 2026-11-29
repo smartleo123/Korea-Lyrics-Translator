@@ -1,0 +1,656 @@
+[
+  {
+    "id": "unseen-1-1",
+    "lemma": "이르다",
+    "source": "목적지에 이르렀다",
+    "reference": "抵達目的地",
+    "acceptedContains": [
+      "到",
+      "抵達"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-1-2",
+    "lemma": "이르다",
+    "source": "아직 출발하기에 이르다",
+    "reference": "現在出發還太早",
+    "acceptedContains": [
+      "早"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-2-1",
+    "lemma": "묻다",
+    "source": "길을 묻는 사람",
+    "reference": "問路的人",
+    "acceptedContains": [
+      "問"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-2-2",
+    "lemma": "묻다",
+    "source": "땅에 씨앗을 묻었다",
+    "reference": "把種子埋在土裡",
+    "acceptedContains": [
+      "埋"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-3-1",
+    "lemma": "마르다",
+    "source": "빨래가 다 말랐다",
+    "reference": "衣服都乾了",
+    "acceptedContains": [
+      "乾"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-3-2",
+    "lemma": "마르다",
+    "source": "그 사람은 아주 말랐다",
+    "reference": "那人非常瘦",
+    "acceptedContains": [
+      "瘦"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-4-1",
+    "lemma": "매다",
+    "source": "신발 끈을 맸다",
+    "reference": "繫鞋帶",
+    "acceptedContains": [
+      "繫",
+      "綁",
+      "系"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-4-2",
+    "lemma": "매다",
+    "source": "밭에서 김을 맸다",
+    "reference": "在田裡除草",
+    "acceptedContains": [
+      "除草",
+      "鋤"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-5-1",
+    "lemma": "새다",
+    "source": "물이 새고 있다",
+    "reference": "水正在漏出",
+    "acceptedContains": [
+      "漏"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-5-2",
+    "lemma": "새다",
+    "source": "밤을 지나 날이 샜다",
+    "reference": "熬過夜晚天亮了",
+    "acceptedContains": [
+      "亮",
+      "明"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-6-1",
+    "lemma": "굽다",
+    "source": "빵을 굽는다",
+    "reference": "烤麵包",
+    "acceptedContains": [
+      "烤"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-6-2",
+    "lemma": "굽다",
+    "source": "허리가 굽었다",
+    "reference": "腰彎了",
+    "acceptedContains": [
+      "彎",
+      "曲"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-7-1",
+    "lemma": "씹다",
+    "source": "음식을 천천히 씹어",
+    "reference": "慢慢咀嚼食物",
+    "acceptedContains": [
+      "嚼",
+      "咬"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-7-2",
+    "lemma": "씹다",
+    "source": "친구의 문자를 씹었다",
+    "reference": "無視朋友的簡訊",
+    "acceptedContains": [
+      "無視",
+      "不理",
+      "忽略"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-8-1",
+    "lemma": "피다",
+    "source": "꽃이 피었다",
+    "reference": "花開了",
+    "acceptedContains": [
+      "開",
+      "綻"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-8-2",
+    "lemma": "피다",
+    "source": "곰팡이가 피었다",
+    "reference": "發霉了",
+    "acceptedContains": [
+      "霉",
+      "黴"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-9-1",
+    "lemma": "펴다",
+    "source": "책을 펴 주세요",
+    "reference": "請翻開書",
+    "acceptedContains": [
+      "開",
+      "展"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-9-2",
+    "lemma": "펴다",
+    "source": "주름진 종이를 폈다",
+    "reference": "把皺紙展平",
+    "acceptedContains": [
+      "展",
+      "平",
+      "伸"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-10-1",
+    "lemma": "끌다",
+    "source": "수레를 끌고 간다",
+    "reference": "拉著推車走",
+    "acceptedContains": [
+      "拉",
+      "拖"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-10-2",
+    "lemma": "끌다",
+    "source": "사람들의 관심을 끌었다",
+    "reference": "吸引了大家的注意",
+    "acceptedContains": [
+      "吸引",
+      "引"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-11-1",
+    "lemma": "쏘다",
+    "source": "화살을 쏘았다",
+    "reference": "射出箭",
+    "acceptedContains": [
+      "射"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-11-2",
+    "lemma": "쏘다",
+    "source": "벌이 손을 쏘았다",
+    "reference": "蜜蜂螫了手",
+    "acceptedContains": [
+      "螫",
+      "蜇",
+      "刺"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-12-1",
+    "lemma": "줄",
+    "source": "긴 줄로 상자를 묶었다",
+    "reference": "用長繩綁箱子",
+    "acceptedContains": [
+      "繩",
+      "線"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-12-2",
+    "lemma": "줄",
+    "source": "가게 앞에 줄을 섰다",
+    "reference": "在店前排隊",
+    "acceptedContains": [
+      "隊",
+      "列"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-13-1",
+    "lemma": "장",
+    "source": "종이 한 장을 주세요",
+    "reference": "請給我一張紙",
+    "acceptedContains": [
+      "張"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-13-2",
+    "lemma": "장",
+    "source": "시장에서 장을 봤다",
+    "reference": "到市場採買",
+    "acceptedContains": [
+      "採買",
+      "買",
+      "市場"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-14-1",
+    "lemma": "상",
+    "source": "상을 받고 기뻐했다",
+    "reference": "得獎很開心",
+    "acceptedContains": [
+      "獎",
+      "賞"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-14-2",
+    "lemma": "상",
+    "source": "상 위에 음식을 놓았다",
+    "reference": "把食物放在桌上",
+    "acceptedContains": [
+      "桌",
+      "案",
+      "几"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-15-1",
+    "lemma": "김",
+    "source": "밥 위에 김을 올렸다",
+    "reference": "在飯上放海苔",
+    "acceptedContains": [
+      "海苔",
+      "紫菜"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-15-2",
+    "lemma": "김",
+    "source": "냄비에서 김이 난다",
+    "reference": "鍋裡冒出蒸氣",
+    "acceptedContains": [
+      "蒸",
+      "氣"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-16-1",
+    "lemma": "굴",
+    "source": "바위 밑에 굴이 있다",
+    "reference": "岩石下有洞穴",
+    "acceptedContains": [
+      "洞",
+      "穴"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-16-2",
+    "lemma": "굴",
+    "source": "굴을 생으로 먹었다",
+    "reference": "生吃牡蠣",
+    "acceptedContains": [
+      "牡蠣",
+      "蚵"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-17-1",
+    "lemma": "벌",
+    "source": "꽃에 벌이 앉았다",
+    "reference": "蜜蜂停在花上",
+    "acceptedContains": [
+      "蜂"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-17-2",
+    "lemma": "벌",
+    "source": "잘못해서 벌을 받았다",
+    "reference": "做錯事受到處罰",
+    "acceptedContains": [
+      "罰",
+      "懲"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-18-1",
+    "lemma": "철",
+    "source": "철로 만든 문",
+    "reference": "鐵製的門",
+    "acceptedContains": [
+      "鐵"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-18-2",
+    "lemma": "철",
+    "source": "봄은 꽃이 피는 철이다",
+    "reference": "春天是花開的季節",
+    "acceptedContains": [
+      "季",
+      "時節",
+      "時期"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-19-1",
+    "lemma": "속",
+    "source": "상자 속을 들여다봤다",
+    "reference": "往箱子裡看",
+    "acceptedContains": [
+      "裡",
+      "內"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-19-2",
+    "lemma": "속",
+    "source": "속이 상해서 울었다",
+    "reference": "因心裡難過而哭",
+    "acceptedContains": [
+      "心",
+      "情緒"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-20-1",
+    "lemma": "길",
+    "source": "길을 잃었다",
+    "reference": "迷路了",
+    "acceptedContains": [
+      "路",
+      "道"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-20-2",
+    "lemma": "길",
+    "source": "문제를 해결할 길을 찾았다",
+    "reference": "找到解決問題的方法",
+    "acceptedContains": [
+      "方法",
+      "辦法",
+      "途徑",
+      "路"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-21-1",
+    "lemma": "결",
+    "source": "나무의 결을 따라 잘랐다",
+    "reference": "沿木紋切割",
+    "acceptedContains": [
+      "紋",
+      "理"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-21-2",
+    "lemma": "결",
+    "source": "피부 결이 부드럽다",
+    "reference": "膚質柔嫩",
+    "acceptedContains": [
+      "紋",
+      "質",
+      "肌理"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-22-1",
+    "lemma": "사과",
+    "source": "사과를 깎았다",
+    "reference": "削蘋果",
+    "acceptedContains": [
+      "蘋果"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-22-2",
+    "lemma": "사과",
+    "source": "친구에게 사과를 했다",
+    "reference": "向朋友道歉",
+    "acceptedContains": [
+      "道歉",
+      "謝罪"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-23-1",
+    "lemma": "연기",
+    "source": "불에서 연기가 난다",
+    "reference": "火冒出煙",
+    "acceptedContains": [
+      "煙"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-23-2",
+    "lemma": "연기",
+    "source": "배우의 연기가 훌륭하다",
+    "reference": "演員演技很棒",
+    "acceptedContains": [
+      "演",
+      "表演"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-24-1",
+    "lemma": "기사",
+    "source": "신문 기사를 읽었다",
+    "reference": "讀報紙的新聞報導",
+    "acceptedContains": [
+      "報",
+      "新聞",
+      "文章"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-24-2",
+    "lemma": "기사",
+    "source": "택시 기사가 기다린다",
+    "reference": "計程車司機在等",
+    "acceptedContains": [
+      "司機",
+      "駕駛"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-25-1",
+    "lemma": "정신",
+    "source": "정신을 잃었다",
+    "reference": "失去意識",
+    "acceptedContains": [
+      "意識",
+      "神志"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-25-2",
+    "lemma": "정신",
+    "source": "도전 정신을 갖자",
+    "reference": "抱持挑戰精神",
+    "acceptedContains": [
+      "精神"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-26-1",
+    "lemma": "기운",
+    "source": "기운이 없어서 누웠다",
+    "reference": "沒力氣而躺下",
+    "acceptedContains": [
+      "力",
+      "精神"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-26-2",
+    "lemma": "기운",
+    "source": "봄의 기운이 느껴진다",
+    "reference": "感受到春天的氣息",
+    "acceptedContains": [
+      "氣",
+      "氣息"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-27-1",
+    "lemma": "익다",
+    "source": "과일이 잘 익었다",
+    "reference": "水果熟了",
+    "acceptedContains": [
+      "熟"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-27-2",
+    "lemma": "익다",
+    "source": "고기가 익었다",
+    "reference": "肉煮熟了",
+    "acceptedContains": [
+      "熟"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-28-1",
+    "lemma": "깨다",
+    "source": "잠에서 깼다",
+    "reference": "從睡夢中醒來",
+    "acceptedContains": [
+      "醒"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-28-2",
+    "lemma": "깨다",
+    "source": "유리잔을 깼다",
+    "reference": "打破玻璃杯",
+    "acceptedContains": [
+      "破",
+      "碎"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-29-1",
+    "lemma": "박다",
+    "source": "벽에 못을 박았다",
+    "reference": "在牆上釘釘子",
+    "acceptedContains": [
+      "釘",
+      "打"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-29-2",
+    "lemma": "박다",
+    "source": "도장을 종이에 박았다",
+    "reference": "在紙上蓋印章",
+    "acceptedContains": [
+      "蓋",
+      "印"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-30-1",
+    "lemma": "찍다",
+    "source": "사진을 찍었다",
+    "reference": "拍照片",
+    "acceptedContains": [
+      "拍",
+      "照"
+    ],
+    "split": "unseen-lemma"
+  },
+  {
+    "id": "unseen-30-2",
+    "lemma": "찍다",
+    "source": "손가락으로 점을 찍었다",
+    "reference": "用手指點一個點",
+    "acceptedContains": [
+      "點",
+      "印"
+    ],
+    "split": "unseen-lemma"
+  }
+]

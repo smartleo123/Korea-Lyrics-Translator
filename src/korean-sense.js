@@ -40,9 +40,10 @@ export function rankKoreanSenses(translations,core,lemma,source,convert,context,
   for(const label of labels){
    const zh=phraseEvidence(label,context);
    const definition=phraseEvidence(convert(row[1]||""),context);
+   const reverseDefinition=phraseEvidence(context,convert(row[1]||""));
    // Preserve exact multi-character Chinese matches; Korean evidence
    // is principally a tie breaker or a fallback for absent Chinese clues.
-   const rank=(zh>=100?200+zh:Math.max(zh,definition>=100?45:definition?5+definition/10:0))+Math.min(ko,6)*8+(label===baseline?4:0)+(expected&&core[i].p===expected?18:0);
+   const rank=(zh>=100?200+zh:Math.max(zh,Math.max(definition,reverseDefinition)>=100?45:Math.max(definition,reverseDefinition)?5+Math.max(definition,reverseDefinition)/10:0))+Math.min(ko,6)*8+(label===baseline?4:0)+(expected&&core[i].p===expected?18:0);
    if(rank>best){best=rank;winner=label;}
   }
  }

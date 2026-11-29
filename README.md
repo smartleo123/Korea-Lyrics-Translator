@@ -139,3 +139,6 @@ Generic native lexicon/lemma glosses may be replaced only by a dictionary-attest
 
 ### Live translation verification
 CI now sends 28 public test sentences through the actual MyMemory line pipeline and reports coverage, keyword hits and forbidden phrases separately. No private user inputs are used by this CI. Browser Translator per-line calls have a timeout and automatic fallback. Incomplete line translation is reflected in the completion notice. Browser-local translation accuracy still requires a real supported browser language pack; the live benchmark is MyMemory only.
+
+### Unseen-headword evaluation
+60 newly authored examples across 30 lemmas absent from prior sense development/holdout sets. These are public, not blind third-party data, and must not be used for tuning if claimed as unseen. Release requires >=95% candidate keyword hit on this set, zero new regressions and previous criteria. Reference Chinese and gold lemmas are supplied, so this is not live translation accuracy. Historical translation tests now distinguish observed outputs from newly authored cases. Added reverse definition overlap as a generic candidate scoring experiment.

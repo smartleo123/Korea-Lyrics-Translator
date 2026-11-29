@@ -8,7 +8,7 @@ test("quality fixture has meaningful Korean snippets, references and checked fai
  assert.equal(new Set(dataset.cases.map(x=>x.id)).size,dataset.cases.length);
  for(const item of dataset.cases){
   assert.ok(/[가-힣]/.test(item.source),item.id);
-  assert.ok(item.reference&&item.requiredAny.length&&item.forbidden.length,item.id);
+  assert.ok(item.reference&&item.requiredAny.length&&Array.isArray(item.forbidden),item.id);
  }
 });
 test("evaluation measures both required meaning signals and known harmful mistranslations",()=>{
@@ -28,9 +28,10 @@ test("missing predictions are not fabricated as scores",()=>{
 });
 
 test("observed user-provided baseline has known meaning errors; a passing unit test does not hide them",()=>{
- const observed=Object.fromEntries(dataset.cases.map(x=>[x.id,x.observed]));
- const baseline=evaluateTranslation(dataset,observed);
- assert.equal(baseline.attempted,dataset.cases.length);
+ const historical={...dataset,cases:dataset.cases.filter(x=>typeof x.observed==='string'&&x.observed.length)};
+ const observed=Object.fromEntries(historical.cases.map(x=>[x.id,x.observed]));
+ const baseline=evaluateTranslation(historical,observed);
+ assert.equal(baseline.attempted,historical.cases.length);
  assert.ok(baseline.forbiddenRate>0);
  const failures=baseline.cases.filter(x=>x.forbiddenHits.length).map(x=>x.id);
  assert.ok(failures.includes("style-freedom"));
