@@ -104,3 +104,6 @@ Garu 詞幹只在詞性與詞幹資訊完整、且詞典確實收錄詞條時，
 ### 自動優先使用瀏覽器翻譯（2026-11）
 
 原本單獨的啟用按鈕已移除。使用者直接按「自動標註歌詞」即可嘗試 Chrome Translator，若第一次使用需要下載語言包，會在同一次點擊手勢中觸發；不支援或載入失敗自動改用 MyMemory。非點擊事件觸發的自動分析只會載入已安裝的瀏覽器模型。保留人工譯文優先。新增韓文否定連接語法與診斷文字過濾；不寫入任何歌曲專屬翻譯答案。
+
+### Translation regression repair
+Automatic translation uses independent lines (browser first, MyMemory fallback); song-wide Chinese substring matching is no longer used for word senses. The sentence cache version is bumped to discard legacy stanza output. Grammar corrections require morphological evidence. Mixed-language segmentation and inline editing are retained.

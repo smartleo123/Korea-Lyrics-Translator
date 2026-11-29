@@ -101,3 +101,15 @@ test("astral characters (emoji) before grammatical words do not skew code-point 
  const auxParts=[{text:"✨ ",type:"plain"},{text:"참지",type:"native"},{text:" ",type:"plain"},{text:"말고",type:"hanja",gloss:"卷"}];
  assert.equal(applyGrammarGlosses(auxParts,auxTokens,auxSource)[3].gloss,"不要");
 });
+
+test("demonstrative 저 differs from first-person 저",()=>{
+ const phrase="저 별";
+ const p=[{text:"저",type:"native",gloss:"我（謙稱）"},{text:" ",type:"plain"},{text:"별",type:"native",gloss:"星"}];
+ assert.equal(applyGrammarGlosses(p,tokens(phrase,[["저","MM"],["별","NNG"]]),phrase)[0].gloss,"那");
+ assert.equal(applyGrammarGlosses(p,tokens(phrase,[["저","NP"],["별","NNG"]]),phrase)[0].gloss,"我（謙稱）");
+});
+test("interjection 자 differs from a sleep predicate",()=>{
+ const p=[{text:"자",type:"native",gloss:"睡"}];
+ assert.equal(applyGrammarGlosses(p,[{text:"자",pos:"IC",start:0,end:1}],"자")[0].gloss,"來吧");
+ assert.equal(applyGrammarGlosses(p,[{text:"자",pos:"VV",start:0,end:1}],"자")[0].gloss,"睡");
+});

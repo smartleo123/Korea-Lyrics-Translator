@@ -62,7 +62,7 @@ export function dictionaryGloss(translation,convert=x=>x,context="",songContext=
    return {winner,best};
   };
   const linePick=rankOptions(context);
-  const pick=linePick.best>0?linePick:rankOptions(songContext);
+  const pick=linePick;
   return pick.winner.label.trim().slice(0,40);
  }catch{return "";}
 }
@@ -167,11 +167,10 @@ export async function fillDictionaryGlosses(lines,{
  const convert=converter||await getDictionaryConverter().catch(()=>null);
  if(!convert)return {matched:0,total:candidates.length,failed:failed+1,skippedShards};
  let matched=0;
- const songContext=(contexts||[]).map(c=>c?.text||"").filter(Boolean).join("\n");
  for(const {part,lookups,line} of candidates){
   for(const word of lookups){
    const translations=shards.get(keyForLemma(word))?.[word];
-   const gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"",songContext);
+   const gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"");
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
    if(part.gloss)break;

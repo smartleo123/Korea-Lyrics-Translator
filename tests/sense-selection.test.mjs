@@ -25,13 +25,13 @@ test("context selection applies consistently to built-in glosses but preserves c
  assert.equal(out[2].gloss,"演劇");
  assert.equal(out[4].gloss,"香甜／甜蜜");
 });
-test("whole-song Chinese context breaks ties when a single line has no literal match",()=>{
+test("unrelated song context cannot override local dictionary order",()=>{
  const lines=[
   [{text:"눈",type:"native",gloss:"眼睛／雪",translationSource:"lexicon"}],
   [{text:"하얀",type:"native",gloss:"白色",translationSource:"lexicon"}]
  ];
  const out=selectLineGlosses(lines,[{text:"飄落在街頭"},{text:"白色的雪花"}]);
- assert.equal(out[0][0].gloss,"雪");
+ assert.equal(out[0][0].gloss,"眼睛");
  // Direct single-line match still overrides whole-song context.
  const direct=selectLineGlosses(lines,[{text:"盯著你的眼睛"},{text:"白色的雪花"}]);
  assert.equal(direct[0][0].gloss,"眼睛");

@@ -3,7 +3,7 @@
 // user-supplied licensed translations take priority.
 import {translateOne} from "./translation.js";
 import {usableTranslation} from "./browser-translation.js";
-export const LINE_CACHE_KEY="korean-lyrics-line-translation-v3";
+export const LINE_CACHE_KEY="korean-lyrics-line-translation-v4";
 const cacheKey=(provider,source)=>provider+"\u241E"+source;
 const HANGUL=/[가-힣]/u;
 export function alignProvidedTranslations(koreanLines,provided){
@@ -62,56 +62,7 @@ export async function translateLines(koreanLines,{provided="",cache={},fetcher=f
    out[i]={text:memoryCache,source:"MyMemory"};
   }
  });
- // Stage 1A: whole-song stanza-context pass for Chrome's built-in translator.
- // Only runs on multi-line stanzas (>=2 distinct lines) that still need Korean translation.
- if(browserTranslator&&!signal?.aborted){
-  const stanzas=groupStanzas(koreanLines);
-  const contextualStanzas=stanzas.filter(stanza=>{
-   const distinct=new Set(stanza.lines);
-   if(distinct.size<2)return false;
-   return stanza.indices.some((idx,k)=>!out[idx]&&HANGUL.test(stanza.lines[k]));
-  });
-  let stanzaAttempted=0;
-  const seenBlocks=new Map();
-  for(const stanza of contextualStanzas){
-   if(signal?.aborted)break;
-   const block=stanza.lines.join("\n");
-   let translatedBlock=seenBlocks.get(block);
-   if(translatedBlock===undefined){
-    stanzaAttempted++;
-    try{
-     const raw=await browserTranslator.translate(block,{signal});
-     translatedBlock=typeof raw==="string"?raw.replace(/\r\n?/g,"\n").trim():"";
-    }catch{translatedBlock="";}
-    if(signal?.aborted)break;
-    seenBlocks.set(block,translatedBlock);
-    onProgress({attempted:stanzaAttempted,total:contextualStanzas.length,translated,failed});
-   }
-   if(!translatedBlock)continue;
-   const parts=translatedBlock.split("\n");
-   // Only adopt stanza translations when exact line boundaries are preserved.
-   if(parts.length!==stanza.lines.length)continue;
-   for(let k=0;k<stanza.indices.length;k++){
-    const idx=stanza.indices[k],src=stanza.lines[k];
-    if(out[idx]||!HANGUL.test(src))continue;
-    const clean=usableTranslation(parts[k],src);
-    if(!clean)continue;
-    out[idx]={text:clean,source:"Browser"};
-    cache[cacheKey("Browser",src)]=clean;
-    translated++;
-   }
-  }
-  // Propagate newly cached stanza translations to identical lines later in the song.
-  koreanLines.forEach((rawText,i)=>{
-   const text=rawText.trim();
-   if(!text||out[i]||!HANGUL.test(text))return;
-   const browserKey=cacheKey("Browser",text);
-   const cached=hasOwn(cache,browserKey)?cache[browserKey]:undefined;
-   if(typeof cached==="string"&&usableTranslation(cached,text)){
-    out[i]={text:cached,source:"Browser"};
-   }
-  });
- }
+ // Translate each original lyric line independently. Equal stanza line counts do not prove semantic alignment.
  // Stage 1B: deduplicated line-by-line fallback for any remaining Korean lines.
  const unique=new Map();
  koreanLines.forEach((rawText,i)=>{

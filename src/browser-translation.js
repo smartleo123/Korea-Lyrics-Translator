@@ -54,6 +54,7 @@ export async function prepareBrowserTranslator({
 export function usableTranslation(result,source){
  const value=typeof result==="string"?result.trim():"";
  if(!value||value===source)return "";
+ if(/^(?:補充|补充|無對應詞彙|无对应词汇|無法翻譯|无法翻译|未找到翻譯)[。！!\s]*$/u.test(value))return "";
  if(/[가-힣]/u.test(value)&&/[가-힣]/u.test(source)&&!/[㐀-鿿]/u.test(value))return "";
  if(!/[㐀-鿿]/u.test(value)&&/[가-힣]/u.test(source))return "";
  // A literal number followed by a possessive suffix does not mean "century".

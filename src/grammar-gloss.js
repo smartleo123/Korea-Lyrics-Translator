@@ -12,7 +12,11 @@ const SURFACES=new Map([
  ["내",{gloss:"我的",lemma:"나",type:"POSSESSIVE"}],
  ["네",{gloss:"你的",lemma:"너",type:"POSSESSIVE"}],
  ["말고",{gloss:"不要",lemma:"말다",type:"NEGATIVE-AUX"}],
- ["돼",{gloss:"行",lemma:"되다",type:"NEGATED-PREDICATE"}]
+ ["돼",{gloss:"行",lemma:"되다",type:"NEGATED-PREDICATE"}],
+ ["저",{gloss:"那",lemma:"저",type:"DEMONSTRATIVE"}],
+ ["자",{gloss:"來吧",lemma:"자",type:"INTERJECTION"}],
+ ["줘",{gloss:"給",lemma:"주다",type:"GIVE-AUX"}],
+ ["편의",{gloss:"部",lemma:"편",type:"COUNTER"}]
 ]);
 function validSortedTokens(tokens){
  return (tokens||[])
@@ -38,6 +42,12 @@ function grammarMatch(part,sortedTokens,spanStart,spanEnd,sourceChars){
  const next=nearby(sortedTokens,spanStart,spanEnd,1);
  const pos=local.map(t=>t.pos||"");
  const before=sourceChars.slice(0,spanStart).join("");
+ if(rule.type==="DEMONSTRATIVE"){
+  if(pos.includes("MM")||(next&&/^(NNG|NNP|MAG)$/.test(next.pos||"")&&/^\s/u.test(sourceChars.slice(spanEnd).join(""))&&!pos.includes("NP")))return rule;
+ }
+ if(rule.type==="INTERJECTION"&&pos.includes("IC"))return rule;
+ if(rule.type==="GIVE-AUX"&&local.some(t=>t.text==="주"&&/^(VV|VX)$/.test(t.pos||"")))return rule;
+ if(rule.type==="COUNTER"&&local.some(t=>t.text==="편"&&t.pos==="NNB")&&local.some(t=>t.text==="의"&&t.pos==="JKG"))return rule;
  if(rule.type==="NEGATIVE-AUX"){
   if(/지\s*$/u.test(before)&&
      (pos.includes("VX")||pos.includes("VV")||pos.includes("EC")||!pos.length))return rule;
