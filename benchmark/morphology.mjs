@@ -5,7 +5,7 @@ import {Garu} from 'garu-ko';
 import {MODEL_FILES,normalizeKiwiTokens,scoreMorphology} from '../src/kiwi-adapter.js';
 const cases=JSON.parse(readFileSync(new URL('./morphology-cases.json',import.meta.url),'utf8'));
 const builder=await KiwiBuilder.create(resolve('node_modules/kiwi-nlp/dist/kiwi-wasm.wasm'));
-const kiwi=await builder.build({modelType:'knlm',modelFiles:Object.fromEntries(MODEL_FILES.map(name=>[name,readFileSync('public/kiwi-model/'+name)]))});
+const kiwi=await builder.build({modelType:'cong',modelFiles:Object.fromEntries(MODEL_FILES.map(name=>[name,readFileSync('public/kiwi-model/'+name)]))});
 const garu=await Garu.load();
 const a=scoreMorphology(cases,s=>normalizeKiwiTokens(s,kiwi.tokenize(s)));
 const b=scoreMorphology(cases,s=>garu.analyze(s).tokens);

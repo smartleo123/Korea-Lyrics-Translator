@@ -838,5 +838,411 @@
     "source": "나와 함께 가자",
     "form": "나",
     "pos": "NP"
+  },
+  {
+    "id": "m121",
+    "category": "homograph",
+    "source": "하나부터 열까지 세어",
+    "form": "열",
+    "pos": "NR"
+  },
+  {
+    "id": "m122",
+    "category": "homograph",
+    "source": "열까지 세면 시작해",
+    "form": "열",
+    "pos": "NR"
+  },
+  {
+    "id": "m123",
+    "category": "homograph",
+    "source": "열까지 세고 눈을 떠",
+    "form": "열",
+    "pos": "NR"
+  },
+  {
+    "id": "m124",
+    "category": "homograph",
+    "source": "열까지 셀 수 있어",
+    "form": "열",
+    "pos": "NR"
+  },
+  {
+    "id": "m125",
+    "category": "homograph",
+    "source": "열까지 차례로 세자",
+    "form": "열",
+    "pos": "NR"
+  },
+  {
+    "id": "m126",
+    "category": "homograph",
+    "source": "문을 열어",
+    "form": "열",
+    "pos": "VV"
+  },
+  {
+    "id": "m127",
+    "category": "homograph",
+    "source": "창문을 열었다",
+    "form": "열",
+    "pos": "VV"
+  },
+  {
+    "id": "m128",
+    "category": "homograph",
+    "source": "상자를 열면 돼",
+    "form": "열",
+    "pos": "VV"
+  },
+  {
+    "id": "m129",
+    "category": "homograph",
+    "source": "마음을 열고 말해",
+    "form": "열",
+    "pos": "VV"
+  },
+  {
+    "id": "m130",
+    "category": "homograph",
+    "source": "가방을 열어 봐",
+    "form": "열",
+    "pos": "VV"
+  },
+  {
+    "id": "m131",
+    "category": "homograph",
+    "source": "글자를 지워",
+    "form": "지우",
+    "pos": "VV"
+  },
+  {
+    "id": "m132",
+    "category": "homograph",
+    "source": "메시지를 지웠어",
+    "form": "지우",
+    "pos": "VV"
+  },
+  {
+    "id": "m133",
+    "category": "homograph",
+    "source": "쓴 말을 지우고 다시 써",
+    "form": "지우",
+    "pos": "VV"
+  },
+  {
+    "id": "m134",
+    "category": "homograph",
+    "source": "칠판을 지우자",
+    "form": "지우",
+    "pos": "VV"
+  },
+  {
+    "id": "m135",
+    "category": "homograph",
+    "source": "기록을 지우면 안 돼",
+    "form": "지우",
+    "pos": "VV"
+  },
+  {
+    "id": "m137",
+    "category": "inflection",
+    "source": "뜬눈으로 밤을 지샜다",
+    "form": "지새",
+    "pos": "VV"
+  },
+  {
+    "id": "m138",
+    "category": "inflection",
+    "source": "걱정하며 밤을 지새",
+    "form": "지새",
+    "pos": "VV"
+  },
+  {
+    "id": "m140",
+    "category": "inflection",
+    "source": "밤을 지새는 사람",
+    "form": "지새",
+    "pos": "VV"
+  },
+  {
+    "id": "m141",
+    "category": "inflection",
+    "source": "나를 깨워 줘",
+    "form": "깨우",
+    "pos": "VV"
+  },
+  {
+    "id": "m142",
+    "category": "inflection",
+    "source": "동생을 깨웠어",
+    "form": "깨우",
+    "pos": "VV"
+  },
+  {
+    "id": "m143",
+    "category": "inflection",
+    "source": "알람이 나를 깨운다",
+    "form": "깨우",
+    "pos": "VV"
+  },
+  {
+    "id": "m144",
+    "category": "inflection",
+    "source": "잠든 사람을 깨우지 마",
+    "form": "깨우",
+    "pos": "VV"
+  },
+  {
+    "id": "m145",
+    "category": "inflection",
+    "source": "아침에 깨우면 돼",
+    "form": "깨우",
+    "pos": "VV"
+  },
+  {
+    "id": "m146",
+    "category": "grammar",
+    "source": "불이 났어",
+    "form": "나",
+    "pos": "VV"
+  },
+  {
+    "id": "m147",
+    "category": "grammar",
+    "source": "큰일이 나겠어",
+    "form": "나",
+    "pos": "VV"
+  },
+  {
+    "id": "m148",
+    "category": "grammar",
+    "source": "소리가 나",
+    "form": "나",
+    "pos": "VV"
+  },
+  {
+    "id": "m149",
+    "category": "grammar",
+    "source": "사고가 나면 위험해",
+    "form": "나",
+    "pos": "VV"
+  },
+  {
+    "id": "m150",
+    "category": "grammar",
+    "source": "냄새가 난다",
+    "form": "나",
+    "pos": "VV"
+  },
+  {
+    "id": "m151",
+    "category": "inflection",
+    "source": "눈을 감아",
+    "form": "감",
+    "pos": "VV"
+  },
+  {
+    "id": "m152",
+    "category": "inflection",
+    "source": "눈을 감았어",
+    "form": "감",
+    "pos": "VV"
+  },
+  {
+    "id": "m153",
+    "category": "inflection",
+    "source": "두 눈을 감고 기다려",
+    "form": "감",
+    "pos": "VV"
+  },
+  {
+    "id": "m154",
+    "category": "inflection",
+    "source": "눈을 감으면 보여",
+    "form": "감",
+    "pos": "VV"
+  },
+  {
+    "id": "m155",
+    "category": "inflection",
+    "source": "눈을 감지 마",
+    "form": "감",
+    "pos": "VV"
+  },
+  {
+    "id": "m156",
+    "category": "inflection",
+    "source": "편지를 썼어",
+    "form": "쓰",
+    "pos": "VV"
+  },
+  {
+    "id": "m157",
+    "category": "inflection",
+    "source": "글을 쓰고 지워",
+    "form": "쓰",
+    "pos": "VV"
+  },
+  {
+    "id": "m158",
+    "category": "inflection",
+    "source": "일기를 써 봐",
+    "form": "쓰",
+    "pos": "VV"
+  },
+  {
+    "id": "m159",
+    "category": "inflection",
+    "source": "이름을 쓰면 돼",
+    "form": "쓰",
+    "pos": "VV"
+  },
+  {
+    "id": "m160",
+    "category": "inflection",
+    "source": "답을 썼다가 지웠다",
+    "form": "쓰",
+    "pos": "VV"
+  },
+  {
+    "id": "m161",
+    "category": "grammar",
+    "source": "아침부터 기다려",
+    "form": "부터",
+    "pos": "JX"
+  },
+  {
+    "id": "m162",
+    "category": "grammar",
+    "source": "지금부터 시작해",
+    "form": "부터",
+    "pos": "JX"
+  },
+  {
+    "id": "m163",
+    "category": "grammar",
+    "source": "처음부터 다시 해",
+    "form": "부터",
+    "pos": "JX"
+  },
+  {
+    "id": "m164",
+    "category": "grammar",
+    "source": "오늘부터 운동해",
+    "form": "부터",
+    "pos": "JX"
+  },
+  {
+    "id": "m165",
+    "category": "grammar",
+    "source": "여기부터 걸어",
+    "form": "부터",
+    "pos": "JX"
+  },
+  {
+    "id": "m166",
+    "category": "mixed",
+    "source": "마음이 떨려 baby",
+    "form": "마음",
+    "pos": "NNG"
+  },
+  {
+    "id": "m167",
+    "category": "mixed",
+    "source": "my 마음을 알아",
+    "form": "마음",
+    "pos": "NNG"
+  },
+  {
+    "id": "m168",
+    "category": "mixed",
+    "source": "마음이 아파 tonight",
+    "form": "마음",
+    "pos": "NNG"
+  },
+  {
+    "id": "m169",
+    "category": "mixed",
+    "source": "마음을 열어 love",
+    "form": "마음",
+    "pos": "NNG"
+  },
+  {
+    "id": "m170",
+    "category": "mixed",
+    "source": "마음속에 music",
+    "form": "마음",
+    "pos": "NNG"
+  },
+  {
+    "id": "m171",
+    "category": "homograph",
+    "source": "밤이 깊었어",
+    "form": "밤",
+    "pos": "NNG"
+  },
+  {
+    "id": "m172",
+    "category": "homograph",
+    "source": "밤에 잠이 안 와",
+    "form": "밤",
+    "pos": "NNG"
+  },
+  {
+    "id": "m173",
+    "category": "homograph",
+    "source": "밤을 먹었어",
+    "form": "밤",
+    "pos": "NNG"
+  },
+  {
+    "id": "m174",
+    "category": "homograph",
+    "source": "밤을 구워 먹자",
+    "form": "밤",
+    "pos": "NNG"
+  },
+  {
+    "id": "m175",
+    "category": "homograph",
+    "source": "밤마다 별을 봐",
+    "form": "밤",
+    "pos": "NNG"
+  },
+  {
+    "id": "m176",
+    "category": "inflection",
+    "source": "입이 말라",
+    "form": "마르",
+    "pos": "VV"
+  },
+  {
+    "id": "m177",
+    "category": "inflection",
+    "source": "목이 말랐어",
+    "form": "마르",
+    "pos": "VV"
+  },
+  {
+    "id": "m178",
+    "category": "inflection",
+    "source": "빨래가 마르면 좋아",
+    "form": "마르",
+    "pos": "VV"
+  },
+  {
+    "id": "m179",
+    "category": "inflection",
+    "source": "땅이 마르고 있어",
+    "form": "마르",
+    "pos": "VV"
+  },
+  {
+    "id": "m180",
+    "category": "inflection",
+    "source": "물이 말라 버렸다",
+    "form": "마르",
+    "pos": "VV"
   }
 ]

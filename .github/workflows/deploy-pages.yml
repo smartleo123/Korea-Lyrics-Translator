@@ -34,7 +34,7 @@ jobs:
           curl -fL --retry 3 https://github.com/bab2min/Kiwi/releases/download/v0.24.1/kiwi_model_v0.24.1_base.tgz -o /tmp/kiwi.tgz
           mkdir -p /tmp/kiwi-model
           tar -xzf /tmp/kiwi.tgz -C /tmp/kiwi-model
-          for f in combiningRule.txt default.dict extract.mdl multi.dict sj.knlm sj.morph skipbigram.mdl typo.dict; do
+          for f in combiningRule.txt default.dict extract.mdl multi.dict sj.morph typo.dict nounchr.mdl cong.mdl dialect.dict; do
             src=$(find /tmp/kiwi-model -type f -name "$f" -print -quit)
             if [ -z "$src" ]; then echo "Missing model file: $f"; find /tmp/kiwi-model -type f; exit 1; fi
             cp "$src" "public/kiwi-model/$f"

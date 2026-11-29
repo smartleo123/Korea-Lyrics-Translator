@@ -7,7 +7,7 @@ self.onmessage=async({data})=>{
   if(data.type==='init'){
    const builder=await KiwiBuilder.create(wasm);
    const modelFiles=Object.fromEntries(MODEL_FILES.map(name=>[name,new URL(name,data.base).href]));
-   kiwi=await builder.build({modelFiles,modelType:'knlm'});
+   kiwi=await builder.build({modelFiles,modelType:'cong'});
    self.postMessage({id:data.id,ready:true});
   }else{
    if(!kiwi)throw Error('Kiwi not ready');
