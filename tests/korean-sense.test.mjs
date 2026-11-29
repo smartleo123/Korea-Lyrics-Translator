@@ -26,3 +26,22 @@ test("strong semantic evidence survives incorrect analyzer POS",()=>{
  const core3=[{p:"형용사",s:[{d:"맛이 쓰다"}]},{p:"동사",s:[{d:"글을 쓰다"}]}];
  assert.equal(rankKoreanSenses(tr3,core3,"쓰다","약이 써요",x=>x,"藥很苦","苦",phraseEvidence,senseOptions,{pos:"VV",roots:["약"]}),"苦");
 });
+
+import {rankDiscriminativeSenses,distinctDefinitionEvidence} from '../src/korean-sense.js';
+test('distinctive definition bigrams outrank generic overlapping definitions',()=>{
+ const translations=[[['升','向上移動']],[['漲','價格或數量上升']]];
+ const core=[{p:'동사',s:[{d:'위로 움직이다'}]},{p:'동사',s:[{d:'가격이 높아지다'}]}];
+ const r=rankDiscriminativeSenses(translations,core,'오르다','가격이 올랐다',x=>x,'價格上升','升',phraseEvidence,senseOptions,{pos:'VV',roots:['가격']});
+ assert.equal(r,'漲');
+ assert.ok(distinctDefinitionEvidence('價格或數量上升','價格上升',['向上移動'])>0);
+});
+test('strong multi-character literal evidence is protected from weak definition evidence',()=>{
+ const translations=[[['雪花','冰晶']],[['眼睛','視覺器官']]];
+ const core=[{s:[{d:'하늘에서 내린다'}]},{s:[{d:'눈을 감고 잔다'}]}];
+ assert.equal(rankDiscriminativeSenses(translations,core,'눈','눈을 감고 잔다',x=>x,'雪花飄落','雪花',phraseEvidence,senseOptions),'雪花');
+});
+test('same sense retains literal synonym rather than picking a different sense',()=>{
+ const translations=[[['隊，行列','人排隊']],[['排','數排的單位']]];
+ const core=[{s:[{d:'사람들이 줄을 서다'}]},{s:[{d:'수량 단위'}]}];
+ assert.equal(rankDiscriminativeSenses(translations,core,'줄','사람들이 줄을 섰다',x=>x,'人們排隊','隊',phraseEvidence,senseOptions,{roots:['사람']}),'隊');
+});

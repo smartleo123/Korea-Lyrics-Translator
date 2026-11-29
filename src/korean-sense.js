@@ -49,3 +49,45 @@ export function rankKoreanSenses(translations,core,lemma,source,convert,context,
  }
  return winner;
 }
+
+// Candidate v2: compare discriminative definition evidence across all senses,
+// rather than counting every common Chinese character as positive evidence.
+// Keep labels attested; definitions are evidence, not automatically glosses.
+const chineseRuns=s=>String(s||"").match(/[㐀-鿿]+/gu)||[];
+const ngrams=(s,n)=>new Set(chineseRuns(s).flatMap(w=>Array.from({length:Math.max(0,w.length-n+1)},(_,i)=>w.slice(i,i+n))));
+export function distinctDefinitionEvidence(definition,context,otherDefinitions=[]){
+ const grams=ngrams(definition,2),ref=ngrams(context,2);
+ const others=otherDefinitions.map(s=>ngrams(s,2));
+ let score=0;
+ for(const g of grams)if(ref.has(g)){
+  const df=others.filter(set=>set.has(g)).length;
+  score+=1/(1+df);
+ }
+ return Math.min(4,score);
+}
+export function rankDiscriminativeSenses(translations,core,lemma,source,convert,context,baseline,phraseEvidence,senseOptions,{pos,roots=[]}={}){
+ if(!Array.isArray(translations)||!Array.isArray(core)||translations.length!==core.length||
+    !core.every((entry,i)=>Array.isArray(entry.s)&&Array.isArray(translations[i])&&entry.s.length===translations[i].length))return baseline;
+ const entries=[];
+ for(let i=0;i<core.length;i++)for(let j=0;j<core[i].s.length;j++){
+  const row=translations[i][j];if(!Array.isArray(row)||typeof row[0]!=="string")continue;
+  const labels=senseOptions(row[0]).map(convert).filter(x=>validSense(x)&&x.length<=32&&/[㐀-鿿]/u.test(x));
+  if(labels.length)entries.push({labels,definition:convert(row[1]||""),sense:core[i].s[j],pos:core[i].p});
+ }
+ if(!entries.length)return baseline;
+ const all=entries.map(e=>e.sense);
+ let best=-Infinity,winner=baseline;
+ for(const e of entries){
+  const distinctive=distinctDefinitionEvidence(e.definition,context,entries.filter(o=>o!==e).map(o=>o.definition));
+  const ko=Math.min(6,koreanEvidence(source,lemma,e.sense,all,roots));
+  const matches=e.labels.map(label=>({label,hit:phraseEvidence(label,context)}));
+  // A multi-character exact label is a strong sense-level anchor. Single
+  // characters may occur in an unrelated word; require corroboration.
+  const strongest=Math.max(...matches.map(x=>x.hit>=102?120+x.hit: x.hit===101?24:x.hit));
+  const rank=strongest+distinctive*20+ko*8+(posMap[pos]===e.pos?12:0)+(e.labels.includes(baseline)?3:0);
+  // Do not let the choice between synonymous display labels change sense rank.
+  const label=matches.reduce((a,b)=>b.hit>a.hit?b:a).label;
+  if(rank>best){best=rank;winner=label;}
+ }
+ return winner;
+}
