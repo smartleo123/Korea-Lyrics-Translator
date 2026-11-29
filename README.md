@@ -121,3 +121,6 @@ Overlapping morpheme intervals retain their evidence in a shared display span. W
 
 ### Follow-up audit
 Standalone morphologically identified particles/endings are no longer sent as lexical words to dictionary/MT; meaningful postpositions retain their glosses. Sense diagnostics now contain 96 independently authored probes and compare dictionary-order baseline to reference-context ranking. This does not measure actual machine-translated context quality. Earlier button and multi-gloss documentation has been marked superseded.
+
+### Korean source evidence experiment
+The sense benchmark compares first-sense baseline, Chinese context, and Korean dictionary example evidence. Pairing requires identical group and sense counts. Experimental Korean ranking is disabled in production until measured; source examples are retrieved from the pinned dictionary rather than embedded song answers.

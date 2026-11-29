@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {rankKoreanSenses} from '../src/korean-sense.js';
+import {phraseEvidence,senseOptions} from '../src/sense-selection.js';
+const tr=[[['雪','白色冰晶']],[['眼睛','視覺器官']]];
+const core=[{s:[{d:'하늘에서 내리는 얼음',ex:['하얀 눈이 내린다']}]},{s:[{d:'얼굴에 있는 기관',ex:['눈을 감고 잠을 잔다']}]}];
+const rank=(source,context='',entries=core)=>rankKoreanSenses(tr,entries,'눈',source,x=>x,context,'雪',phraseEvidence,senseOptions);
+test('Korean examples can distinguish senses when Chinese context is missing',()=>assert.equal(rank('눈을 감고 잠을 자요'),'眼睛'));
+test('mismatched dictionary groups never get silently paired',()=>assert.equal(rank('눈을 감고 잠을 자요','',core.slice(0,1)),'雪'));
+test('strong Chinese evidence survives weak Korean overlap',()=>assert.equal(rank('눈을 감고 잠을 자요','白雪'),'雪'));

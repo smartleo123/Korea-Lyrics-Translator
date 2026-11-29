@@ -1,6 +1,7 @@
 // Optional no-key Korean->Chinese learner dictionary; on-demand shards only.
 // Data: Korean Basic Dictionary / basickorean-vocab, CC BY-SA 2.0 KR.
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
+import {rankKoreanSenses} from "./korean-sense.js";
 import {senseOptions,phraseEvidence} from "./sense-selection.js";
 export const DICTIONARY_SOURCE="https://github.com/basickorean/basickorean-vocab";
 export const DICTIONARY_REVISION="01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1";
@@ -140,7 +141,7 @@ export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={
  return nextLines;
 }
 export async function fillDictionaryGlosses(lines,{
- fetcher=fetch,signal,converter,onProgress=()=>{},contexts=[],baseUrl=DICTIONARY_BASE,maxShards=Infinity,concurrency=4
+ fetcher=fetch,signal,converter,onProgress=()=>{},contexts=[],baseUrl=DICTIONARY_BASE,maxShards=Infinity,concurrency=4,koreanContext=false
 }={}){
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
@@ -153,11 +154,13 @@ export async function fillDictionaryGlosses(lines,{
  // Never silently drop the 33rd+ distinct initial syllable of a long song.
  const limit=Number.isFinite(maxShards)?Math.max(0,Math.trunc(maxShards)):allKeys.length;
  const keys=allKeys.slice(0,limit),skippedShards=allKeys.length-keys.length;
- const shards=new Map();let failed=0,completed=0,next=0;
+ const shards=new Map(),cores=new Map();let failed=0,completed=0,next=0;
  async function worker(){
   while(next<keys.length&&!signal?.aborted){
    const key=keys[next++];
-   try{shards.set(key,await dictionaryShard(key,{fetcher,signal,baseUrl}));}
+   try{shards.set(key,await dictionaryShard(key,{fetcher,signal,baseUrl}));
+   if(koreanContext&&baseUrl===DICTIONARY_BASE){try{cores.set(key,await dictionaryShard(key,{fetcher,signal,baseUrl:DICTIONARY_BASE.replace("/tr/zh/","/core/")}));}catch{}}
+  }
    catch{failed++;}
    onProgress({completed:++completed,total:keys.length,failed});
   }
@@ -170,7 +173,8 @@ export async function fillDictionaryGlosses(lines,{
  for(const {part,lookups,line} of candidates){
   for(const word of lookups){
    const translations=shards.get(keyForLemma(word))?.[word];
-   const gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"");
+   let gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"");
+   if(gloss&&koreanContext)gloss=rankKoreanSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,contexts[line]?.text||"",gloss,phraseEvidence,senseOptions);
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
    if(part.gloss)break;
