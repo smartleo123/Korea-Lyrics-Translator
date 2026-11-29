@@ -1,4 +1,6 @@
 import {Garu} from "garu-ko/browser";
+import {analyzeWithKiwi} from "./kiwi-client.js";
+let kiwiTokens=new Map();
 import {annotateLine} from "./engine.js";
 import {applyGaruLemmaGlosses} from "./lemma-lookup.js";
 import {applyGrammarGlosses} from "./grammar-gloss.js";
@@ -136,7 +138,7 @@ function enhanceLine(parts,tokens=[],source=parts.map(p=>p.text).join("")){
 function analyzeLine(input){
  if(!input)return [];
  try{
-  const tokens=analyzer.analyze(input).tokens||[];
+  const tokens=kiwiTokens.get(input)||analyzer.analyze(input).tokens||[];
   return enhanceLine(annotateLine(input,tokens,hanja,overrides()),tokens,input);
  }catch(err){
   console.warn("Garu analysis failed",err);
@@ -301,6 +303,20 @@ async function render({translatorPromise=null}={}){
   // Stage 2: Garu and the etymology dictionary classify Korean tokens.
   // A Chinese rendering never proves a Chinese-character origin.
   loadingDetail.textContent="結合整首語境進行形態分析與詞源標註…";
+  kiwiTokens=new Map();
+  // The released benchmark gate enables Kiwi only if the same pinned WASM
+  // model beats or matches Garu on the independent targeted morphology set.
+  try{
+   const response=await fetch(import.meta.env.BASE_URL+"kiwi-quality.json",{signal:controller.signal});
+   if(response.ok&&(await response.json()).enabled===true){
+    loadingDetail.textContent="正在載入 Kiwi 韓語分析模型（首次需要下載）…";
+    const unique=[...new Set(koreanLines.filter(line=>/[가-힣]/u.test(line)))];
+    const rows=await analyzeWithKiwi(unique);
+    if(controller.signal.aborted||serial!==renderSerial)return;
+    kiwiTokens=new Map(unique.map((line,i)=>[line,rows[i]]).filter(([,tokens])=>tokens?.length));
+   }
+  }catch(error){console.warn("Kiwi unavailable; using Garu",error);}
+  if(controller.signal.aborted||serial!==renderSerial)return;
   lines=applyWholeSongHanjaContext(koreanLines.map(analyzeLine),source);
   // Supplement Garu with dictionary-attested inflections, never a guessed suffix.
   loadingDetail.textContent="正在確認韓語活用詞形…";

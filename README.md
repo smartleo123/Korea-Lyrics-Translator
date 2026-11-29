@@ -107,3 +107,6 @@ Garu 詞幹只在詞性與詞幹資訊完整、且詞典確實收錄詞條時，
 
 ### Translation regression repair
 Automatic translation uses independent lines (browser first, MyMemory fallback); song-wide Chinese substring matching is no longer used for word senses. The sentence cache version is bumped to discard legacy stanza output. Grammar corrections require morphological evidence. Mixed-language segmentation and inline editing are retained.
+
+## Kiwi pilot
+Pinned kiwi-nlp 0.24.1 / official base model, worker-based optional morphology engine. CI evaluates 120 independently authored targeted morpheme/POS cases against Garu. It enables Kiwi only if target hit rate >=85% and no lower than Garu; this is not full token F1 or Chinese translation accuracy. No song-specific production answers. Model download is large and Garu remains fallback. Benchmark artifact includes actual per-case tokens. Original lyric text is preserved.

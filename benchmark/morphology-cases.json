@@ -1,0 +1,842 @@
+[
+  {
+    "id": "m1",
+    "category": "homograph",
+    "source": "저 별을 바라봐",
+    "form": "저",
+    "pos": "MM"
+  },
+  {
+    "id": "m2",
+    "category": "homograph",
+    "source": "저 사람은 누구야",
+    "form": "저",
+    "pos": "MM"
+  },
+  {
+    "id": "m3",
+    "category": "homograph",
+    "source": "저 건물로 가자",
+    "form": "저",
+    "pos": "MM"
+  },
+  {
+    "id": "m4",
+    "category": "homograph",
+    "source": "저 멀리 산이 보여",
+    "form": "저",
+    "pos": "MM"
+  },
+  {
+    "id": "m5",
+    "category": "homograph",
+    "source": "저 꽃이 예쁘다",
+    "form": "저",
+    "pos": "MM"
+  },
+  {
+    "id": "m6",
+    "category": "homograph",
+    "source": "저 가게에 들어가자",
+    "form": "저",
+    "pos": "MM"
+  },
+  {
+    "id": "m7",
+    "category": "homograph",
+    "source": "저는 학생입니다",
+    "form": "저",
+    "pos": "NP"
+  },
+  {
+    "id": "m8",
+    "category": "homograph",
+    "source": "저에게 주세요",
+    "form": "저",
+    "pos": "NP"
+  },
+  {
+    "id": "m9",
+    "category": "homograph",
+    "source": "저도 가겠습니다",
+    "form": "저",
+    "pos": "NP"
+  },
+  {
+    "id": "m10",
+    "category": "homograph",
+    "source": "저를 믿으세요",
+    "form": "저",
+    "pos": "NP"
+  },
+  {
+    "id": "m11",
+    "category": "homograph",
+    "source": "저는 괜찮아요",
+    "form": "저",
+    "pos": "NP"
+  },
+  {
+    "id": "m12",
+    "category": "homograph",
+    "source": "저만 남았어요",
+    "form": "저",
+    "pos": "NP"
+  },
+  {
+    "id": "m13",
+    "category": "homograph",
+    "source": "안 먹을래",
+    "form": "안",
+    "pos": "MAG"
+  },
+  {
+    "id": "m14",
+    "category": "homograph",
+    "source": "안 보고 싶어",
+    "form": "안",
+    "pos": "MAG"
+  },
+  {
+    "id": "m15",
+    "category": "homograph",
+    "source": "안 가도 돼",
+    "form": "안",
+    "pos": "MAG"
+  },
+  {
+    "id": "m16",
+    "category": "homograph",
+    "source": "안 자는 거야",
+    "form": "안",
+    "pos": "MAG"
+  },
+  {
+    "id": "m17",
+    "category": "homograph",
+    "source": "안 웃었어",
+    "form": "안",
+    "pos": "MAG"
+  },
+  {
+    "id": "m18",
+    "category": "homograph",
+    "source": "안 믿어",
+    "form": "안",
+    "pos": "MAG"
+  },
+  {
+    "id": "m19",
+    "category": "homograph",
+    "source": "집 안에 있어",
+    "form": "안",
+    "pos": "NNG"
+  },
+  {
+    "id": "m20",
+    "category": "homograph",
+    "source": "상자 안을 봐",
+    "form": "안",
+    "pos": "NNG"
+  },
+  {
+    "id": "m21",
+    "category": "homograph",
+    "source": "방 안이 따뜻해",
+    "form": "안",
+    "pos": "NNG"
+  },
+  {
+    "id": "m22",
+    "category": "homograph",
+    "source": "가방 안에 책이 있어",
+    "form": "안",
+    "pos": "NNG"
+  },
+  {
+    "id": "m23",
+    "category": "homograph",
+    "source": "문 안으로 들어가",
+    "form": "안",
+    "pos": "NNG"
+  },
+  {
+    "id": "m24",
+    "category": "homograph",
+    "source": "차 안에서 기다려",
+    "form": "안",
+    "pos": "NNG"
+  },
+  {
+    "id": "m25",
+    "category": "homograph",
+    "source": "게를 먹었어",
+    "form": "게",
+    "pos": "NNG"
+  },
+  {
+    "id": "m26",
+    "category": "homograph",
+    "source": "게가 바다에 있어",
+    "form": "게",
+    "pos": "NNG"
+  },
+  {
+    "id": "m27",
+    "category": "homograph",
+    "source": "게 한 마리를 잡았다",
+    "form": "게",
+    "pos": "NNG"
+  },
+  {
+    "id": "m28",
+    "category": "homograph",
+    "source": "게 요리를 주문해",
+    "form": "게",
+    "pos": "NNG"
+  },
+  {
+    "id": "m29",
+    "category": "homograph",
+    "source": "게는 다리가 많아",
+    "form": "게",
+    "pos": "NNG"
+  },
+  {
+    "id": "m30",
+    "category": "homograph",
+    "source": "게 껍질을 벗겨",
+    "form": "게",
+    "pos": "NNG"
+  },
+  {
+    "id": "m31",
+    "category": "grammar",
+    "source": "할 게 많아",
+    "form": "것",
+    "pos": "NNB"
+  },
+  {
+    "id": "m32",
+    "category": "grammar",
+    "source": "먹을 게 없어",
+    "form": "것",
+    "pos": "NNB"
+  },
+  {
+    "id": "m33",
+    "category": "grammar",
+    "source": "좋은 게 뭐야",
+    "form": "것",
+    "pos": "NNB"
+  },
+  {
+    "id": "m34",
+    "category": "grammar",
+    "source": "보고 싶은 게 있어",
+    "form": "것",
+    "pos": "NNB"
+  },
+  {
+    "id": "m35",
+    "category": "grammar",
+    "source": "알게 된 게 있어",
+    "form": "것",
+    "pos": "NNB"
+  },
+  {
+    "id": "m36",
+    "category": "grammar",
+    "source": "내가 원하는 게 있어",
+    "form": "것",
+    "pos": "NNB"
+  },
+  {
+    "id": "m37",
+    "category": "grammar",
+    "source": "본 적 없어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m38",
+    "category": "grammar",
+    "source": "들은 적 있어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m39",
+    "category": "grammar",
+    "source": "가 본 적 있니",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m40",
+    "category": "grammar",
+    "source": "만난 적 없어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m41",
+    "category": "grammar",
+    "source": "먹어 본 적 있어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m42",
+    "category": "grammar",
+    "source": "잊은 적 없어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m43",
+    "category": "spacing",
+    "source": "본적 없어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m44",
+    "category": "spacing",
+    "source": "들은적 있어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m45",
+    "category": "spacing",
+    "source": "만난적 없어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m46",
+    "category": "spacing",
+    "source": "잊은적 없어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m47",
+    "category": "spacing",
+    "source": "먹은적 있어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m48",
+    "category": "spacing",
+    "source": "읽은적 있어",
+    "form": "적",
+    "pos": "NNB"
+  },
+  {
+    "id": "m49",
+    "category": "inflection",
+    "source": "음악을 들어",
+    "form": "듣",
+    "pos": "VV"
+  },
+  {
+    "id": "m50",
+    "category": "inflection",
+    "source": "노래를 들었어",
+    "form": "듣",
+    "pos": "VV"
+  },
+  {
+    "id": "m51",
+    "category": "inflection",
+    "source": "잘 듣고 있어",
+    "form": "듣",
+    "pos": "VV"
+  },
+  {
+    "id": "m52",
+    "category": "inflection",
+    "source": "말을 들으면 돼",
+    "form": "듣",
+    "pos": "VV"
+  },
+  {
+    "id": "m53",
+    "category": "inflection",
+    "source": "매일 들어 봐",
+    "form": "듣",
+    "pos": "VV"
+  },
+  {
+    "id": "m54",
+    "category": "inflection",
+    "source": "소리를 들으니 좋다",
+    "form": "듣",
+    "pos": "VV"
+  },
+  {
+    "id": "m55",
+    "category": "inflection",
+    "source": "길을 걸어",
+    "form": "걷",
+    "pos": "VV"
+  },
+  {
+    "id": "m56",
+    "category": "inflection",
+    "source": "천천히 걸었어",
+    "form": "걷",
+    "pos": "VV"
+  },
+  {
+    "id": "m57",
+    "category": "inflection",
+    "source": "함께 걷자",
+    "form": "걷",
+    "pos": "VV"
+  },
+  {
+    "id": "m58",
+    "category": "inflection",
+    "source": "걸으면 기분이 좋아",
+    "form": "걷",
+    "pos": "VV"
+  },
+  {
+    "id": "m59",
+    "category": "inflection",
+    "source": "공원을 걸어 봐",
+    "form": "걷",
+    "pos": "VV"
+  },
+  {
+    "id": "m60",
+    "category": "inflection",
+    "source": "오늘도 걸었다",
+    "form": "걷",
+    "pos": "VV"
+  },
+  {
+    "id": "m61",
+    "category": "inflection",
+    "source": "친구를 도와",
+    "form": "돕",
+    "pos": "VV"
+  },
+  {
+    "id": "m62",
+    "category": "inflection",
+    "source": "나를 도왔어",
+    "form": "돕",
+    "pos": "VV"
+  },
+  {
+    "id": "m63",
+    "category": "inflection",
+    "source": "서로 돕자",
+    "form": "돕",
+    "pos": "VV"
+  },
+  {
+    "id": "m64",
+    "category": "inflection",
+    "source": "도우면 좋겠어",
+    "form": "돕",
+    "pos": "VV"
+  },
+  {
+    "id": "m65",
+    "category": "inflection",
+    "source": "동생을 도와줘",
+    "form": "돕",
+    "pos": "VV"
+  },
+  {
+    "id": "m66",
+    "category": "inflection",
+    "source": "어려운 사람을 도왔다",
+    "form": "돕",
+    "pos": "VV"
+  },
+  {
+    "id": "m67",
+    "category": "inflection",
+    "source": "아름다운 밤",
+    "form": "아름답",
+    "pos": "VA"
+  },
+  {
+    "id": "m68",
+    "category": "inflection",
+    "source": "아름다웠어",
+    "form": "아름답",
+    "pos": "VA"
+  },
+  {
+    "id": "m69",
+    "category": "inflection",
+    "source": "아름답지만 슬퍼",
+    "form": "아름답",
+    "pos": "VA"
+  },
+  {
+    "id": "m70",
+    "category": "inflection",
+    "source": "정말 아름다워",
+    "form": "아름답",
+    "pos": "VA"
+  },
+  {
+    "id": "m71",
+    "category": "inflection",
+    "source": "아름답게 빛나",
+    "form": "아름답",
+    "pos": "VA"
+  },
+  {
+    "id": "m72",
+    "category": "inflection",
+    "source": "아름다우면 좋겠다",
+    "form": "아름답",
+    "pos": "VA"
+  },
+  {
+    "id": "m73",
+    "category": "inflection",
+    "source": "마음이 설레",
+    "form": "설레",
+    "pos": "VV"
+  },
+  {
+    "id": "m74",
+    "category": "inflection",
+    "source": "가슴이 설렜어",
+    "form": "설레",
+    "pos": "VV"
+  },
+  {
+    "id": "m75",
+    "category": "inflection",
+    "source": "설레는 기분",
+    "form": "설레",
+    "pos": "VV"
+  },
+  {
+    "id": "m76",
+    "category": "inflection",
+    "source": "너를 보면 설레지",
+    "form": "설레",
+    "pos": "VV"
+  },
+  {
+    "id": "m77",
+    "category": "inflection",
+    "source": "설레지만 떨려",
+    "form": "설레",
+    "pos": "VV"
+  },
+  {
+    "id": "m78",
+    "category": "inflection",
+    "source": "내일이 설렌다",
+    "form": "설레",
+    "pos": "VV"
+  },
+  {
+    "id": "m79",
+    "category": "mixed",
+    "source": "my 꿈을 찾아",
+    "form": "꿈",
+    "pos": "NNG"
+  },
+  {
+    "id": "m80",
+    "category": "mixed",
+    "source": "꿈처럼 fly high",
+    "form": "꿈",
+    "pos": "NNG"
+  },
+  {
+    "id": "m81",
+    "category": "mixed",
+    "source": "꿈이 있어 baby",
+    "form": "꿈",
+    "pos": "NNG"
+  },
+  {
+    "id": "m82",
+    "category": "mixed",
+    "source": "새로운 꿈 tonight",
+    "form": "꿈",
+    "pos": "NNG"
+  },
+  {
+    "id": "m83",
+    "category": "mixed",
+    "source": "꿈을 향해 go",
+    "form": "꿈",
+    "pos": "NNG"
+  },
+  {
+    "id": "m84",
+    "category": "mixed",
+    "source": "꿈 속에서 dance",
+    "form": "꿈",
+    "pos": "NNG"
+  },
+  {
+    "id": "m85",
+    "category": "mixed",
+    "source": "사랑해 baby",
+    "form": "사랑",
+    "pos": "NNG"
+  },
+  {
+    "id": "m86",
+    "category": "mixed",
+    "source": "my 사랑을 받아",
+    "form": "사랑",
+    "pos": "NNG"
+  },
+  {
+    "id": "m87",
+    "category": "mixed",
+    "source": "사랑이 필요해 love",
+    "form": "사랑",
+    "pos": "NNG"
+  },
+  {
+    "id": "m88",
+    "category": "mixed",
+    "source": "사랑하는 너 tonight",
+    "form": "사랑",
+    "pos": "NNG"
+  },
+  {
+    "id": "m89",
+    "category": "mixed",
+    "source": "사랑은 magic",
+    "form": "사랑",
+    "pos": "NNG"
+  },
+  {
+    "id": "m90",
+    "category": "mixed",
+    "source": "사랑의 노래 song",
+    "form": "사랑",
+    "pos": "NNG"
+  },
+  {
+    "id": "m91",
+    "category": "grammar",
+    "source": "갈 수 있어",
+    "form": "수",
+    "pos": "NNB"
+  },
+  {
+    "id": "m92",
+    "category": "grammar",
+    "source": "볼 수 없어",
+    "form": "수",
+    "pos": "NNB"
+  },
+  {
+    "id": "m93",
+    "category": "grammar",
+    "source": "할 수 있니",
+    "form": "수",
+    "pos": "NNB"
+  },
+  {
+    "id": "m94",
+    "category": "grammar",
+    "source": "믿을 수 없다",
+    "form": "수",
+    "pos": "NNB"
+  },
+  {
+    "id": "m95",
+    "category": "grammar",
+    "source": "잡을 수 있을까",
+    "form": "수",
+    "pos": "NNB"
+  },
+  {
+    "id": "m96",
+    "category": "grammar",
+    "source": "기다릴 수 있어",
+    "form": "수",
+    "pos": "NNB"
+  },
+  {
+    "id": "m97",
+    "category": "grammar",
+    "source": "가지 말고 기다려",
+    "form": "말",
+    "pos": "VX"
+  },
+  {
+    "id": "m98",
+    "category": "grammar",
+    "source": "먹지 마",
+    "form": "말",
+    "pos": "VX"
+  },
+  {
+    "id": "m99",
+    "category": "grammar",
+    "source": "울지 말자",
+    "form": "말",
+    "pos": "VX"
+  },
+  {
+    "id": "m100",
+    "category": "grammar",
+    "source": "잊지 말아 줘",
+    "form": "말",
+    "pos": "VX"
+  },
+  {
+    "id": "m101",
+    "category": "grammar",
+    "source": "뛰지 말고 걸어",
+    "form": "말",
+    "pos": "VX"
+  },
+  {
+    "id": "m102",
+    "category": "grammar",
+    "source": "걱정하지 마",
+    "form": "말",
+    "pos": "VX"
+  },
+  {
+    "id": "m103",
+    "category": "homograph",
+    "source": "거리를 걸었다",
+    "form": "거리",
+    "pos": "NNG"
+  },
+  {
+    "id": "m104",
+    "category": "homograph",
+    "source": "거리의 불빛",
+    "form": "거리",
+    "pos": "NNG"
+  },
+  {
+    "id": "m105",
+    "category": "homograph",
+    "source": "거리에 사람이 많아",
+    "form": "거리",
+    "pos": "NNG"
+  },
+  {
+    "id": "m106",
+    "category": "homograph",
+    "source": "거리에서 만났어",
+    "form": "거리",
+    "pos": "NNG"
+  },
+  {
+    "id": "m107",
+    "category": "homograph",
+    "source": "거리를 재다",
+    "form": "거리",
+    "pos": "NNG"
+  },
+  {
+    "id": "m108",
+    "category": "homograph",
+    "source": "두 점의 거리를 구해",
+    "form": "거리",
+    "pos": "NNG"
+  },
+  {
+    "id": "m109",
+    "category": "mixed",
+    "source": "별을 찾아 tonight",
+    "form": "별",
+    "pos": "NNG"
+  },
+  {
+    "id": "m110",
+    "category": "mixed",
+    "source": "별이 빛나 high",
+    "form": "별",
+    "pos": "NNG"
+  },
+  {
+    "id": "m111",
+    "category": "mixed",
+    "source": "별처럼 shine",
+    "form": "별",
+    "pos": "NNG"
+  },
+  {
+    "id": "m112",
+    "category": "mixed",
+    "source": "저 별을 봐 baby",
+    "form": "별",
+    "pos": "NNG"
+  },
+  {
+    "id": "m113",
+    "category": "mixed",
+    "source": "별 하나 magic",
+    "form": "별",
+    "pos": "NNG"
+  },
+  {
+    "id": "m114",
+    "category": "mixed",
+    "source": "별빛 아래 별을 세어",
+    "form": "별",
+    "pos": "NNG"
+  },
+  {
+    "id": "m115",
+    "category": "grammar",
+    "source": "나는 좋아",
+    "form": "나",
+    "pos": "NP"
+  },
+  {
+    "id": "m116",
+    "category": "grammar",
+    "source": "나를 믿어",
+    "form": "나",
+    "pos": "NP"
+  },
+  {
+    "id": "m117",
+    "category": "grammar",
+    "source": "나에게 말해",
+    "form": "나",
+    "pos": "NP"
+  },
+  {
+    "id": "m118",
+    "category": "grammar",
+    "source": "나도 갈래",
+    "form": "나",
+    "pos": "NP"
+  },
+  {
+    "id": "m119",
+    "category": "grammar",
+    "source": "나만 남았어",
+    "form": "나",
+    "pos": "NP"
+  },
+  {
+    "id": "m120",
+    "category": "grammar",
+    "source": "나와 함께 가자",
+    "form": "나",
+    "pos": "NP"
+  }
+]

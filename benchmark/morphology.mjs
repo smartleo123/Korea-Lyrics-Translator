@@ -1,0 +1,16 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {KiwiBuilder} from 'kiwi-nlp';
+import {Garu} from 'garu-ko';
+import {MODEL_FILES,normalizeKiwiTokens,scoreMorphology} from '../src/kiwi-adapter.js';
+const cases=JSON.parse(readFileSync(new URL('./morphology-cases.json',import.meta.url),'utf8'));
+const builder=await KiwiBuilder.create(resolve('node_modules/kiwi-nlp/dist/kiwi-wasm.wasm'));
+const kiwi=await builder.build({modelType:'knlm',modelFiles:Object.fromEntries(MODEL_FILES.map(name=>[name,readFileSync('public/kiwi-model/'+name)]))});
+const garu=await Garu.load();
+const a=scoreMorphology(cases,s=>normalizeKiwiTokens(s,kiwi.tokenize(s)));
+const b=scoreMorphology(cases,s=>garu.analyze(s).tokens);
+const enabled=a.passed>=b.passed&&a.passed/a.total>=0.85;
+const summary={enabled,kiwi:{passed:a.passed,total:a.total},garu:{passed:b.passed,total:b.total},metric:'target morpheme/POS hit rate; not full translation accuracy'};
+writeFileSync('public/kiwi-quality.json',JSON.stringify(summary,null,2));
+writeFileSync('benchmark/results/morphology.json',JSON.stringify({summary,kiwi:a,garu:b},null,2));
+console.log(JSON.stringify(summary));

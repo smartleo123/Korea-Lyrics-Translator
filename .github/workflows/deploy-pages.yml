@@ -28,6 +28,22 @@ jobs:
         run: python3 .github/scripts/build_dict.py
       - name: Copy Garu WASM model
         run: node scripts/copy-model.mjs
+      - name: Download pinned Kiwi model and run real analyzer comparison
+        run: |
+          mkdir -p public/kiwi-model benchmark/results
+          curl -fL --retry 3 https://github.com/bab2min/Kiwi/releases/download/v0.24.1/kiwi_model_v0.24.1_base.tgz -o /tmp/kiwi.tgz
+          mkdir -p /tmp/kiwi-model
+          tar -xzf /tmp/kiwi.tgz -C /tmp/kiwi-model
+          for f in combiningRule.txt contraction.dict default.dict extract.mdl multi.dict sj.knlm sj.morph skipbigram.mdl typo.dict; do
+            src=$(find /tmp/kiwi-model -type f -name "$f" -print -quit)
+            test -n "$src"
+            cp "$src" "public/kiwi-model/$f"
+          done
+          node benchmark/morphology.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: morphology-comparison
+          path: benchmark/results/morphology.json
       - name: Run tests
         run: npm test
       - name: Build browser application
