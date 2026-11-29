@@ -33,7 +33,8 @@ try{
    sample.forEach(s=>globalSeen.add(normalize(s)));
    if(!sample.length)throw Error('No unique Korean lines');
    row.sampled=sample.length;
-   row.sampleHashes=sample.map(s=>hash(s.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'')));
+   row.sampleHashes=sample.map(s=>hash(s.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,''))); 
+   row.rawSampleHashes=sample.map(hash);
    page=await browser.newPage();
    page.setDefaultTimeout(120000);
    await page.goto('http://127.0.0.1:4173/');
@@ -51,9 +52,11 @@ try{
     const words=[...(line?.querySelectorAll('.word')||[])].map(w=>({text:w.firstChild?.textContent||'',gloss:w.querySelector('.gloss')?.textContent||'',hanja:w.classList.contains('hanja'),kind:w.dataset.kind||'',source:w.dataset.lexicalSource||'',provider:w.dataset.translationSource||'',unverified:w.dataset.hasUnverifiedGloss==='true'}));
     return {text:clone?.textContent||'',translation:e.querySelector('.line-translation')?.textContent||'',provider:e.querySelector('.line-translation')?.dataset.source||'',words};
    }));
-   row.providers={};row.missingByReason={};row.glossByProvider={};
+   row.providers={};row.missingByReason={};row.glossByProvider={};row.lineMetrics=[];
    for(let i=0;i<sample.length;i++){
     const a=actual[i];if(!a)continue;
+    const units=a.words.filter(w=>/[가-힣]/u.test(w.text));
+    row.lineMetrics.push({hash:row.rawSampleHashes[i],preserved:a.text===sample[i],translated:!!a.translation,words:units.length,glossed:units.filter(w=>w.gloss).length});
     if(a.text===sample[i])row.preserved++;
     if(a.translation){row.translated++;row.providers[a.provider]=(row.providers[a.provider]||0)+1;}
     for(const w of a.words.filter(w=>/[가-힣]/u.test(w.text))){

@@ -6,14 +6,26 @@ export const PROVIDER="MyMemory";
 export const DAILY_LIMIT=80;
 export const CACHE_KEY="korean-lyrics-mymemory-context-v3";
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
+// A one-syllable surface is eligible only with attested lexical morphology.
+// A predicate lemma is a better MT query than an isolated inflected syllable.
+const lexicalPos=/^(?:VV|VA|VX|NNG|NNP|NP|NR|NNB|MAG|MAJ|MM|IC|XR)$/;
+function lookupQuery(p){
+ if(!["native","unknown","ambiguous"].includes(p.type)||p.source==="custom"||p.source==="grammar"||p.source==="grammar-evidence"||!/^[가-힣]+$/.test(p.text))return "";
+ const attested=lexicalPos.test(p.lexicalPos||"")&&/^[가-힣]+$/.test(p.lemma||"");
+ if(p.text.length===1&&!attested)return "";
+ return attested&&/^(VV|VA|VX)$/.test(p.lexicalPos)&&p.lemma.endsWith("다")?p.lemma:p.text;
+}
 export function translationKey(word,context=""){return context?word+"\u241E"+context:word;}
 export function translationCandidates(lines,cache={},max=DAILY_LIMIT,{contexts=[]}={}){
- const frequency=new Map();
+ const frequency=new Map(),queries=new Map();
  for(let i=0;i<lines.length;i++)for(const p of lines[i]){
    // Ambiguous Hanjas also need a Chinese meaning; that is NOT a Hanja
    // spelling and does not resolve their etymological ambiguity.
    const key=translationKey(p.text,contexts[i]);
-   if(!["native","unknown","ambiguous"].includes(p.type)||p.gloss||!/^[가-힣]{2,}$/.test(p.text)||(hasOwn(cache,key)&&cache[key]))continue;
+   const query=lookupQuery(p);
+   if(!query||p.gloss||(hasOwn(cache,key)&&cache[key]))continue;
+   if(!queries.has(key))queries.set(key,query);
+   else if(queries.get(key)!==query)queries.set(key,p.text);
    // Don't translate detached particles or grammatical endings as dictionary words.
    if(p.source==="grammar"||p.source==="grammar-evidence")continue;
    frequency.set(key,(frequency.get(key)||0)+1);
@@ -22,7 +34,7 @@ export function translationCandidates(lines,cache={},max=DAILY_LIMIT,{contexts=[
  // a chorus repeated four times should be translated ahead of a one-off word.
  const words=[...frequency].sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length||a[0].localeCompare(b[0])).map(([word])=>word);
  const keys=words.slice(0,max);
- return {words:keys.map(key=>key.split("\u241E")[0]),requests:keys.map(key=>({word:key.split("\u241E")[0],key})),total:words.length};
+ return {words:keys.map(key=>key.split("\u241E")[0]),requests:keys.map(key=>({word:key.split("\u241E")[0],key,query:queries.get(key)})),total:words.length};
 }
 // MyMemory may return HTML-escaped text; never display entity codes as lyrics.
 function decodeEntities(value){
@@ -74,11 +86,11 @@ export async function translateMissing(lines,{cache={},fetcher=fetch,signal,onIt
  const {requests,total}=translationCandidates(lines,cache,limit,{contexts});
  let done=0,failed=0,attempted=0,stopped=false;
  let consecutiveFailures=0;
- for(const {word,key} of requests){
+ for(const {word,key,query} of requests){
   if(signal?.aborted)break;
   attempted++;
   try{
-   const translation=await translateOne(word,{fetcher,signal});
+   const translation=await translateOne(query,{fetcher,signal});
    if(translation){cache[key]=translation;onItem(word,translation);done++;consecutiveFailures=0;}
    else {failed++;consecutiveFailures++;}
   }catch(e){if(signal?.aborted)break;failed++;consecutiveFailures++;}
@@ -90,7 +102,7 @@ export async function translateMissing(lines,{cache={},fetcher=fetch,signal,onIt
 export function applyTranslations(lines,cache,{contexts=[]}={}){
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
   const key=translationKey(part.text,contexts[i]);
-  if(["native","unknown","ambiguous"].includes(part.type)&&!part.gloss&&hasOwn(cache,key)&&cache[key]){
+  if(lookupQuery(part)&&!part.gloss&&hasOwn(cache,key)&&cache[key]){
    part.gloss=cache[key];
    part.translationSource=PROVIDER;
   }

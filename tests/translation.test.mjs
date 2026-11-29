@@ -86,3 +86,16 @@ test('decodes MyMemory HTML entities in translated Chinese',()=>{
  assert.equal(extractTranslation({responseStatus:200,responseData:{translatedText:'我&#24859;你 &amp; 他'}},'사랑해'),'我愛你 & 他');
  assert.equal(extractTranslation({responseStatus:200,responseData:{translatedText:'&#x4F60;&#x597D;'}},'안녕'),'你好');
 });
+
+test('attested single-syllable predicates use the dictionary lemma while particles never reach MT',async()=>{
+ const parts=[{text:'와',type:'native',lexicalPos:'VV',lemma:'오다',gloss:''},{text:'를',type:'native',source:'grammar',gloss:''},{text:'도',type:'native',gloss:''}];
+ const seen=[],cache={};
+ await translateMissing([parts],{contexts:['와 를 도'],cache,fetcher:async url=>{seen.push(new URL(url).searchParams.get('q'));return {ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:'來'}})};}});
+ assert.deepEqual(seen,['오다']);applyTranslations([parts],cache,{contexts:['와 를 도']});assert.equal(parts[0].gloss,'來');assert.equal(parts[1].gloss,'');assert.equal(parts[2].gloss,'');
+});
+test('word MT never overwrites an empty custom annotation or grammar even with cached output',()=>{
+ const parts=[{text:'사랑',type:'native',source:'custom',gloss:''},{text:'부터',type:'native',source:'grammar',gloss:''}];
+ assert.equal(translationCandidates([parts],{}).total,0);
+ applyTranslations([parts],{'사랑':'愛','부터':'從'});
+ assert.ok(parts.every(p=>!p.gloss));
+});

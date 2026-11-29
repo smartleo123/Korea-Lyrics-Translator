@@ -160,3 +160,6 @@ The separate post-deployment workflow compares frozen intfloat/multilingual-e5-s
 
 ### Real lyric coverage improvements
 Attested pronouns, numerals, bound nouns, adverbs, determiners and interjections now expose dictionary lemmas. Ambiguous Hanja can receive a Chinese dictionary meaning without ever being promoted to a confirmed Hanja spelling. Stale contextual dictionary annotations are not restored into changed lines. Real-song reports retain the historical coverage denominator and separately count missing reasons and gloss sources using DOM metadata; no lyric text is persisted. No previously hidden unverified MT is promoted.
+
+### Lexical MT recovery and paired song KPI
+Only morphology-attested single-syllable lexical items become eligible for word MT; predicates use the attested lemma. Existing contextual verification remains unchanged. Custom and grammatical annotations are excluded from cached MT restoration. Completion notices include unresolved coverage. Real-song reports now record raw source hashes and per-line counts for paired comparisons (`node benchmark/compare-song-runs.mjs old.json new.json`), which reports changed segmentation separately. Semantic workflow skips pre-feature deployment revisions instead of attempting missing scripts.
