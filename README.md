@@ -154,3 +154,6 @@ A 100-song catalog spans artists, eras and styles. CI initially requests 20 song
 
 ### Weak-supervision learning to rank
 A seven-feature Korean-only listwise linear ranker learns from Tatoeba silver sense IDs, with deterministic lemma-disjoint train/validation/test splits. Regularization is chosen only on validation; test results are reported once per run. No Chinese reference text or lemma ID is a feature. Reports micro and macro-lemma accuracy and compares dictionary order and old Korean-only ranker. Weights are diagnostic artifacts, never activated in production without separate real-song semantic evaluation. Silver labels are not human-reviewed and the corpus is not lyrics.
+
+### Offline neural semantic reranking
+The separate post-deployment workflow compares frozen intfloat/multilingual-e5-small embeddings against the learned seven-feature ranker on the same lemma-disjoint validation and test rows. It resolves and records the exact model revision, uses Korean context and Korean dictionary definitions/examples only, and selects the rank-fusion weight on validation. No model training or neural downloads occur in the browser; no production enable flag is changed. This is a weak-label external sentence diagnostic, not human-rated song accuracy. New deploys queue rather than cancelling an in-progress quality run.

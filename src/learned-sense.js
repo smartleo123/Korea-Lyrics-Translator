@@ -22,7 +22,7 @@ export function buildRankCandidates(translations,core,lemma,source,convert,{pos,
   const definition=koreanEvidence(source,lemma,{d:s.d,ex:[]},[],contextRoots);
   const example=koreanEvidence(source,lemma,{d:'',ex:examples},[],contextRoots);
   const combined=koreanEvidence(source,lemma,s,all,contextRoots);
-  out.push({id:i+':'+j,labels,features:[
+  out.push({id:i+':'+j,labels,koreanDefinition:String(s.d||''),koreanExamples:examples.filter(x=>typeof x==='string').slice(0,5),features:[
    1/(1+i+j),POS[pos]&&core[i].p===POS[pos]?1:0,
    clamp(definition/12),clamp(example/12),clamp(combined/8),
    contextRoots.length?contextRoots.filter(r=>dictWords.some(w=>w.startsWith(r))).length/contextRoots.length:0,
