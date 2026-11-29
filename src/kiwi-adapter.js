@@ -1,5 +1,5 @@
 // Shared normalized token contract: Kiwi WASM offsets are UTF-16 indices.
-export const MODEL_FILES=["combiningRule.txt","contraction.dict","default.dict","extract.mdl","multi.dict","sj.knlm","sj.morph","skipbigram.mdl","typo.dict"];
+export const MODEL_FILES=["combiningRule.txt","default.dict","extract.mdl","multi.dict","sj.knlm","sj.morph","skipbigram.mdl","typo.dict"];
 export function normalizeKiwiTokens(source,raw){
  const offsets=new Map([[0,0]]);let u=0,c=0;
  for(const ch of source){u+=ch.length;offsets.set(u,++c);}
