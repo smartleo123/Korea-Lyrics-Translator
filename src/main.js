@@ -16,6 +16,7 @@ import {saveAnnotatedPdf} from "./pdf-export.js";
 import {searchTracks,searchTrackWithArtistAliases,artistMatches,artistNameVariants,searchArtistTracks,groupArtistTracks,getKoreanLyricsWithFallback} from "./song-search.js";
 import {alignProvidedTranslations,translateLines,LINE_CACHE_KEY} from "./line-translation.js";
 import {prepareBrowserTranslator} from "./browser-translation.js";
+import {GEMINI_KEY_STORAGE,GEMINI_MODEL_STORAGE,DEFAULT_GEMINI_MODEL,GEMINI_MODELS} from "./gemini-translation.js";
 import {translateMissing,applyTranslations,translationCandidates,CACHE_KEY} from "./translation.js";
 const $=id=>document.getElementById(id);
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
@@ -39,6 +40,47 @@ let analyzer=null,hanja=new Map(),initialized=false,lines=[],translationControll
 let lineCache=loadCache(localStorage,LINE_CACHE_KEY),translations=loadCache(localStorage,CACHE_KEY);
 let browserTranslator=null;
 let browserTranslatorPending=null;
+const geminiKeyInput=$("geminiApiKey"),geminiModelSelect=$("geminiModel"),geminiSummary=$("geminiSummary");
+function syncGeminiSummary(){
+ if(!geminiSummary)return;
+ const hasKey=Boolean(geminiKeyInput?.value.trim());
+ geminiSummary.textContent=hasKey
+  ?"整首語境 AI 翻譯（已設定 Gemini API Key）"
+  :"整首語境 AI 翻譯（選填免費 Gemini API Key，譯文更自然）";
+}
+try{
+ if(geminiKeyInput)geminiKeyInput.value=localStorage.getItem(GEMINI_KEY_STORAGE)||"";
+ const savedModel=localStorage.getItem(GEMINI_MODEL_STORAGE)||DEFAULT_GEMINI_MODEL;
+ if(geminiModelSelect&&GEMINI_MODELS.includes(savedModel))geminiModelSelect.value=savedModel;
+}catch{}
+syncGeminiSummary();
+geminiKeyInput?.addEventListener("input",()=>{
+ try{
+  const val=geminiKeyInput.value.trim();
+  if(val)localStorage.setItem(GEMINI_KEY_STORAGE,val);
+  else localStorage.removeItem(GEMINI_KEY_STORAGE);
+ }catch{}
+ syncGeminiSummary();
+});
+geminiModelSelect?.addEventListener("change",()=>{
+ try{localStorage.setItem(GEMINI_MODEL_STORAGE,geminiModelSelect.value);}catch{}
+});
+$("clearGeminiKey")?.addEventListener("click",()=>{
+ if(geminiKeyInput)geminiKeyInput.value="";
+ try{localStorage.removeItem(GEMINI_KEY_STORAGE);}catch{}
+ syncGeminiSummary();
+ message("已清除 Gemini API Key，將改用免費瀏覽器翻譯／MyMemory。");
+});
+function getGeminiConfig(){
+ const apiKey=geminiKeyInput?.value.trim()||"";
+ if(!apiKey)return null;
+ return {
+  apiKey,
+  model:geminiModelSelect?.value||DEFAULT_GEMINI_MODEL,
+  title:$("title").value.trim(),
+  artist:$("artist").value.trim()
+ };
+}
 function needsAutomaticKoreanTranslation(sourceLines=splitLyrics($("source").value),providedText=$("providedChinese").value){
  const supplied=alignProvidedTranslations(sourceLines,providedText);
  return sourceLines.some((line,i)=>/[가-힣]/u.test(line)&&!supplied[i]);
@@ -66,10 +108,10 @@ function refreshReader(){
  $("readerTitle").textContent=$("title").value.trim()||"歌詞閱讀模式";
  readerLyrics.replaceChildren(...Array.from(output.children,node=>{
   const clone=node.cloneNode(true);
-  // Word editing belongs to the normal annotation pane, not reading mode.
-  clone.querySelectorAll(".word").forEach(word=>{
-   word.removeAttribute("tabindex");
-   word.removeAttribute("title");
+  // Word and line editing belong to the normal annotation pane, not reading mode.
+  clone.querySelectorAll(".word,.line-translation").forEach(item=>{
+   item.removeAttribute("tabindex");
+   item.removeAttribute("title");
   });
   return clone;
  }));
@@ -158,18 +200,29 @@ function wordTooltip(w){
  return "點擊修改詞源與註解";
 }
 function lineTranslationTooltip(source){
- if(source==="provided")return "自行提供的中文譯文";
- if(source==="Browser")return "瀏覽器內建翻譯，並非官方版本";
- return "MyMemory 機器翻譯，並非官方版本";
+ if(source==="provided")return "自行提供的中文譯文，點擊可修正";
+ if(source==="edited")return "已手動修正的中文譯文，點擊可再修改";
+ if(source==="Gemini")return "Gemini AI 整首語境翻譯，點擊可修正";
+ if(source==="Browser")return "瀏覽器內建翻譯（並非官方版本），點擊可修正";
+ return "MyMemory 機器翻譯（並非官方版本），點擊可修正";
+}
+function translationSourceSummary(rows){
+ const labels={Gemini:"Gemini AI",Browser:"瀏覽器翻譯",MyMemory:"MyMemory",provided:"自行提供",edited:"手動修正"};
+ const found=[...new Set((rows||[]).map(r=>r?.source).filter(Boolean))].map(s=>labels[s]||s);
+ return found.length?"｜譯文 "+found.join("／"):"";
 }
 output.addEventListener("click",event=>{
- const el=event.target.closest(".word[data-line][data-word]");
- if(el&&output.contains(el))edit(Number(el.dataset.line),Number(el.dataset.word));
+ const wordEl=event.target.closest(".word[data-line][data-word]");
+ if(wordEl&&output.contains(wordEl)){edit(Number(wordEl.dataset.line),Number(wordEl.dataset.word));return;}
+ const lineEl=event.target.closest(".line-translation[data-line]");
+ if(lineEl&&output.contains(lineEl))editLineTranslation(Number(lineEl.dataset.line));
 });
 output.addEventListener("keydown",event=>{
  if(event.key!=="Enter"&&event.key!==" ")return;
- const el=event.target.closest(".word[data-line][data-word]");
- if(el&&output.contains(el)){event.preventDefault();edit(Number(el.dataset.line),Number(el.dataset.word));}
+ const wordEl=event.target.closest(".word[data-line][data-word]");
+ if(wordEl&&output.contains(wordEl)){event.preventDefault();edit(Number(wordEl.dataset.line),Number(wordEl.dataset.word));return;}
+ const lineEl=event.target.closest(".line-translation[data-line]");
+ if(lineEl&&output.contains(lineEl)){event.preventDefault();editLineTranslation(Number(lineEl.dataset.line));}
 });
 function draw(){
   const input=$("source").value.replace(/\r\n?/g,"\n");
@@ -204,6 +257,8 @@ function draw(){
     if(showChinese&&lineTranslations[i]?.text){
       const translation=document.createElement("div");
       translation.className="line-translation";
+      translation.tabIndex=0;
+      translation.dataset.line=String(i);
       translation.dataset.source=lineTranslations[i].source||"";
       translation.textContent=lineTranslations[i].text;
       translation.title=lineTranslationTooltip(lineTranslations[i].source);
@@ -215,7 +270,8 @@ function draw(){
   const coverage=countKoreanCoverage(lines,{displayGloss:displayAnnotation});
   status.textContent="詞典 "+hanja.size.toLocaleString()+" 筆｜漢字詞 "+stats.hanja+
    "｜韓文詞義 "+coverage.glossed+"/"+coverage.words+
-   "｜開源詞典補充 "+sourced+"｜未標註 "+coverage.missing+"｜外來語 "+stats.loan;
+   "｜開源詞典補充 "+sourced+"｜未標註 "+coverage.missing+"｜外來語 "+stats.loan+
+   translationSourceSummary(lineTranslations);
   syncOutputTitle();
   const hasOutput=lines.length>0&&Boolean(input.trim());
   $("download").disabled=!hasOutput;$("downloadPdf").disabled=!hasOutput;$("copy").disabled=!hasOutput;
@@ -257,8 +313,9 @@ async function render({translatorPromise=null}={}){
  try{
   const koreanLines=splitLyrics(source);
   const providedText=$("providedChinese").value;
-  // Prefer browser-local translation, with MyMemory as automatic fallback.
-  if(needsAutomaticKoreanTranslation(koreanLines,providedText)){
+  const gemini=getGeminiConfig();
+  // Prefer Gemini (if user configured a key), then browser-local translation, then MyMemory.
+  if(!gemini&&needsAutomaticKoreanTranslation(koreanLines,providedText)){
    loadingDetail.textContent="正在確認瀏覽器韓中翻譯是否可用…";
    const resolved=await (translatorPromise||getBrowserTranslator(false));
    if(resolved)browserTranslator=resolved;
@@ -266,9 +323,9 @@ async function render({translatorPromise=null}={}){
   }
   // Stage 1: translate the whole sentence BEFORE morphological annotation.
   // Even with Chinese subtitles hidden, its meaning guides disambiguation.
-  loadingDetail.textContent="先翻譯完整韓文句子…";
+  loadingDetail.textContent=gemini?"正在以 Gemini 依整首歌詞語境翻譯…":"先翻譯完整韓文句子…";
   const lineResult=await translateLines(koreanLines,{
-    provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,
+    provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,gemini,
     onProgress:({attempted,total})=>{
       if(!controller.signal.aborted&&serial===renderSerial)
         loadingDetail.textContent="整句翻譯中 "+attempted+" / "+total+"…";
@@ -325,7 +382,8 @@ async function render({translatorPromise=null}={}){
   draw();setLoading(false);
   const missing=result?result.failed+Math.max(0,result.total-result.attempted):0;
   const incomplete=dictionaryResult.failed||dictionaryResult.skippedShards;
-  message(missing||incomplete?"歌詞標註完成；部分詞典或免費翻譯請求未取得詞義，未確認的字詞保留原文。":"歌詞標註完成。");
+  const geminiNote=lineResult.geminiError?lineResult.geminiError+"，已改用免費翻譯。":"";
+  message(geminiNote+(missing||incomplete?"歌詞標註完成；部分詞典或免費翻譯請求未取得詞義，未確認的字詞保留原文。":"歌詞標註完成。"));
  }catch(e){
   if(controller.signal.aborted||serial!==renderSerial)return;
   console.error(e);
@@ -335,6 +393,29 @@ async function render({translatorPromise=null}={}){
   if(unsavedWordItems>0)saveCache(localStorage,CACHE_KEY,translations);
  }
 }
+const lineEditorDialog=$("lineEditor");
+let editingLineIndex=-1;
+lineEditorDialog?.addEventListener("click",event=>{
+ if(event.target===lineEditorDialog)lineEditorDialog.close();
+});
+function editLineTranslation(index){
+ if(!lineEditorDialog||!lines[index])return;
+ editingLineIndex=index;
+ const sourceLine=lines[index].map(p=>p.text).join("").trim();
+ $("lineEditSource").textContent=sourceLine?"原句："+sourceLine:"";
+ $("lineEditText").value=lineTranslations[index]?.text||"";
+ lineEditorDialog.showModal();
+ $("lineEditText").focus();
+}
+$("lineEditForm")?.addEventListener("submit",event=>{
+ if(event.submitter?.value!=="save"||editingLineIndex<0||!lines[editingLineIndex])return;
+ const nextText=$("lineEditText").value.trim();
+ lineTranslations[editingLineIndex]=nextText?{text:nextText,source:"edited"}:null;
+ lines=selectLineGlosses(lines,lineTranslations);
+ lines=validateAnnotationLines(lines,lineTranslations,{custom});
+ draw();
+ message("已更新第 "+(editingLineIndex+1)+" 行中文譯文。");
+});
 const editorDialog=$("editor");
 editorDialog.addEventListener("click",event=>{
  if(event.target===editorDialog)editorDialog.close();
@@ -498,7 +579,7 @@ $("providedChinese").addEventListener("input",()=>{
  if(lines.length||!loading.hidden)invalidateOutput();
 });
 $("annotate").onclick=()=>{
- const translatorPromise=needsAutomaticKoreanTranslation()
+ const translatorPromise=!getGeminiConfig()&&needsAutomaticKoreanTranslation()
   ?getBrowserTranslator(true):Promise.resolve(null);
  render({translatorPromise});
 };

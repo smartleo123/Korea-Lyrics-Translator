@@ -539,3 +539,46 @@ test('automatic browser sentence translator overrides MyMemory without a second 
  await expect(page.locator('#output')).toContainText('我喜歡自由');
  if(sentenceRequests)throw new Error('The browser translator should handle the entire Korean line');
 });
+test('mixed Latin+Hangul tokens keep Korean particles out of loanwords and allow editing line translations',async({page})=>{
+ await page.route('https://api.mymemory.translated.net/**',route=>route.fulfill({json:{
+  responseStatus:200,responseData:{translatedText:'機器翻的初版譯文'}
+ }}));
+ await page.route('https://cdn.jsdelivr.net/gh/basickorean/**',route=>route.fulfill({json:{}}));
+ await page.goto('/');
+ await expect(page.locator('#annotate')).toBeEnabled({timeout:30000});
+ await page.locator('#source').fill('Routine도 attitude까지');
+ await page.locator('#annotate').click();
+ await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ const loans=await page.locator('#output .word.loan').allInnerTexts();
+ expect(loans).toEqual(['Routine','attitude']);
+ await page.locator('#toggleChinese').click();
+ await expect(page.locator('.line-translation')).toContainText('機器翻的初版譯文');
+ await page.locator('.line-translation').first().click();
+ await expect(page.locator('#lineEditor')).toBeVisible();
+ await page.locator('#lineEditText').fill('連生活習慣和態度都不同');
+ await page.locator('#saveLineEdit').click();
+ await expect(page.locator('#lineEditor')).not.toBeVisible();
+ await expect(page.locator('.line-translation')).toHaveText('連生活習慣和態度都不同');
+});
+test('optional Gemini API key translates whole song contextually without MyMemory sentence calls',async({page})=>{
+ let myMemorySentenceCalls=0;
+ await page.route('https://api.mymemory.translated.net/**',route=>{
+  const q=new URL(route.request().url()).searchParams.get('q')||'';
+  if(q.includes('N극'))myMemorySentenceCalls++;
+  return route.fulfill({json:{responseStatus:200,responseData:{translatedText:'不該用到'}}});
+ });
+ await page.route('https://generativelanguage.googleapis.com/**',route=>route.fulfill({json:{
+  candidates:[{content:{parts:[{text:JSON.stringify({translations:{'0':'也許像南北極一樣'}})}]}}]
+ }}));
+ await page.route('https://cdn.jsdelivr.net/gh/basickorean/**',route=>route.fulfill({json:{}}));
+ await page.goto('/');
+ await expect(page.locator('#annotate')).toBeEnabled({timeout:30000});
+ await page.locator('details.ai-translation-settings summary').click();
+ await page.locator('#geminiApiKey').fill('demo-test-key');
+ await page.locator('#source').fill('어쩌면 N극 S극같이');
+ await page.locator('#annotate').click();
+ await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ await page.locator('#toggleChinese').click();
+ await expect(page.locator('.line-translation')).toHaveText('也許像南北極一樣');
+ expect(myMemorySentenceCalls).toBe(0);
+});

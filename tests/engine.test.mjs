@@ -81,3 +81,24 @@ test("custom user overrides apply to Latin loanwords",()=>{
  assert.equal(parts[0].gloss,"喜歡");
  assert.equal(parts[0].source,"custom");
 });
+test("mixed Latin+Hangul tokens separate English loanwords from Korean nouns and particles",()=>{
+ const routine=annotateSpan({surface:"Routine도",morphs:[{text:"Routine",pos:"SL"},{text:"도",pos:"JX"}]},hanja,curated);
+ assert.deepEqual(routine.map(p=>[p.text,p.type]),[["Routine","loan"],["도","native"]]);
+ assert.equal(routine[1].source,"grammar");
+
+ const attitude=annotateSpan({surface:"attitude까지",morphs:[{text:"attitude",pos:"SL"},{text:"까지",pos:"JX"}]},hanja,curated);
+ assert.deepEqual(attitude.map(p=>[p.text,p.type]),[["attitude","loan"],["까지","native"]]);
+ assert.equal(attitude[1].gloss,"到／甚至");
+
+ const npole=annotateSpan({surface:"N극",morphs:[{text:"N",pos:"SL"},{text:"극",pos:"NNG"}]},hanja,curated);
+ assert.deepEqual(npole.map(p=>[p.text,p.type]),[["N","loan"],["극","native"]]);
+
+ const spole=annotateSpan({surface:"S극같이",morphs:[{text:"S",pos:"SL"},{text:"극",pos:"NNG"},{text:"같이",pos:"JKB"}]},hanja,curated);
+ assert.deepEqual(spole.map(p=>[p.text,p.type]),[["S","loan"],["극","native"],["같이","native"]]);
+ assert.equal(spole[2].gloss,"像");
+
+ // Standalone adverb 같이 must not be mislabeled as the noun-suffix postposition 像.
+ const adverb=annotateSpan({surface:"같이",morphs:[{text:"같이",pos:"MAG"}]},hanja,curated);
+ assert.equal(adverb.length,1);
+ assert.equal(adverb[0].gloss,"");
+});

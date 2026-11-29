@@ -59,5 +59,9 @@ export function usableTranslation(result,source){
  // A literal number followed by a possessive suffix does not mean "century".
  // This is a general numeral/date sanity check, not a song-specific translation.
  if(/\d+\s*['’]s\b/i.test(source)&&/\d+\s*世紀/u.test(value))return "";
+ // Detect leaked English pivot tokens (e.g. "s-pole" from ko->en->zh) not present in source.
+ const leakedPivot=(value.match(/[a-zA-Z]+-[a-zA-Z]+/g)||[])
+  .some(token=>!String(source||"").toLowerCase().includes(token.toLowerCase()));
+ if(leakedPivot)return "";
  return value;
 }

@@ -44,12 +44,40 @@ export function classifyHeadword(word,pos,hanjaMap,curated={}) {
   // as alarming "unconfirmed" just because the Hanja dictionary lacks them.
   return {type:"native",gloss:"",source:"pos-inferred"};
 }
+const CONTENT_POSTPOSITIONS=new Map([
+ ["같이","像"],["처럼","像"],["만큼","程度"],["대로","照著"],["보다","比"],["부터","從"],["까지","到／甚至"]
+]);
+function postpositionToken(rest,morphs){
+ const postGloss=CONTENT_POSTPOSITIONS.get(rest);
+ if(postGloss&&morphs.some(m=>m.text===rest&&/^(?:JKB|JX)$/.test(m.pos||""))){
+  return {text:rest,type:"native",gloss:postGloss,source:"grammar-evidence",translationSource:"grammar-evidence"};
+ }
+ return {text:rest,type:"native",gloss:"",source:"grammar"};
+}
 export function annotateSpan(span,hanjaMap,curated={}) {
  const surface=span.surface;
  if(!/[가-힣A-Za-z]/.test(surface))return [{text:surface,type:"plain",gloss:""}];
  const customEntry=hasOwn(curated,surface)?curated[surface]:null;
  if(customEntry?.source==="custom")return [{text:surface,...customEntry}];
  if(!/[가-힣]/.test(surface))return [{text:surface,type:"loan",gloss:""}];
+ // Split mixed Latin+Hangul tokens (e.g. Routine도, attitude까지, N극, S극같이)
+ // so trailing Korean nouns/particles are not swallowed as purple loanwords.
+ if(/[A-Za-z]/.test(surface)){
+  const runs=surface.match(/([가-힣]+|[A-Za-z][A-Za-z0-9'_’\-]*|[^가-힣A-Za-z]+)/g)||[surface];
+  if(runs.length>1){
+   const hangulRuns=runs.filter(r=>/[가-힣]/.test(r));
+   const hangulMorphs=(span.morphs||[]).filter(m=>m.pos!=="SL"&&!/^[A-Za-z0-9'_’\-]+$/.test(String(m.text||"")));
+   return runs.flatMap((run,idx)=>{
+    if(!/[가-힣]/.test(run))return annotateSpan({surface:run,morphs:[]},hanjaMap,curated);
+    const subMorphs=hangulRuns.length===1?hangulMorphs:hangulMorphs.filter(m=>m.text&&run.includes(m.text));
+    const parts=annotateSpan({surface:run,morphs:subMorphs},hanjaMap,curated);
+    if(idx>0&&parts.length===1&&!parts[0].gloss&&subMorphs.length&&subMorphs.every(m=>GRAMMAR.test(m.pos||""))){
+     return [postpositionToken(run,subMorphs)];
+    }
+    return parts;
+   });
+  }
+ }
  const morphs=span.morphs||[];
  const main=morphs.find(m=>!/^(J|E)/.test(m.pos||""))||morphs[0];
  const pos=main?.pos;
@@ -72,7 +100,11 @@ export function annotateSpan(span,hanjaMap,curated={}) {
    const rest=surface.slice(root.text.length);
    const classified=classifyHeadword(root.text,root.pos,hanjaMap,curated);
    if(classified.type==="hanja"||classified.source==="curated"||classified.source==="custom"){
-    return [{text:root.text,...classified},{text:rest,type:"native",gloss:"",source:"grammar"}];
+    return [{text:root.text,...classified},postpositionToken(rest,morphs)];
+   }
+   const restPart=postpositionToken(rest,morphs);
+   if(restPart.gloss&&!hasOwn(curated,surface)&&!(hanjaMap.get(surface)?.length)){
+    return [{text:root.text,...classified},restPart];
    }
   }
  }

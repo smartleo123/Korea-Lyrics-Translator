@@ -3,6 +3,7 @@
 // user-supplied licensed translations take priority.
 import {translateOne} from "./translation.js";
 import {usableTranslation} from "./browser-translation.js";
+import {translateLyricsWithGemini} from "./gemini-translation.js";
 export const LINE_CACHE_KEY="korean-lyrics-line-translation-v3";
 const cacheKey=(provider,source)=>provider+"\u241E"+source;
 export function alignProvidedTranslations(koreanLines,provided){
@@ -24,9 +25,40 @@ export function alignProvidedTranslations(koreanLines,provided){
  return out;
 }
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);
-export async function translateLines(koreanLines,{provided="",cache={},fetcher=fetch,signal,onProgress=()=>{},limit=70,browserTranslator=null}={}){
+export async function translateLines(koreanLines,{provided="",cache={},fetcher=fetch,signal,onProgress=()=>{},limit=70,browserTranslator=null,gemini=null}={}){
  const out=alignProvidedTranslations(koreanLines,provided);
- let translated=0,failed=0,attempted=0,consecutiveFailures=0,stopped=false;
+ let translated=0,failed=0,attempted=0,consecutiveFailures=0,stopped=false,geminiError="";
+ // Optional whole-song contextual translation via user-supplied Gemini API key.
+ if(gemini?.apiKey&&String(gemini.apiKey).trim()){
+  const geminiUnique=new Map();
+  koreanLines.forEach((rawText,i)=>{
+   const text=rawText.trim();
+   if(!text||out[i]||!/[가-힣]/u.test(text))return;
+   const gKey=cacheKey("Gemini",text);
+   const cached=hasOwn(cache,gKey)?cache[gKey]:undefined;
+   if(typeof cached==="string"&&usableTranslation(cached,text)){
+    out[i]={text:cached,source:"Gemini"};return;
+   }
+   if(!geminiUnique.has(text))geminiUnique.set(text,[]);
+   geminiUnique.get(text).push(i);
+  });
+  const neededIndices=[...geminiUnique.values()].map(indices=>indices[0]);
+  if(neededIndices.length&&!signal?.aborted){
+   const gem=await translateLyricsWithGemini(koreanLines,{
+    apiKey:gemini.apiKey,model:gemini.model,title:gemini.title,artist:gemini.artist,
+    neededIndices,fetcher,signal
+   });
+   if(gem.error)geminiError=gem.error;
+   for(const [idx,value] of gem.translations){
+    const text=koreanLines[idx].trim();
+    const indices=geminiUnique.get(text)||[idx];
+    for(const target of indices)out[target]={text:value,source:"Gemini"};
+    cache[cacheKey("Gemini",text)]=value;
+    translated++;
+   }
+  }
+ }
+ if(signal?.aborted)return {rows:out,translated,failed,skipped:0,attempted,stopped,geminiError};
  const unique=new Map();
  koreanLines.forEach((rawText,i)=>{
   const text=rawText.trim();
@@ -71,7 +103,7 @@ export async function translateLines(koreanLines,{provided="",cache={},fetcher=f
   onProgress({attempted,total:pending.length,translated,failed});
   if(consecutiveFailures>=3){stopped=true;break;}
  }
- return {rows:out,translated,failed,skipped:Math.max(0,unique.size-attempted),attempted,stopped};
+ return {rows:out,translated,failed,skipped:Math.max(0,unique.size-attempted),attempted,stopped,geminiError};
 }
 export function outputLinesWithTranslation(koreanLines,translations){
  return koreanLines.map((k,i)=>({source:k,translation:translations?.[i]?.text||"",translationSource:translations?.[i]?.source||""}));

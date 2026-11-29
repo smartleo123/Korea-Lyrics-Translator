@@ -74,3 +74,8 @@ test("active download progress extends timeout so real language pack downloads f
  assert.ok(result);
  assert.deepEqual(percentages,[50]);
 });
+test("usableTranslation rejects leaked pivot-English tokens absent from source",()=>{
+ assert.equal(usableTranslation("也許它就像一個 n 極 s-pole","어쩌면 N극 S극같이"),"");
+ assert.equal(usableTranslation("也許像南北極一樣","어쩌면 N극 S극같이"),"也許像南北極一樣");
+ assert.equal(usableTranslation("我喜歡 K-pop","난 K-pop 좋아해"),"我喜歡 K-pop");
+});
