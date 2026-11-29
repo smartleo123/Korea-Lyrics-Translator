@@ -16,8 +16,16 @@ export function segmentByOffsets(text,tokens=[]) {
     spans.get(key).morphs.push(t);
   }
   const sorted=[...spans.values()].sort((a,b)=>a.start-b.start||b.end-a.end);
-  const result=[];let cursor=0;
+  // Conjugated morphemes may overlap in Kiwi (shared syllables).
+  // Keep all evidence in one non-overlapping display span.
+  const merged=[];
   for(const group of sorted){
+    const last=merged.at(-1);
+    if(last&&group.start<last.end){last.end=Math.max(last.end,group.end);last.morphs.push(...group.morphs);}
+    else merged.push({...group,morphs:[...group.morphs]});
+  }
+  const result=[];let cursor=0;
+  for(const group of merged){
     if(group.start<cursor)continue;
     if(group.start>cursor)result.push({surface:text.slice(cursor,group.start),morphs:[]});
     result.push({surface:text.slice(group.start,group.end),morphs:group.morphs});

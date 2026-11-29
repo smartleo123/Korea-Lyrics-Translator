@@ -7,7 +7,7 @@ import {applyGrammarGlosses} from "./grammar-gloss.js";
 import {fillDictionaryGlosses,restoreDictionaryAnnotations} from "./krdict.js";
 import {recoverAttestedInflections} from "./inflection-recovery.js";
 import {selectLineGlosses} from "./sense-selection.js";
-import {COMMON_GLOSSARY,inferHanjaInContext} from "./glossary.js";
+import {COMMON_GLOSSARY} from "./glossary.js";
 import {completeUnannotatedKorean,countKoreanCoverage} from "./coverage.js";
 import {validateAnnotationLines} from "./annotation-validation.js";
 import {displayAnnotation} from "./contextual-meaning.js";
@@ -170,13 +170,7 @@ function translationSourceSummary(rows){
  const found=[...new Set((rows||[]).map(r=>r?.source).filter(Boolean))].map(s=>labels[s]||s);
  return found.length?"｜譯文 "+found.join("／"):"";
 }
-function applyWholeSongHanjaContext(songLines,fullSource){
- return songLines.map(parts=>parts.map(part=>{
-  if(part.type!=="ambiguous"||part.source==="custom"||!part.choices?.length)return part;
-  const inferred=inferHanjaInContext(part.text,part.choices,fullSource);
-  return inferred?{...part,...inferred}:part;
- }));
-}
+
 output.addEventListener("click",event=>{
  const wordEl=event.target.closest(".word[data-line][data-word]");
  if(wordEl&&output.contains(wordEl)){edit(Number(wordEl.dataset.line),Number(wordEl.dataset.word));return;}
@@ -302,7 +296,7 @@ async function render({translatorPromise=null}={}){
 
   // Stage 2: Garu and the etymology dictionary classify Korean tokens.
   // A Chinese rendering never proves a Chinese-character origin.
-  loadingDetail.textContent="結合整首語境進行形態分析與詞源標註…";
+  loadingDetail.textContent="進行形態分析與詞源標註…";
   kiwiTokens=new Map();
   // The released benchmark gate enables Kiwi only if the same pinned WASM
   // model beats or matches Garu on the independent targeted morphology set.
@@ -317,7 +311,7 @@ async function render({translatorPromise=null}={}){
    }
   }catch(error){console.warn("Kiwi unavailable; using Garu",error);}
   if(controller.signal.aborted||serial!==renderSerial)return;
-  lines=applyWholeSongHanjaContext(koreanLines.map(analyzeLine),source);
+  lines=koreanLines.map(analyzeLine);
   // Supplement Garu with dictionary-attested inflections, never a guessed suffix.
   loadingDetail.textContent="正在確認韓語活用詞形…";
   await recoverAttestedInflections(lines,lineTranslations,{signal:controller.signal});
@@ -427,7 +421,7 @@ $("editForm").addEventListener("submit",e=>{
   const previousLines=lines;
   const fullSource=$("source").value;
   const sourceLines=splitLyrics(fullSource);
-  lines=applyWholeSongHanjaContext(sourceLines.map(analyzeLine),fullSource);
+  lines=sourceLines.map(analyzeLine);
   restoreDictionaryAnnotations(lines,previousLines,custom);
   applyTranslations(lines,translations,{contexts:sourceLines});
   lines=selectLineGlosses(lines,lineTranslations);

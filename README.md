@@ -112,3 +112,6 @@ Automatic translation uses independent lines (browser first, MyMemory fallback);
 Pinned kiwi-nlp 0.24.1 / official base model, worker-based optional morphology engine. CI evaluates 120 independently authored targeted morpheme/POS cases against Garu. It enables Kiwi only if target hit rate >=85% and no lower than Garu; this is not full token F1 or Chinese translation accuracy. No song-specific production answers. Model download is large and Garu remains fallback. Benchmark artifact includes actual per-case tokens. Original lyric text is preserved.
 
 Expanded targeted morphology cases to 178; use CONG model files from the pinned official 0.24.1 archive. Cases are authored diagnostic probes, not a representative corpus or translation score.
+
+### Reliability
+Overlapping morpheme intervals retain their evidence in a shared display span. Whole-song Hanja guessing is disabled. Failed experimental Kiwi comparisons explicitly disable Kiwi without blocking ordinary Garu deployment; normal tests remain mandatory.

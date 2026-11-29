@@ -102,3 +102,10 @@ test("mixed Latin+Hangul tokens separate English loanwords from Korean nouns and
  assert.equal(adverb.length,1);
  assert.equal(adverb[0].gloss,"");
 });
+
+test('overlapping morphology spans retain all evidence and preserve original surface',()=>{
+ const source='봤어!';
+ const spans=segmentByOffsets(source,[{text:'보',pos:'VV',start:0,end:1},{text:'었',pos:'EP',start:0,end:2},{text:'어',pos:'EF',start:1,end:2}]);
+ assert.equal(spans.map(x=>x.surface).join(''),source);
+ assert.equal(spans[0].morphs.length,3);
+});

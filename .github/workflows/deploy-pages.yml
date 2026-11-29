@@ -29,6 +29,8 @@ jobs:
       - name: Copy Garu WASM model
         run: node scripts/copy-model.mjs
       - name: Download pinned Kiwi model and run real analyzer comparison
+        id: kiwi
+        continue-on-error: true
         run: |
           mkdir -p public/kiwi-model benchmark/results
           curl -fL --retry 3 https://github.com/bab2min/Kiwi/releases/download/v0.24.1/kiwi_model_v0.24.1_base.tgz -o /tmp/kiwi.tgz
@@ -40,6 +42,13 @@ jobs:
             cp "$src" "public/kiwi-model/$f"
           done
           node benchmark/morphology.mjs
+      - name: Disable experimental analyzer if comparison failed
+        if: steps.kiwi.outcome == 'failure'
+        run: |
+          mkdir -p public benchmark/results
+          printf '%s\n' '{"enabled":false,"reason":"Kiwi model comparison failed"}' > public/kiwi-quality.json
+          cp public/kiwi-quality.json benchmark/results/morphology.json
+          rm -rf public/kiwi-model
       - uses: actions/upload-artifact@v4
         with:
           name: morphology-comparison
