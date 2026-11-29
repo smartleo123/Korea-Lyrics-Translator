@@ -157,3 +157,6 @@ A seven-feature Korean-only listwise linear ranker learns from Tatoeba silver se
 
 ### Offline neural semantic reranking
 The separate post-deployment workflow compares frozen intfloat/multilingual-e5-small embeddings against the learned seven-feature ranker on the same lemma-disjoint validation and test rows. It resolves and records the exact model revision, uses Korean context and Korean dictionary definitions/examples only, and selects the rank-fusion weight on validation. No model training or neural downloads occur in the browser; no production enable flag is changed. This is a weak-label external sentence diagnostic, not human-rated song accuracy. New deploys queue rather than cancelling an in-progress quality run.
+
+### Real lyric coverage improvements
+Attested pronouns, numerals, bound nouns, adverbs, determiners and interjections now expose dictionary lemmas. Ambiguous Hanja can receive a Chinese dictionary meaning without ever being promoted to a confirmed Hanja spelling. Stale contextual dictionary annotations are not restored into changed lines. Real-song reports retain the historical coverage denominator and separately count missing reasons and gloss sources using DOM metadata; no lyric text is persisted. No previously hidden unverified MT is promoted.

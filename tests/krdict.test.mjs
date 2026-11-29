@@ -155,3 +155,15 @@ test("weak or missing context does not replace an existing gloss",async()=>{
  await fillDictionaryGlosses(lines,{fetcher:async()=>({ok:true,json:async()=>({"눈":[[["雪","冰晶"]]]})}),converter:x=>x,baseUrl:"https://retain.test/"});
  assert.equal(lines[0][0].gloss,"眼睛");
 });
+
+test("ambiguous Hanja receives a Chinese meaning but no inferred Hanja spelling",async()=>{
+ const part={text:"기사",type:"ambiguous",choices:["記事","技師"],gloss:"",lemma:"기사"};
+ await fillDictionaryGlosses([[part]],{fetcher:async()=>({ok:true,json:async()=>({"기사":[[["報導","新聞報導"]],[["司機","駕駛"]]]})}),baseUrl:"https://ambiguous-meaning.test/",converter:x=>x,contexts:[{text:"計程車司機"}]});
+ assert.equal(part.gloss,"司機");assert.equal(part.type,"ambiguous");assert.deepEqual(part.choices,["記事","技師"]);
+});
+test("dictionary restoration does not leak old senses into a changed source line",()=>{
+ const next=[[{text:"눈",type:"native",gloss:""},{text:"이 내린다",type:"plain"}]];
+ const previous=[[{text:"눈",type:"native",gloss:"眼睛",translationSource:"KRDICT"},{text:"을 감는다",type:"plain"}]];
+ restoreDictionaryAnnotations(next,previous);
+ assert.equal(next[0][0].gloss,"");
+});

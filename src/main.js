@@ -200,6 +200,10 @@ function draw(){
       element.tabIndex=0;
       element.dataset.line=String(i);
       element.dataset.word=String(j);
+      element.dataset.kind=w.type;
+      element.dataset.lexicalSource=w.source||"";
+      element.dataset.translationSource=w.translationSource||"";
+      element.dataset.hasUnverifiedGloss=String(Boolean(w.unverifiedGloss));
       element.title=wordTooltip(w);
       element.append(document.createTextNode(w.text));
       const annotation=displayAnnotation(w);

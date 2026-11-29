@@ -123,6 +123,8 @@ export async function dictionaryShard(key,{fetcher=fetch,signal,baseUrl=DICTIONA
 export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={}){
  if(!Array.isArray(previousLines)||!previousLines.length)return nextLines;
  for(let i=0;i<nextLines.length&&i<previousLines.length;i++){
+  // Context-sensitive results are valid only for the identical source line.
+  if(nextLines[i].map(p=>p.text).join("")!==previousLines[i].map(p=>p.text).join(""))continue;
   const prevByPos=new Map();
   let prevOffset=0;
   for(const part of previousLines[i]||[]){
@@ -146,7 +148,7 @@ export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={
     part.gloss=prev.gloss;
     if(prev.lemma)part.lemma=prev.lemma;
     part.translationSource=prev.translationSource;
-   }else if(prev.translationSource==="KRDICT"&&!part.gloss&&["native","unknown"].includes(part.type)&&part.source!=="grammar"){
+   }else if(prev.translationSource==="KRDICT"&&!part.gloss&&["native","unknown","ambiguous"].includes(part.type)&&part.source!=="grammar"){
     part.gloss=prev.gloss;
     if(prev.lemma)part.lemma=prev.lemma;
     part.translationSource=prev.translationSource;
@@ -160,7 +162,7 @@ export async function fillDictionaryGlosses(lines,{
 }={}){
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
-  if(!["native","unknown"].includes(part.type)||(part.gloss&&!revisable(part))||part.source==="custom"||part.source==="grammar"||!HANGUL.test(part.text))continue;
+  if(!["native","unknown","ambiguous"].includes(part.type)||(part.gloss&&!revisable(part))||part.source==="custom"||part.source==="grammar"||!HANGUL.test(part.text))continue;
   const lookups=[part.lemma,part.text].filter(word=>typeof word==="string"&&HANGUL.test(word));
   if(lookups.length)candidates.push({part,line:i,lookups:[...new Set(lookups)]});
  }

@@ -1,6 +1,6 @@
 // Dictionary lookup based on attested Garu morphemes, never suffix guessing.
 // Preserve original Korean surfaces; lemmas are only lookup keys for glosses.
-const LEXICAL=/^(?:VV|VA|VX|NNG|NNP|XR)$/;
+const LEXICAL=/^(?:VV|VA|VX|NNG|NNP|XR|NP|NR|NNB|MAG|MAJ|MM|IC)$/;
 const PREDICATE=/^(?:VV|VA|VX)$/;
 const NOMINAL=/^(?:NNG|NNP|XR)$/;
 const GRAMMATICAL=/^(?:J|E|S|XSN|VCP|VCN|EP)/;
@@ -50,7 +50,7 @@ export function applyGaruLemmaGlosses(parts,tokens,glossary){
  for(const part of parts){
   const start=offset,end=start+[...part.text].length;
   offset=end;
-  if(part.source==="custom"||part.source==="grammar-evidence"||part.source==="grammar"||!["native","unknown"].includes(part.type)){
+  if(part.source==="custom"||part.source==="grammar-evidence"||part.source==="grammar"||!["native","unknown","ambiguous"].includes(part.type)){
    out.push(part);continue;
   }
   // Garu offsets count Unicode code points; use the unmodified surface positions.
@@ -58,7 +58,7 @@ export function applyGaruLemmaGlosses(parts,tokens,glossary){
    &&t.start>=start&&t.end<=end&&t.start<t.end);
   const found=lemmaFromMorphs(part.text,morphs,glossary);
   out.push(found?{...part,lemma:found.lemma,lexicalPos:morphs.find(m=>LEXICAL.test(m.pos||""))?.pos,
-   ...(!part.gloss&&found.gloss?{gloss:found.gloss,translationSource:found.source}:{})}:part);
+   ...(!part.gloss&&found.gloss&&part.type!=="ambiguous"?{gloss:found.gloss,translationSource:found.source}:{})}:part);
  }
  return out;
 }

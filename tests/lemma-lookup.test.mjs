@@ -76,3 +76,16 @@ test("lexical predicate with auxiliary keeps its lexical lemma",()=>{
  assert.equal(lemmaFromMorphs("달려줄래",morphs,{}).lemma,"달리다");
  assert.equal(lemmaFromMorphs("달려가",[{text:"달리",pos:"VV"},{text:"가",pos:"VV"}],{}),null);
 });
+
+test("pronouns, counters and adverbs expose attested dictionary headwords",()=>{
+ for(const [surface,root,pos,ending] of [["나를","나","NP","를"],["둘이","둘","NR","이"],["곳에","곳","NNB","에"],["문득","문득","MAG",""]]){
+  const tokens=[{text:root,pos,start:0,end:root.length},...(ending?[{text:ending,pos:"JKB",start:root.length,end:surface.length}]:[])];
+  const [out]=applyGaruLemmaGlosses([{text:surface,type:"native",gloss:""}],tokens,{});
+  assert.equal(out.lemma,root);
+  assert.equal(out.text,surface);
+ }
+});
+test("ambiguous Hanja surfaces expose a lemma without assigning a spelling",()=>{
+ const [out]=applyGaruLemmaGlosses([{text:"기사",type:"ambiguous",choices:["記事","技師"],gloss:""}],[{text:"기사",pos:"NNG",start:0,end:2}],{기사:"報導"});
+ assert.equal(out.lemma,"기사");assert.equal(out.type,"ambiguous");assert.equal(out.gloss,"");
+});

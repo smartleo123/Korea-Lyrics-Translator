@@ -48,16 +48,16 @@ try{
    const actual=await page.locator('#output .lyric-entry').evaluateAll(entries=>entries.map(e=>{
     const line=e.querySelector('.lyric-line'),clone=line?.cloneNode(true);
     clone?.querySelectorAll('.gloss').forEach(n=>n.remove());
-    const words=[...(line?.querySelectorAll('.word')||[])].map(w=>({text:w.firstChild?.textContent||'',gloss:w.querySelector('.gloss')?.textContent||'',hanja:w.classList.contains('hanja')}));
+    const words=[...(line?.querySelectorAll('.word')||[])].map(w=>({text:w.firstChild?.textContent||'',gloss:w.querySelector('.gloss')?.textContent||'',hanja:w.classList.contains('hanja'),kind:w.dataset.kind||'',source:w.dataset.lexicalSource||'',provider:w.dataset.translationSource||'',unverified:w.dataset.hasUnverifiedGloss==='true'}));
     return {text:clone?.textContent||'',translation:e.querySelector('.line-translation')?.textContent||'',provider:e.querySelector('.line-translation')?.dataset.source||'',words};
    }));
-   row.providers={};
+   row.providers={};row.missingByReason={};row.glossByProvider={};
    for(let i=0;i<sample.length;i++){
     const a=actual[i];if(!a)continue;
     if(a.text===sample[i])row.preserved++;
     if(a.translation){row.translated++;row.providers[a.provider]=(row.providers[a.provider]||0)+1;}
     for(const w of a.words.filter(w=>/[가-힣]/u.test(w.text))){
-     row.words++;if(w.gloss)row.glossed++;
+     row.words++;if(w.gloss){row.glossed++;const key=w.provider||w.source||'unspecified';row.glossByProvider[key]=(row.glossByProvider[key]||0)+1;}else{const key=w.unverified?'unverified-machine-gloss':w.source==='grammar'?'unannotated-grammar':w.kind==='ambiguous'?'ambiguous-hanja':w.source||'unknown';row.missingByReason[key]=(row.missingByReason[key]||0)+1;}
      if(w.hanja)row.hanja++;
      if(/^\(\s*[?？]/u.test(w.gloss)||/無對應詞彙|無法翻譯/u.test(w.gloss))row.issues.push({line:i+1,kind:'diagnostic-gloss'});
     }
@@ -70,7 +70,8 @@ try{
  }
 }finally{await browser.close();}
 const sum=k=>rows.reduce((n,r)=>n+(r[k]||0),0);
-const summary={split,requested:limit,successful:rows.filter(r=>r.status==='ok').length,acquired:rows.filter(r=>r.trackId).length,sampled:sum('sampled'),preserved:sum('preserved'),translated:sum('translated'),words:sum('words'),glossed:sum('glossed'),hanja:sum('hanja'),metric:'real lyric browser structural and coverage diagnostic; no human semantic or etymology gold labels; no lyric text persisted'};
+const mergeCounts=key=>rows.reduce((acc,r)=>{for(const [k,v] of Object.entries(r[key]||{}))acc[k]=(acc[k]||0)+v;return acc;},{});
+const summary={missingByReason:mergeCounts('missingByReason'),glossByProvider:mergeCounts('glossByProvider'),split,requested:limit,successful:rows.filter(r=>r.status==='ok').length,acquired:rows.filter(r=>r.trackId).length,sampled:sum('sampled'),preserved:sum('preserved'),translated:sum('translated'),words:sum('words'),glossed:sum('glossed'),hanja:sum('hanja'),metric:'real lyric browser structural and coverage diagnostic; no human semantic or etymology gold labels; no lyric text persisted'};
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/real-songs.json',JSON.stringify({summary,rows},null,2));
 console.log(JSON.stringify(summary));
