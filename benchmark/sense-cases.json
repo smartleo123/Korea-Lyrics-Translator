@@ -421,5 +421,446 @@
     "acceptedContains": [
       "掛"
     ]
+  },
+  {
+    "id": "s48",
+    "lemma": "차",
+    "source": "차를 마셔요",
+    "reference": "喝茶",
+    "acceptedContains": [
+      "茶"
+    ]
+  },
+  {
+    "id": "s49",
+    "lemma": "차",
+    "source": "차를 운전해요",
+    "reference": "開車",
+    "acceptedContains": [
+      "車"
+    ]
+  },
+  {
+    "id": "s50",
+    "lemma": "차",
+    "source": "차가 막혀요",
+    "reference": "塞車",
+    "acceptedContains": [
+      "車"
+    ]
+  },
+  {
+    "id": "s51",
+    "lemma": "풀",
+    "source": "풀을 뜯어요",
+    "reference": "拔草",
+    "acceptedContains": [
+      "草"
+    ]
+  },
+  {
+    "id": "s52",
+    "lemma": "풀",
+    "source": "풀로 종이를 붙여요",
+    "reference": "用膠水黏紙",
+    "acceptedContains": [
+      "膠"
+    ]
+  },
+  {
+    "id": "s53",
+    "lemma": "타다",
+    "source": "버스를 타요",
+    "reference": "搭公車",
+    "acceptedContains": [
+      "搭"
+    ]
+  },
+  {
+    "id": "s54",
+    "lemma": "타다",
+    "source": "나무가 타요",
+    "reference": "木頭燃燒",
+    "acceptedContains": [
+      "燒"
+    ]
+  },
+  {
+    "id": "s55",
+    "lemma": "타다",
+    "source": "상을 타요",
+    "reference": "得獎",
+    "acceptedContains": [
+      "獎"
+    ]
+  },
+  {
+    "id": "s56",
+    "lemma": "쓰다",
+    "source": "모자를 써요",
+    "reference": "戴帽子",
+    "acceptedContains": [
+      "戴"
+    ]
+  },
+  {
+    "id": "s57",
+    "lemma": "쓰다",
+    "source": "편지를 써요",
+    "reference": "寫信",
+    "acceptedContains": [
+      "寫"
+    ]
+  },
+  {
+    "id": "s58",
+    "lemma": "쓰다",
+    "source": "약이 써요",
+    "reference": "藥很苦",
+    "acceptedContains": [
+      "苦"
+    ]
+  },
+  {
+    "id": "s59",
+    "lemma": "쓰다",
+    "source": "돈을 써요",
+    "reference": "花錢",
+    "acceptedContains": [
+      "花"
+    ]
+  },
+  {
+    "id": "s60",
+    "lemma": "차다",
+    "source": "공을 차요",
+    "reference": "踢球",
+    "acceptedContains": [
+      "踢"
+    ]
+  },
+  {
+    "id": "s61",
+    "lemma": "차다",
+    "source": "물이 차요",
+    "reference": "水滿了",
+    "acceptedContains": [
+      "滿"
+    ]
+  },
+  {
+    "id": "s62",
+    "lemma": "차다",
+    "source": "바람이 차요",
+    "reference": "風很冷",
+    "acceptedContains": [
+      "冷"
+    ]
+  },
+  {
+    "id": "s63",
+    "lemma": "맞다",
+    "source": "답이 맞아요",
+    "reference": "答案正確",
+    "acceptedContains": [
+      "正"
+    ]
+  },
+  {
+    "id": "s64",
+    "lemma": "맞다",
+    "source": "비를 맞아요",
+    "reference": "淋雨",
+    "acceptedContains": [
+      "淋"
+    ]
+  },
+  {
+    "id": "s65",
+    "lemma": "맞다",
+    "source": "친구를 맞아요",
+    "reference": "迎接朋友",
+    "acceptedContains": [
+      "迎"
+    ]
+  },
+  {
+    "id": "s66",
+    "lemma": "받다",
+    "source": "선물을 받아요",
+    "reference": "收到禮物",
+    "acceptedContains": [
+      "收"
+    ]
+  },
+  {
+    "id": "s67",
+    "lemma": "받다",
+    "source": "전화를 받아요",
+    "reference": "接電話",
+    "acceptedContains": [
+      "接"
+    ]
+  },
+  {
+    "id": "s68",
+    "lemma": "들다",
+    "source": "가방을 들어요",
+    "reference": "提起包包",
+    "acceptedContains": [
+      "提"
+    ]
+  },
+  {
+    "id": "s69",
+    "lemma": "들다",
+    "source": "마음에 들어요",
+    "reference": "喜歡",
+    "acceptedContains": [
+      "喜歡"
+    ]
+  },
+  {
+    "id": "s70",
+    "lemma": "들다",
+    "source": "잠이 들어요",
+    "reference": "入睡",
+    "acceptedContains": [
+      "睡"
+    ]
+  },
+  {
+    "id": "s71",
+    "lemma": "나다",
+    "source": "불이 났어요",
+    "reference": "起火了",
+    "acceptedContains": [
+      "火"
+    ]
+  },
+  {
+    "id": "s72",
+    "lemma": "나다",
+    "source": "소리가 나요",
+    "reference": "發出聲音",
+    "acceptedContains": [
+      "發"
+    ]
+  },
+  {
+    "id": "s73",
+    "lemma": "나다",
+    "source": "땀이 나요",
+    "reference": "流汗",
+    "acceptedContains": [
+      "汗"
+    ]
+  },
+  {
+    "id": "s74",
+    "lemma": "빠지다",
+    "source": "물에 빠졌어요",
+    "reference": "掉進水裡",
+    "acceptedContains": [
+      "掉"
+    ]
+  },
+  {
+    "id": "s75",
+    "lemma": "빠지다",
+    "source": "사랑에 빠졌어요",
+    "reference": "陷入愛情",
+    "acceptedContains": [
+      "陷"
+    ]
+  },
+  {
+    "id": "s76",
+    "lemma": "빠지다",
+    "source": "이빨이 빠졌어요",
+    "reference": "牙齒脫落",
+    "acceptedContains": [
+      "落"
+    ]
+  },
+  {
+    "id": "s77",
+    "lemma": "되다",
+    "source": "의사가 됐어요",
+    "reference": "成為醫生",
+    "acceptedContains": [
+      "成"
+    ]
+  },
+  {
+    "id": "s78",
+    "lemma": "되다",
+    "source": "시간이 됐어요",
+    "reference": "時間到了",
+    "acceptedContains": [
+      "到"
+    ]
+  },
+  {
+    "id": "s79",
+    "lemma": "되다",
+    "source": "준비가 됐어요",
+    "reference": "準備好了",
+    "acceptedContains": [
+      "好"
+    ]
+  },
+  {
+    "id": "s80",
+    "lemma": "오르다",
+    "source": "산에 올라요",
+    "reference": "爬山",
+    "acceptedContains": [
+      "爬"
+    ]
+  },
+  {
+    "id": "s81",
+    "lemma": "오르다",
+    "source": "가격이 올라요",
+    "reference": "價格上漲",
+    "acceptedContains": [
+      "漲"
+    ]
+  },
+  {
+    "id": "s82",
+    "lemma": "지다",
+    "source": "해가 져요",
+    "reference": "太陽落下",
+    "acceptedContains": [
+      "落"
+    ]
+  },
+  {
+    "id": "s83",
+    "lemma": "지다",
+    "source": "경기에 졌어요",
+    "reference": "比賽輸了",
+    "acceptedContains": [
+      "輸"
+    ]
+  },
+  {
+    "id": "s84",
+    "lemma": "지다",
+    "source": "짐을 져요",
+    "reference": "背負行李",
+    "acceptedContains": [
+      "背"
+    ]
+  },
+  {
+    "id": "s85",
+    "lemma": "불다",
+    "source": "바람이 불어요",
+    "reference": "吹風",
+    "acceptedContains": [
+      "吹"
+    ]
+  },
+  {
+    "id": "s86",
+    "lemma": "불다",
+    "source": "풍선을 불어요",
+    "reference": "吹氣球",
+    "acceptedContains": [
+      "吹"
+    ]
+  },
+  {
+    "id": "s87",
+    "lemma": "살다",
+    "source": "서울에 살아요",
+    "reference": "住在首爾",
+    "acceptedContains": [
+      "住"
+    ]
+  },
+  {
+    "id": "s88",
+    "lemma": "살다",
+    "source": "오래 살아요",
+    "reference": "活得長久",
+    "acceptedContains": [
+      "活"
+    ]
+  },
+  {
+    "id": "s89",
+    "lemma": "놓다",
+    "source": "책을 내려놓아요",
+    "reference": "放下書",
+    "acceptedContains": [
+      "放"
+    ]
+  },
+  {
+    "id": "s90",
+    "lemma": "놓다",
+    "source": "손을 놓아요",
+    "reference": "放開手",
+    "acceptedContains": [
+      "放"
+    ]
+  },
+  {
+    "id": "s91",
+    "lemma": "기다리다",
+    "source": "친구를 기다려요",
+    "reference": "等朋友",
+    "acceptedContains": [
+      "等"
+    ]
+  },
+  {
+    "id": "s92",
+    "lemma": "달리다",
+    "source": "길을 달려요",
+    "reference": "奔跑在路上",
+    "acceptedContains": [
+      "跑"
+    ]
+  },
+  {
+    "id": "s93",
+    "lemma": "감다",
+    "source": "눈을 감아요",
+    "reference": "閉上眼睛",
+    "acceptedContains": [
+      "閉"
+    ]
+  },
+  {
+    "id": "s94",
+    "lemma": "감다",
+    "source": "머리를 감아요",
+    "reference": "洗頭",
+    "acceptedContains": [
+      "洗"
+    ]
+  },
+  {
+    "id": "s95",
+    "lemma": "끊다",
+    "source": "전화를 끊어요",
+    "reference": "掛斷電話",
+    "acceptedContains": [
+      "斷"
+    ]
+  },
+  {
+    "id": "s96",
+    "lemma": "끊다",
+    "source": "담배를 끊어요",
+    "reference": "戒菸",
+    "acceptedContains": [
+      "戒"
+    ]
   }
 ]

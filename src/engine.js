@@ -89,6 +89,10 @@ export function annotateSpan(span,hanjaMap,curated={}) {
  const morphs=span.morphs||[];
  const main=morphs.find(m=>!/^(J|E)/.test(m.pos||""))||morphs[0];
  const pos=main?.pos;
+ // Standalone grammatical spans are common with Kiwi: use attested
+ // postpositions directly, and do not send case markers/endings to word MT.
+ if(morphs.length&&morphs.every(m=>GRAMMAR.test(m.pos||"")))
+  return [postpositionToken(surface,morphs)];
  // A complete morpheme with grammatical POS must not be converted to Hanja.
  if(pos&&(GRAMMAR.test(pos)||NATIVE_POS.has(pos))){
   const hint=hasOwn(curated,surface)?curated[surface]:null;

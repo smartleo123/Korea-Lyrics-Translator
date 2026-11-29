@@ -109,3 +109,12 @@ test('overlapping morphology spans retain all evidence and preserve original sur
  assert.equal(spans.map(x=>x.surface).join(''),source);
  assert.equal(spans[0].morphs.length,3);
 });
+
+test("standalone analyzed postpositions keep their meaning and bare endings are not lexical words",()=>{
+ const parts=annotateLine("열까지",[{text:"열",pos:"NR",start:0,end:1},{text:"까지",pos:"JX",start:1,end:3}],new Map([["까지",["開"]]]));
+ assert.equal(parts[1].source,"grammar-evidence");
+ assert.equal(parts[1].gloss,"到／甚至");
+ const ending=annotateSpan({surface:"고",morphs:[{text:"고",pos:"EC"}]},new Map([["고",["高"]]]));
+ assert.equal(ending[0].source,"grammar");
+ assert.equal(ending[0].gloss,"");
+});

@@ -282,7 +282,7 @@ async function render({translatorPromise=null}={}){
   }
   // Stage 1: scan stanzas and translate BEFORE morphological annotation.
   // Even with Chinese subtitles hidden, whole-song translations guide disambiguation.
-  loadingDetail.textContent="先掃描段落並翻譯完整韓文句子…";
+  loadingDetail.textContent="逐行翻譯完整韓文句子…";
   const lineResult=await translateLines(koreanLines,{
     provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,
     onProgress:({attempted,total})=>{

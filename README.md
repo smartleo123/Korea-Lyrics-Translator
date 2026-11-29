@@ -77,7 +77,7 @@ Garu 詞幹只在詞性與詞幹資訊完整、且詞典確實收錄詞條時，
 3. 移除執行流程中以「刪掉一個韓文詞後重翻整句」推定單字中文的策略，減少誤標與額外免費 API 呼叫。此策略的單元測試仍可作為研究用途，不再參與正式標註。
 4. 在原本的狀態列顯示「開源詞典補充」與「未標註」數量，統計以實際可見的中文為準。單字詞典詞義與完整句子機譯仍屬不同證據，不會混用為漢字詞源。
 
-5. 多義詞若只有 2–3 個短而可讀的詞典義項，將各義項以「／」分隔顯示，讓學習者看見有來源的替代詞義；超過 3 個義項或內容過長則保守留空。這不是逐句 AI 對齊，也不自動選出某一個義項。
+5. （舊策略，已停用）多義詞曾以「／」分隔顯示；目前自動選出單一義項。
 
 ### 單詞只顯示單一詞義（2026-11）
 
@@ -93,7 +93,7 @@ Garu 詞幹只在詞性與詞幹資訊完整、且詞典確實收錄詞條時，
 
 ## 免費整句翻譯來源與測試集
 
-新增「啟用免費瀏覽器翻譯」：在支援的桌面 Chrome / Edge 上使用原生 `Translator`（韓文 `ko` → 繁體中文 `zh-Hant`）。瀏覽器可能下載語言包；不支援或模型輸出不合格時回退 MyMemory。不需要 API Key，不是額外的 AI 詞組對齊介面，原有詞典及手動譯文仍優先。不同來源的快取相互隔離，避免舊的 MyMemory 錯譯遮蔽瀏覽器翻譯。
+目前不設獨立啟用按鈕，直接按自動標註即可嘗試使用支援瀏覽器的原生 `Translator`（韓文 `ko` → 繁體中文 `zh-Hant`）。瀏覽器可能下載語言包；不支援或模型輸出不合格時回退 MyMemory。不需要 API Key，不是額外的 AI 詞組對齊介面，原有詞典及手動譯文仍優先。不同來源的快取相互隔離，避免舊的 MyMemory 錯譯遮蔽瀏覽器翻譯。
 
 `benchmark/translation-cases.json` 保存 16 筆短的人工參考譯文與常見錯誤檢查點；`translation-evaluation.js` 是離線品質冒煙測試，不把答案寫進生產翻譯程式。這些關鍵字覆蓋率和禁用錯詞命中率不是 BLEU、COMET、人工評分，也不代表任何翻譯服務的實測準確率。評估實際翻譯來源需要先生成它的輸出再評分；沒有真實模型輸出不能聲稱效果提升。
 
@@ -109,7 +109,7 @@ Garu 詞幹只在詞性與詞幹資訊完整、且詞典確實收錄詞條時，
 Automatic translation uses independent lines (browser first, MyMemory fallback); song-wide Chinese substring matching is no longer used for word senses. The sentence cache version is bumped to discard legacy stanza output. Grammar corrections require morphological evidence. Mixed-language segmentation and inline editing are retained.
 
 ## Kiwi pilot
-Pinned kiwi-nlp 0.24.1 / official base model, worker-based optional morphology engine. CI evaluates 120 independently authored targeted morpheme/POS cases against Garu. It enables Kiwi only if target hit rate >=85% and no lower than Garu; this is not full token F1 or Chinese translation accuracy. No song-specific production answers. Model download is large and Garu remains fallback. Benchmark artifact includes actual per-case tokens. Original lyric text is preserved.
+Pinned kiwi-nlp 0.24.1 / official base model, worker-based optional morphology engine. CI initially evaluated 120 independently authored targeted morpheme/POS cases against Garu. It enables Kiwi only if target hit rate >=85% and no lower than Garu; this is not full token F1 or Chinese translation accuracy. No song-specific production answers. Model download is large and Garu remains fallback. Benchmark artifact includes actual per-case tokens. Original lyric text is preserved.
 
 Expanded targeted morphology cases to 178; use CONG model files from the pinned official 0.24.1 archive. Cases are authored diagnostic probes, not a representative corpus or translation score.
 
@@ -118,3 +118,6 @@ Overlapping morpheme intervals retain their evidence in a shared display span. W
 
 ### Dictionary sense diagnostics
 47 independently authored examples compare real pinned KRDICT output with reference Chinese context and an explicitly supplied lemma. This isolates sense selection from morphology and MT errors; substring acceptance is a diagnostic proxy, not human semantic accuracy. Network failures count as misses and are separately recorded. The diagnostic is not a deployment gate. Auxiliary predicates now retain the main lexical lemma when morphology identifies following VX auxiliaries.
+
+### Follow-up audit
+Standalone morphologically identified particles/endings are no longer sent as lexical words to dictionary/MT; meaningful postpositions retain their glosses. Sense diagnostics now contain 96 independently authored probes and compare dictionary-order baseline to reference-context ranking. This does not measure actual machine-translated context quality. Earlier button and multi-gloss documentation has been marked superseded.
