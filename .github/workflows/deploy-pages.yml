@@ -81,6 +81,20 @@ jobs:
           name: live-translation
           path: benchmark/results/live-translation.json
           if-no-files-found: warn
+      - name: External Tatoeba sense diagnostic
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          python3 benchmark/fetch-tatoeba.py
+          node benchmark/external-sense.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-sense
+          path: |
+            benchmark/results/external-sense.json
+            benchmark/results/tatoeba-pairs.json
+          if-no-files-found: warn
       - name: Run tests
         run: npm test
       - name: Build browser application
