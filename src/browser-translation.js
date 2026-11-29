@@ -2,8 +2,16 @@
 // A language pack may need a user-initiated download. All features are optional.
 export const LANGUAGE_PAIR=Object.freeze({sourceLanguage:"ko",targetLanguage:"zh-Hant"});
 let readyTranslator;
+function raceTimeout(promise,ms,onTimeout){
+ let timer;
+ const timeout=new Promise(resolve=>{
+  timer=setTimeout(()=>{onTimeout?.();resolve(undefined);},ms);
+ });
+ return Promise.race([promise,timeout]).finally(()=>clearTimeout(timer));
+}
 export async function prepareBrowserTranslator({
- api=globalThis.Translator,allowDownload=false,userGesture=false,onDownload=()=>{}
+ api=globalThis.Translator,allowDownload=false,userGesture=false,onDownload=()=>{},
+ timeoutMs=3000,progressTimeoutMs=15000
 }={}){
  if(readyTranslator&&api===globalThis.Translator)return readyTranslator;
  if(!api||typeof api.availability!=="function"||typeof api.create!=="function")return null;
@@ -11,20 +19,37 @@ export async function prepareBrowserTranslator({
  // a downloadable Chrome language pack requires transient user activation.
  if(!allowDownload||!userGesture){
   let availability;
-  try{availability=await api.availability({...LANGUAGE_PAIR});}catch{return null;}
+  try{availability=await raceTimeout(Promise.resolve(api.availability({...LANGUAGE_PAIR})),timeoutMs);}catch{return null;}
   if(availability!=="available")return null;
  }
+ const controller=new AbortController();
+ let timer=null,timedOut=false,lastLoaded=-1;
+ let finishTimeout;
+ const timeoutPromise=new Promise(resolve=>{finishTimeout=resolve;});
+ const arm=ms=>{
+  if(timer!==null)clearTimeout(timer);
+  timer=setTimeout(()=>{timedOut=true;controller.abort();finishTimeout(null);},ms);
+ };
  try{
-  const translator=await api.create({
+  const creation=Promise.resolve(api.create({
    ...LANGUAGE_PAIR,
+   signal:controller.signal,
    monitor(monitor){monitor?.addEventListener?.("downloadprogress",event=>{
-    onDownload(Math.round((event.loaded||0)*100));
+    const loaded=Number(event.loaded)||0;
+    onDownload(Math.round(loaded*100));
+    // Active language-pack download progress extends the stall deadline.
+    if(!timedOut&&loaded>0&&loaded>lastLoaded){lastLoaded=loaded;arm(progressTimeoutMs);}
    });}
-  });
-  if(typeof translator?.translate!=="function")return null;
+  }));
+  // Prevent unhandled rejection if create() rejects after timing out.
+  creation.catch(()=>{});
+  arm(timeoutMs);
+  const translator=await Promise.race([creation,timeoutPromise]);
+  if(timedOut||typeof translator?.translate!=="function")return null;
   if(api===globalThis.Translator)readyTranslator=translator;
   return translator;
  }catch{return null;}
+ finally{if(timer!==null)clearTimeout(timer);}
 }
 export function usableTranslation(result,source){
  const value=typeof result==="string"?result.trim():"";

@@ -44,3 +44,33 @@ test("allowDownload false checks availability even when userGesture is true",asy
  assert.equal(await prepareBrowserTranslator({api,allowDownload:false,userGesture:true}),null);
  assert.equal(calls,0);
 });
+test("stalled browser translator creation times out and aborts instead of freezing",async()=>{
+ let aborted=false;
+ const api={
+  availability:async()=>"available",
+  create:({signal})=>new Promise(()=>{
+   signal?.addEventListener("abort",()=>{aborted=true;},{once:true});
+  })
+ };
+ const result=await prepareBrowserTranslator({api,allowDownload:true,userGesture:true,timeoutMs:25});
+ assert.equal(result,null);
+ assert.equal(aborted,true);
+});
+test("active download progress extends timeout so real language pack downloads finish",async()=>{
+ const percentages=[];
+ const api={
+  availability:async()=>"downloadable",
+  create:({monitor})=>new Promise(resolve=>{
+   const listeners=[];
+   monitor?.({addEventListener:(name,fn)=>{if(name==="downloadprogress")listeners.push(fn);}});
+   setTimeout(()=>listeners.forEach(fn=>fn({loaded:0.5})),15);
+   setTimeout(()=>resolve({translate:async()=>"你好"}),55);
+  })
+ };
+ const result=await prepareBrowserTranslator({
+  api,allowDownload:true,userGesture:true,timeoutMs:35,progressTimeoutMs:150,
+  onDownload:p=>percentages.push(p)
+ });
+ assert.ok(result);
+ assert.deepEqual(percentages,[50]);
+});
