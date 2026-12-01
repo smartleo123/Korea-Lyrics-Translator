@@ -2,6 +2,9 @@ import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {searchTrackWithArtistAliases,getKoreanLyricsWithFallback,inspectLyricLanguage} from '../src/song-search.js';
 import {chromium} from '@playwright/test';
+import {loadBenchmarkAnalyzer} from './analyzer.mjs';
+import {getDictionaryConverter} from '../src/krdict.js';
+import {compareRealLyricLine,emptyShadow,mergeShadow} from './real-lyric-sense.mjs';
 const catalog=JSON.parse(readFileSync(new URL('./song-catalog.json',import.meta.url),'utf8'));
 import {selectSongs} from './song-split.mjs';
 const split=process.env.SONG_SPLIT||'development';
@@ -12,6 +15,8 @@ const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const browser=await chromium.launch({headless:true});
 const rows=[];
+let shadowAnalyzer=null,shadowConvert=null;
+try{shadowAnalyzer=await loadBenchmarkAnalyzer();shadowConvert=await getDictionaryConverter();}catch{console.warn('Real lyric shadow analyzer unavailable');}
 const globalSeen=new Set();
 try{
  for(const song of selected){
@@ -52,9 +57,12 @@ try{
     const words=[...(line?.querySelectorAll('.word')||[])].map(w=>({text:w.firstChild?.textContent||'',gloss:w.querySelector('.gloss')?.textContent||'',hanja:w.classList.contains('hanja'),kind:w.dataset.kind||'',source:w.dataset.lexicalSource||'',provider:w.dataset.translationSource||'',unverified:w.dataset.hasUnverifiedGloss==='true'}));
     return {text:clone?.textContent||'',translation:e.querySelector('.line-translation')?.textContent||'',provider:e.querySelector('.line-translation')?.dataset.source||'',words};
    }));
-   row.providers={};row.missingByReason={};row.glossByProvider={};row.lineMetrics=[];
+   row.senseShadow=emptyShadow();row.providers={};row.missingByReason={};row.glossByProvider={};row.lineMetrics=[];
    for(let i=0;i<sample.length;i++){
     const a=actual[i];if(!a)continue;
+    if(shadowAnalyzer&&shadowConvert){
+     try{mergeShadow(row.senseShadow,await compareRealLyricLine(sample[i],a.translation,{analyzer:shadowAnalyzer,convert:shadowConvert}));}catch{row.senseShadow.unavailable++;}
+    }
     const units=a.words.filter(w=>/[가-힣]/u.test(w.text));
     row.lineMetrics.push({hash:row.rawSampleHashes[i],preserved:a.text===sample[i],translated:!!a.translation,words:units.length,glossed:units.filter(w=>w.gloss).length});
     if(a.text===sample[i])row.preserved++;
@@ -74,8 +82,8 @@ try{
 }finally{await browser.close();}
 const sum=k=>rows.reduce((n,r)=>n+(r[k]||0),0);
 const mergeCounts=key=>rows.reduce((acc,r)=>{for(const [k,v] of Object.entries(r[key]||{}))acc[k]=(acc[k]||0)+v;return acc;},{});
-const summary={missingByReason:mergeCounts('missingByReason'),glossByProvider:mergeCounts('glossByProvider'),split,requested:limit,successful:rows.filter(r=>r.status==='ok').length,acquired:rows.filter(r=>r.trackId).length,sampled:sum('sampled'),preserved:sum('preserved'),translated:sum('translated'),words:sum('words'),glossed:sum('glossed'),hanja:sum('hanja'),metric:'real lyric browser structural and coverage diagnostic; no human semantic or etymology gold labels; no lyric text persisted'};
+const summary={senseShadow:{...rows.reduce((a,r)=>mergeShadow(a,r.senseShadow||{}),emptyShadow()),analyzer:shadowAnalyzer?.name||null,metric:'reference-free real lyric ranker disagreement; no human semantic labels'},missingByReason:mergeCounts('missingByReason'),glossByProvider:mergeCounts('glossByProvider'),split,requested:limit,successful:rows.filter(r=>r.status==='ok').length,acquired:rows.filter(r=>r.trackId).length,sampled:sum('sampled'),preserved:sum('preserved'),translated:sum('translated'),words:sum('words'),glossed:sum('glossed'),hanja:sum('hanja'),metric:'real lyric browser structural and coverage diagnostic; no human semantic or etymology gold labels; no lyric text persisted'};
 mkdirSync('benchmark/results',{recursive:true});
-writeFileSync('benchmark/results/real-songs.json',JSON.stringify({summary,rows},null,2));
+writeFileSync(process.env.SONG_SPLIT==='validation'?'benchmark/results/real-songs-validation.json':'benchmark/results/real-songs.json',JSON.stringify({summary,rows},null,2));
 console.log(JSON.stringify(summary));
 if(summary.successful===0)process.exitCode=1;

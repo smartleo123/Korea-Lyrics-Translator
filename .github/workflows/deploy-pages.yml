@@ -119,11 +119,14 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/lyrics-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           SONG_SPLIT=development SONG_LIMIT=20 SONG_LINES=4 node benchmark/real-songs.mjs
+          SONG_SPLIT=validation SONG_LIMIT=12 SONG_LINES=4 node benchmark/real-songs.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: real-song-diagnostic
-          path: benchmark/results/real-songs.json
+          path: |
+            benchmark/results/real-songs.json
+            benchmark/results/real-songs-validation.json
           if-no-files-found: warn
       - name: Configure Pages
         uses: actions/configure-pages@v5

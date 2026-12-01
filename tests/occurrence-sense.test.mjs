@@ -21,3 +21,8 @@ test('single character inside a longer Chinese word is not enough to change the 
  const o=rankOccurrenceSenses(t,c,'눈','눈',x=>x,'眼鏡','雪',phraseEvidence,senseOptions,{tokens:[{text:'눈',pos:'NNG',start:0,end:1}]});
  assert.equal(o.gloss,'雪');
 });
+
+test('noun ending in 다 is not truncated like a predicate lemma',()=>{
+ const t=[{text:'바다',pos:'NNG',start:0,end:2},{text:'파도',pos:'NNG',start:3,end:5}];
+ assert.deepEqual(localizedRoots('바다 파도','바다',t),['파도']);
+});

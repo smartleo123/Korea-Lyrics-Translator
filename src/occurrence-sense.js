@@ -1,14 +1,14 @@
 // Experimental occurrence-local ranker. Only attested dictionary labels; no gold answer input.
 export function localizedRoots(source,lemma,tokens=[],targetStart){
- const stem=lemma.endsWith('다')?lemma.slice(0,-1):lemma;
+ const predicate=/^(VV|VA|VX)$/;
  const sorted=tokens.filter(t=>Number.isInteger(t.start)&&Number.isInteger(t.end)&&t.end>t.start).slice().sort((a,b)=>a.start-b.start||a.end-b.end);
- const targets=sorted.filter(t=>t.text===stem&&/^(NNG|NNP|NNB|VV|VA|VX|MAG|MM|NP|NR|IC)$/.test(t.pos));
+ const targets=sorted.filter(t=>/^(NNG|NNP|NNB|VV|VA|VX|MAG|MM|NP|NR|IC)$/.test(t.pos)&&(predicate.test(t.pos)?lemma.endsWith('다')&&t.text===lemma.slice(0,-1):t.text===lemma));
  const target=Number.isInteger(targetStart)?targets.find(t=>t.start===targetStart):targets.length===1?targets[0]:null;
  if(!target)return null;
  const boundary=t=>/^(SF|SP|EC|EF)$/.test(t.pos);
  const left=sorted.filter(t=>t.end<=target.start&&boundary(t)).at(-1)?.end??0;
  const right=sorted.find(t=>t.start>=target.end&&boundary(t))?.start??Infinity;
- return [...new Set(sorted.filter(t=>t.start>=left&&t.end<=right&&t!==target&&t.text!==stem&&/^(NNG|NNP|VV|VA|MAG|NP)$/.test(t.pos)&&/^[가-힣]+$/u.test(t.text)).map(t=>t.text))];
+ return [...new Set(sorted.filter(t=>t.start>=left&&t.end<=right&&t!==target&&t.text!==target.text&&/^(NNG|NNP|VV|VA|MAG|NP)$/.test(t.pos)&&/^[가-힣]+$/u.test(t.text)).map(t=>t.text))];
 }
 
 export function rankOccurrenceSenses(translations,core,lemma,source,convert,context,baseline,phraseEvidence,senseOptions,{pos,tokens=[],targetStart}={}){
