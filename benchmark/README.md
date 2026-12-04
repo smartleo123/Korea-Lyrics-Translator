@@ -64,3 +64,9 @@ The dictionary picker now normalizes both the Chinese context and labels using t
 ## Inflection evidence guard
 
 Attested inflection recovery now requires the complete Chinese label in a single punctuation-delimited phrase, not an arbitrary shared character. Context uses the dictionary converter, and unresolved competing lemmas prevent an automatic decision. Existing grammar and custom annotations remain protected. This is a conservative production correctness fix; it may leave more ambiguous items unannotated. The original README is archived in [history.md](history.md) for historical reference only.
+
+## Secondary dictionary experiment
+
+A separate CI workflow extracts explicit Mandarin/Chinese translations from the Korean Wiktionary data distributed by [Kaikki](https://kaikki.org/kowiktionary/rawdata.html), using Wiktextract (Tatu Ylonen, LREC 2022). Wiktionary contributors retain attribution; data is CC BY-SA/GFDL per [source license](https://kaikki.org/kowiktionary/). The downloaded file's SHA-256 and extraction counts are recorded. The extractor does not read gold answers. Only explicit Korean headwords with supported lexical POS and concise Chinese translation fields are accepted; no generated glosses or Hanja inference. The index is temporary and not deployed or included in artifacts. A separate repeated 188-case keyword oracle measures candidate ceiling and paired ranking changes using the same original gold strings. It is not a blind or true-lyrics accuracy estimate. Until real data and independent review support it, no secondary labels enter production. The diagnostic is intentionally separate from Pages deployment.
+
+Production also compares the best individual existing synonym against dictionary candidates, retains even single-label evidence for later edits, and does not fall through from a confirmed lemma to an unrelated surface homograph merely because the prior already won.

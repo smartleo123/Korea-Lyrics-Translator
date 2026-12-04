@@ -44,3 +44,22 @@ test('generic prior candidates survive a local edit and use the corrected subtit
  restoreDictionaryAnnotations(next,previous);
  assert.equal(rerankDictionaryLines(next,[{text:'白雪'}])[0][0].gloss,'雪');
 });
+
+test('the best individual prior synonym competes against a dictionary label',async()=>{
+ const lines=[[{text:'눈',type:'native',gloss:'眼睛／雪',source:'lexicon',lemma:'눈'}]];
+ await fillDictionaryGlosses(lines,{baseUrl:'https://prior-synonyms.test/',fetcher:async()=>({ok:true,json:async()=>({'눈':[[['眼','視覺']]]})}),converter:x=>x,contexts:[{text:'閉上眼睛'}]});
+ assert.equal(lines[0][0].gloss,'眼睛／雪');
+ assert.equal(lines[0][0].source,'lexicon');
+});
+test('a one-label dictionary entry remains available for later subtitle edits',async()=>{
+ const lines=[[{text:'눈',type:'native',gloss:'眼睛',source:'lexicon'}]];
+ await fillDictionaryGlosses(lines,{baseUrl:'https://single-option-edit.test/',fetcher:async()=>({ok:true,json:async()=>({'눈':[[['雪','冰晶']]]})}),converter:x=>x,contexts:[{text:'閉上眼睛'}]});
+ assert.equal(lines[0][0].gloss,'眼睛');
+ assert.equal(rerankDictionaryLines(lines,[{text:'白雪'}])[0][0].gloss,'雪');
+});
+test('an attested lemma with a retained prior cannot be replaced by an unrelated surface homograph',async()=>{
+ const lines=[[{text:'밀어',type:'native',gloss:'推',source:'lexicon',lemma:'밀다'}]];
+ await fillDictionaryGlosses(lines,{baseUrl:'https://lemma-priority.test/',fetcher:async()=>({ok:true,json:async()=>({'밀다':[[['推','施力']]],'밀어':[[['蜜語','甜言蜜語']]]})}),converter:x=>x,contexts:[{text:'推開那些甜言蜜語'}]});
+ assert.equal(lines[0][0].gloss,'推');
+ assert.equal(lines[0][0].lemma,'밀다');
+});

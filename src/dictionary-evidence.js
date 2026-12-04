@@ -39,7 +39,7 @@ export function rankStoredDictionary(part,context=''){
  if(context===evidence.context)return part;
  const normalized=evidence.normalize(context);
  const picked=pickDictionaryOption(evidence.options,normalized);
- const prior=evidence.prior? senseOptions(evidence.prior).reduce((best,label)=>phraseEvidence(evidence.normalize(label),normalized)>phraseEvidence(evidence.normalize(best),normalized)?label:best,senseOptions(evidence.prior)[0]||""):"";
+ const prior=bestPriorLabel(evidence.prior,normalized,evidence.normalize);
  const gloss=prior&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(evidence.normalize(prior),normalized))?prior:picked;
  if(!gloss)return part;
  return {...part,gloss,rawGloss:gloss===prior?evidence.prior:undefined,translationSource:gloss===prior?evidence.priorSource:'KRDICT',dictionaryEvidence:{...evidence,context}};
@@ -47,4 +47,11 @@ export function rankStoredDictionary(part,context=''){
 
 export function rerankDictionaryLines(lines,translations=[]){
  return lines.map((parts,i)=>parts.map(part=>part.source==='custom'||part.type==='hanja'?part:rankStoredDictionary(part,translations[i]?.text||'')));
+}
+
+ // A generic prior may contain several attested synonyms. Compare its best
+ // individual label, not the concatenated slash-separated string.
+export function bestPriorLabel(value,context,convert=x=>x){
+ const labels=senseOptions(value).filter(validSense);
+ return labels.reduce((best,label)=>phraseEvidence(convert(label),context)>phraseEvidence(convert(best),context)?label:best,labels[0]||"");
 }

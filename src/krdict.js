@@ -3,7 +3,7 @@
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
 import {rankDiscriminativeSenses,validSense} from "./korean-sense.js";
 import {senseOptions,phraseEvidence} from "./sense-selection.js";
-import {collectDictionaryOptions,pickDictionaryOption} from "./dictionary-evidence.js";
+import {collectDictionaryOptions,pickDictionaryOption,bestPriorLabel} from "./dictionary-evidence.js";
 export const DICTIONARY_SOURCE="https://github.com/basickorean/basickorean-vocab";
 export const DICTIONARY_REVISION="01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1";
 export const DICTIONARY_BASE="https://cdn.jsdelivr.net/gh/basickorean/basickorean-vocab@"+DICTIONARY_REVISION+"/shards/tr/zh/";
@@ -203,11 +203,13 @@ export async function fillDictionaryGlosses(lines,{
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
    const prior=part.rawGloss||part.gloss||"",priorSource=part.translationSource||part.source;
-   if(part.gloss&&!preferAttestedGloss(convert(part.gloss),gloss,normalized)){
+   if(part.gloss&&!preferAttestedGloss(convert(bestPriorLabel(prior,normalized,convert)),gloss,normalized)){
     // Preserve the attested choices even when the existing prior wins; a
     // later user edit can supply the evidence that was originally missing.
-    if(options.length>1&&!part.dictionaryEvidence)part.dictionaryEvidence={options,context,normalize:convert,prior,priorSource};
-    continue;
+    if(options.length&&!part.dictionaryEvidence)part.dictionaryEvidence={options,context,normalize:convert,prior,priorSource};
+    // The analyzer-attested lemma has priority over a homographic surface.
+    // A prior winning this comparison does not mean the lemma was absent.
+    break;
    }
    part.dictionaryEvidence={options,context,normalize:convert,prior,priorSource};
    delete part.rawGloss;

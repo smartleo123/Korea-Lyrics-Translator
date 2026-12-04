@@ -1,0 +1,34 @@
+name: Secondary dictionary comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'benchmark/extract-wiktionary.py'
+      - 'benchmark/test_wiktionary.py'
+      - 'benchmark/wiktionary-sense.mjs'
+      - '.github/workflows/secondary-dictionary.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python3 -m unittest discover -s benchmark -p test_wiktionary.py
+      - run: npm install --no-audit --no-fund
+      - name: Download open Wiktionary dataset
+        run: curl --fail --location --retry 2 --max-time 180 https://kaikki.org/kowiktionary/raw-wiktextract-data.jsonl.gz -o /tmp/kowikt.jsonl.gz
+      - run: python3 benchmark/extract-wiktionary.py /tmp/kowikt.jsonl.gz benchmark/results/wiktionary-index.json
+      - run: node benchmark/wiktionary-sense.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: secondary-dictionary-comparison
+          path: benchmark/results/wiktionary-comparison.json
