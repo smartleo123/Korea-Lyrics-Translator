@@ -4,6 +4,8 @@ import {dictionaryShard,dictionaryGloss,keyForLemma,getDictionaryConverter,DICTI
 import {rankKoreanSenses,validSense} from '../src/korean-sense.js';
 import {senseOptions,phraseEvidence} from '../src/sense-selection.js';
 import {buildRankCandidates} from '../src/learned-sense.js';
+import {buildLocalRankCandidates} from './local-rank-features.mjs';
+const localExperiment=process.env.TATOEBA_LOCAL_RANK==='1';
 const fresh=process.env.TATOEBA_FRESH==='1';
 const pairs=JSON.parse(readFileSync(fresh?'benchmark/results/tatoeba-fresh-pairs.json':'benchmark/results/tatoeba-pairs.json','utf8'));
 const excluded=new Set(['sense-cases.json','sense-holdout.json','sense-unseen.json'].flatMap(f=>JSON.parse(readFileSync(new URL(f,import.meta.url),'utf8')).map(x=>x.lemma)));
@@ -45,7 +47,8 @@ for(const pair of pairs){
   const koreanOnly=rankKoreanSenses(tr,core,lemma,pair.source,convert,'',dictionaryGloss(tr,convert,''),phraseEvidence,senseOptions,options);
   const features=buildRankCandidates(tr,core,lemma,pair.source,convert,options);
   if(fresh&&(features.length<2||!features.some(x=>x.id===matches[0].id))){unscorable++;continue;}
-  rows.push({...pair,lemma,expected,expectedId:matches[0].id,features,old,candidate,koreanOnly,pass:expected.includes(old),candidatePass:expected.includes(candidate),koreanOnlyPass:expected.includes(koreanOnly)});
+  const localFeatures=localExperiment?buildLocalRankCandidates(tr,core,lemma,pair.source,convert,options,tokens,token):undefined;
+  rows.push({...pair,lemma,expected,expectedId:matches[0].id,features,localFeatures,old,candidate,koreanOnly,pass:expected.includes(old),candidatePass:expected.includes(candidate),koreanOnlyPass:expected.includes(koreanOnly)});
   counts.set(lemma,(counts.get(lemma)||0)+1);break;
  }
 }
@@ -54,6 +57,12 @@ if(fresh){
  const {summarizeFresh}=await import('./fresh-corpus-metrics.mjs');
  const metrics=summarizeFresh(rows);
  Object.assign(summary,{fresh:true,excludedLemmas:excluded.size,metrics});
+ if(localExperiment){
+  const prior=JSON.parse(readFileSync('benchmark/results/external-sense.json','utf8'));
+  const {compareModels}=await import('./local-rank-training.mjs');
+  try{summary.localRankComparison=compareModels(prior.rows,rows);}
+  catch(error){summary.localRankComparison={enabled:false,error:String(error)};}
+ }
  // Keep aggregate results only; no additional sentence text in this artifact.
  writeFileSync('benchmark/results/external-sense-fresh.json',JSON.stringify({summary},null,2));
 }else writeFileSync('benchmark/results/external-sense.json',JSON.stringify({summary,rows},null,2));

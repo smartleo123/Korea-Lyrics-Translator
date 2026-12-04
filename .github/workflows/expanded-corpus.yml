@@ -9,6 +9,10 @@ on:
       - 'benchmark/fetch-tatoeba.py'
       - 'benchmark/external-sense.mjs'
       - 'benchmark/fresh-corpus-metrics.mjs'
+      - 'benchmark/local-rank-features.mjs'
+      - 'benchmark/local-rank-training.mjs'
+      - 'tests/local-rank-features.test.mjs'
+      - 'tests/local-rank-training.test.mjs'
       - '.github/workflows/expanded-corpus.yml'
 permissions:
   contents: read
@@ -26,10 +30,11 @@ jobs:
           python-version: '3.11'
       - run: python3 -m unittest discover -s benchmark -p test_corpus_partition.py
       - run: node --test tests/fresh-corpus-metrics.test.mjs
+      - run: node --test tests/local-rank-features.test.mjs tests/local-rank-training.test.mjs
       - run: npm install --no-audit --no-fund
       - run: TATOEBA_EXPANDED=1 python3 benchmark/fetch-tatoeba.py
-      - run: node benchmark/external-sense.mjs
-      - run: TATOEBA_FRESH=1 node benchmark/external-sense.mjs
+      - run: TATOEBA_LOCAL_RANK=1 node benchmark/external-sense.mjs
+      - run: TATOEBA_LOCAL_RANK=1 TATOEBA_FRESH=1 node benchmark/external-sense.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: fresh-corpus-metrics
