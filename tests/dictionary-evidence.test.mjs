@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dictionaryGloss,legacyDictionaryGloss,fillDictionaryGlosses,restoreDictionaryAnnotations} from '../src/krdict.js';
+import {collectDictionaryOptions,rerankDictionaryLines} from '../src/dictionary-evidence.js';
+const tr=[[['眼睛','視覺器官']],[['雪','冰晶']]];
+const convert=s=>s.replaceAll('眼睛','眼睛').replaceAll('视','視').replaceAll('觉','覺').replaceAll('雪花','雪花').replaceAll('离','離');
+test('normalizes Chinese context as well as dictionary labels',()=>{
+ const values=[[['距離','遠近']],[['離開','走掉']]];
+ assert.equal(dictionaryGloss(values,convert,'他离开了'.replace('开','開')),'離開');
+ assert.equal(legacyDictionaryGloss(values,convert,'他离開了'),'距離');
+});
+test('duplicate labels keep distinct definitions and exact duplicate rows are collapsed',()=>{
+ const values=[[['甲','甲義']],[['乙','乙義']],[['乙','特殊語意']],[['乙','特殊語意']]];
+ assert.equal(collectDictionaryOptions(values).length,3);
+ assert.equal(dictionaryGloss(values,x=>x,'特殊語意'),'乙');
+});
+test('editing a subtitle can reselect the full attested dictionary sense without a network request',async()=>{
+ const lines=[[{text:'눈',type:'native',gloss:''}]];
+ await fillDictionaryGlosses(lines,{baseUrl:'https://edit-sense.test/',fetcher:async()=>({ok:true,json:async()=>({'눈':tr})}),converter:convert,contexts:[{text:'閉上眼睛'}]});
+ assert.equal(lines[0][0].gloss,'眼睛');
+ const next=rerankDictionaryLines(lines,[{text:'白雪落下'}]);
+ assert.equal(next[0][0].gloss,'雪');
+ assert.equal(rerankDictionaryLines(next,[{text:'閉上眼睛'}])[0][0].gloss,'眼睛');
+});
+test('retains candidate evidence when generic prior initially wins; custom remains untouched',async()=>{
+ const lines=[[{text:'눈',type:'native',gloss:'眼睛',source:'lexicon'}]];
+ await fillDictionaryGlosses(lines,{baseUrl:'https://edit-prior.test/',fetcher:async()=>({ok:true,json:async()=>({'눈':tr})}),converter:convert,contexts:[{text:'望向遠方'}]});
+ assert.equal(lines[0][0].gloss,'眼睛');
+ assert.equal(rerankDictionaryLines(lines,[{text:'白雪'}])[0][0].gloss,'雪');
+ assert.equal(rerankDictionaryLines([[{...lines[0][0],source:'custom'}]],[{text:'白雪'}])[0][0].gloss,'眼睛');
+});
+test('local word edit restoration retains candidates for later subtitle correction',async()=>{
+ const previous=[[{text:'눈',type:'native',gloss:''}]];
+ await fillDictionaryGlosses(previous,{baseUrl:'https://edit-restore.test/',fetcher:async()=>({ok:true,json:async()=>({'눈':tr})}),converter:convert,contexts:[{text:'閉上眼睛'}]});
+ const next=[[{text:'눈',type:'native',gloss:''}]];
+ restoreDictionaryAnnotations(next,previous);
+ assert.equal(rerankDictionaryLines(next,[{text:'白雪'}])[0][0].gloss,'雪');
+});

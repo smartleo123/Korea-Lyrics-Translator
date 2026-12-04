@@ -3,6 +3,7 @@
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
 import {rankDiscriminativeSenses,validSense} from "./korean-sense.js";
 import {senseOptions,phraseEvidence} from "./sense-selection.js";
+import {collectDictionaryOptions,pickDictionaryOption} from "./dictionary-evidence.js";
 export const DICTIONARY_SOURCE="https://github.com/basickorean/basickorean-vocab";
 export const DICTIONARY_REVISION="01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1";
 export const DICTIONARY_BASE="https://cdn.jsdelivr.net/gh/basickorean/basickorean-vocab@"+DICTIONARY_REVISION+"/shards/tr/zh/";
@@ -32,7 +33,7 @@ export function keyForLemma(lemma){
  if(!HANGUL.test(lemma))return null;
  return [...lemma][0].codePointAt(0).toString(16);
 }
-export function dictionaryGloss(translation,convert=x=>x,context="",songContext=""){
+export function legacyDictionaryGloss(translation,convert=x=>x,context="",songContext=""){
  if(!Array.isArray(translation))return "";
  const options=[];
  function visit(value){
@@ -74,6 +75,9 @@ export function dictionaryGloss(translation,convert=x=>x,context="",songContext=
   const pick=linePick;
   return pick.winner.label.trim().slice(0,40);
  }catch{return "";}
+}
+export function dictionaryGloss(translation,convert=x=>x,context="",songContext=""){
+ try{return pickDictionaryOption(collectDictionaryOptions(translation,convert),convert(context));}catch{return "";}
 }
 export function getDictionaryConverter(){
  if(!openCCPromise)openCCPromise=import("opencc-js").then(module=>
@@ -148,10 +152,11 @@ export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={
     part.gloss=prev.gloss;
     if(prev.lemma)part.lemma=prev.lemma;
     part.translationSource=prev.translationSource;
-   }else if(prev.translationSource==="KRDICT"&&!part.gloss&&["native","unknown","ambiguous"].includes(part.type)&&part.source!=="grammar"){
+   }else if((prev.translationSource==="KRDICT"||prev.dictionaryEvidence)&&(!part.gloss||revisable(part))&&["native","unknown","ambiguous"].includes(part.type)&&part.source!=="grammar"){
     part.gloss=prev.gloss;
     if(prev.lemma)part.lemma=prev.lemma;
     part.translationSource=prev.translationSource;
+    if(prev.dictionaryEvidence){part.dictionaryEvidence=prev.dictionaryEvidence;delete part.rawGloss;}
    }
   }
  }
@@ -190,11 +195,22 @@ export async function fillDictionaryGlosses(lines,{
  for(const {part,lookups,line} of candidates){
   for(const word of lookups){
    const translations=shards.get(keyForLemma(word))?.[word];
-   let gloss=dictionaryGloss(translations,convert,contexts[line]?.text||"");
+   const context=contexts[line]?.text||"";
+   const normalized=convert(context);
+   const options=collectDictionaryOptions(translations,convert);
+   let gloss=pickDictionaryOption(options,normalized);
    if(gloss&&koreanContext)gloss=rankDiscriminativeSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,contexts[line]?.text||"",gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
-   if(part.gloss&&!preferAttestedGloss(part.gloss,gloss,contexts[line]?.text||""))continue;
+   const prior=part.gloss||"",priorSource=part.translationSource||part.source;
+   if(part.gloss&&!preferAttestedGloss(convert(part.gloss),gloss,normalized)){
+    // Preserve the attested choices even when the existing prior wins; a
+    // later user edit can supply the evidence that was originally missing.
+    if(options.length>1&&!part.dictionaryEvidence)part.dictionaryEvidence={options,context,normalize:convert,prior,priorSource};
+    continue;
+   }
+   part.dictionaryEvidence={options,context,normalize:convert,prior,priorSource};
+   delete part.rawGloss;
    part.gloss=gloss;
    part.lemma=word;
    part.translationSource="KRDICT";

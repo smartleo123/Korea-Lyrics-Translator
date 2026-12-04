@@ -7,6 +7,7 @@ import {applyGrammarGlosses} from "./grammar-gloss.js";
 import {fillDictionaryGlosses,restoreDictionaryAnnotations} from "./krdict.js";
 import {recoverAttestedInflections} from "./inflection-recovery.js";
 import {selectLineGlosses} from "./sense-selection.js";
+import {rerankDictionaryLines} from "./dictionary-evidence.js";
 import {COMMON_GLOSSARY} from "./glossary.js";
 import {completeUnannotatedKorean,countKoreanCoverage} from "./coverage.js";
 import {validateAnnotationLines} from "./annotation-validation.js";
@@ -394,6 +395,7 @@ $("lineEditForm")?.addEventListener("submit",event=>{
  if(event.submitter?.value!=="save"||editingLineIndex<0||!lines[editingLineIndex])return;
  const nextText=$("lineEditText").value.trim();
  lineTranslations[editingLineIndex]=nextText?{text:nextText,source:"edited"}:null;
+ lines=rerankDictionaryLines(lines,lineTranslations);
  lines=selectLineGlosses(lines,lineTranslations);
  lines=validateAnnotationLines(lines,lineTranslations,{custom});
  draw();

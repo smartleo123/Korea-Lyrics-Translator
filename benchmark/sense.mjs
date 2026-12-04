@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-import {dictionaryShard,dictionaryGloss,keyForLemma,getDictionaryConverter} from '../src/krdict.js';
+import {dictionaryShard,dictionaryGloss,legacyDictionaryGloss,keyForLemma,getDictionaryConverter} from '../src/krdict.js';
 import {rankKoreanSenses,rankDiscriminativeSenses,validSense} from '../src/korean-sense.js';
 import {phraseEvidence,senseOptions} from '../src/sense-selection.js';
 import {DICTIONARY_BASE} from '../src/krdict.js';
@@ -12,13 +12,14 @@ const {loadBenchmarkAnalyzer}=await import('./analyzer.mjs');
 const analyzer=await loadBenchmarkAnalyzer();
 // Report a dictionary-order baseline alongside reference-context ranking.
 for(const c of cases){
- let gloss='',baseline='',candidate='',legacyCandidate='',frameCandidate='',occurrenceCandidate='',occurrenceReason='',oracle=false,definitionOracle=false,error=null;
+ let gloss='',previousGloss='',baseline='',candidate='',legacyCandidate='',frameCandidate='',occurrenceCandidate='',occurrenceReason='',oracle=false,definitionOracle=false,error=null;
  try{
   const shard=await dictionaryShard(keyForLemma(c.lemma));
   const candidates=(shard?.[c.lemma]||[]).flatMap(group=>Array.isArray(group)?group:[]).filter(row=>Array.isArray(row)&&typeof row[0]==='string');
   oracle=candidates.some(row=>senseOptions(row[0]).map(convert).filter(x=>validSense(x)&&x.length<=32).some(label=>c.acceptedContains.some(a=>label.includes(a))));
   definitionOracle=candidates.some(row=>c.acceptedContains.some(a=>convert(row[1]||'').includes(a)));
   baseline=dictionaryGloss(shard?.[c.lemma],convert,'');
+  previousGloss=legacyDictionaryGloss(shard?.[c.lemma],convert,c.reference);
   gloss=dictionaryGloss(shard?.[c.lemma],convert,c.reference);
   const core=await dictionaryShard(keyForLemma(c.lemma),{baseUrl:DICTIONARY_BASE.replace('/tr/zh/','/core/')});
   const tokens=analyzer.analyze(c.source);
@@ -32,7 +33,7 @@ for(const c of cases){
   candidate=rankDiscriminativeSenses(shard?.[c.lemma],core?.[c.lemma],c.lemma,c.source,convert,c.reference,gloss,phraseEvidence,senseOptions,opts);
   frameCandidate=rankDiscriminativeSenses(shard?.[c.lemma],core?.[c.lemma],c.lemma,c.source,convert,c.reference,gloss,phraseEvidence,senseOptions,{...opts,useFrame:true});
  }catch(e){error=String(e);candidate=gloss;}
- rows.push({...c,gloss,candidate,legacyCandidate,frameCandidate,occurrenceCandidate,occurrenceReason,occurrencePass:!!occurrenceCandidate&&c.acceptedContains.some(x=>occurrenceCandidate.includes(x)),framePass:!!frameCandidate&&c.acceptedContains.some(x=>frameCandidate.includes(x)),oracle,definitionOracle,legacyPass:!!legacyCandidate&&c.acceptedContains.some(x=>legacyCandidate.includes(x)),candidatePass:!!candidate&&c.acceptedContains.some(x=>candidate.includes(x)),baseline,baselinePass:!!baseline&&c.acceptedContains.some(x=>baseline.includes(x)),error,pass:!!gloss&&c.acceptedContains.some(x=>gloss.includes(x))});
+ rows.push({...c,gloss,previousGloss,previousPass:!!previousGloss&&c.acceptedContains.some(x=>previousGloss.includes(x)),candidate,legacyCandidate,frameCandidate,occurrenceCandidate,occurrenceReason,occurrencePass:!!occurrenceCandidate&&c.acceptedContains.some(x=>occurrenceCandidate.includes(x)),framePass:!!frameCandidate&&c.acceptedContains.some(x=>frameCandidate.includes(x)),oracle,definitionOracle,legacyPass:!!legacyCandidate&&c.acceptedContains.some(x=>legacyCandidate.includes(x)),candidatePass:!!candidate&&c.acceptedContains.some(x=>candidate.includes(x)),baseline,baselinePass:!!baseline&&c.acceptedContains.some(x=>baseline.includes(x)),error,pass:!!gloss&&c.acceptedContains.some(x=>gloss.includes(x))});
 }
 const holdout=rows.filter(x=>x.split==='holdout');
 const unseen=rows.filter(x=>x.split==='unseen-lemma');
@@ -40,7 +41,7 @@ const development=rows.filter(x=>x.split!=='unseen-lemma');
 const unseenSummary={total:unseen.length,passed:unseen.filter(x=>x.pass).length,candidatePassed:unseen.filter(x=>x.candidatePass).length,regressed:unseen.filter(x=>x.pass&&!x.candidatePass).length};
 const oracleSummary=r=>({total:r.length,labelOracle:r.filter(x=>x.oracle).length,definitionOnly:r.filter(x=>!x.oracle&&x.definitionOracle).length,neither:r.filter(x=>!x.oracle&&!x.definitionOracle).length,legacyPassed:r.filter(x=>x.legacyPass).length,rankingMisses:r.filter(x=>x.oracle&&!x.candidatePass).length});
 const compareOccurrence=r=>({total:r.length,passed:r.filter(x=>x.occurrencePass).length,baseline:r.filter(x=>x.pass).length,improved:r.filter(x=>!x.pass&&x.occurrencePass).length,regressed:r.filter(x=>x.pass&&!x.occurrencePass).length});
-const summary={occurrenceExperiment:{all:compareOccurrence(rows),unseen:compareOccurrence(unseen),holdout:compareOccurrence(holdout),enabled:false},frameExperiment:{passed:rows.filter(x=>x.framePass).length,unseenPassed:unseen.filter(x=>x.framePass).length,regressed:rows.filter(x=>x.candidatePass&&!x.framePass).length,improved:rows.filter(x=>!x.candidatePass&&x.framePass).length},oracle:oracleSummary(rows),unseenOracle:oracleSummary(unseen),unseen:unseenSummary,development:{total:development.length,passed:development.filter(x=>x.pass).length,candidatePassed:development.filter(x=>x.candidatePass).length},analyzer:analyzer.name,holdout:{total:holdout.length,passed:holdout.filter(x=>x.pass).length,candidatePassed:holdout.filter(x=>x.candidatePass).length,regressed:holdout.filter(x=>x.pass&&!x.candidatePass).length},changed:rows.filter(x=>x.candidate!==x.gloss).length,improved:rows.filter(x=>x.candidatePass&&!x.pass).length,regressed:rows.filter(x=>x.pass&&!x.candidatePass).length,total:rows.length,covered:rows.filter(x=>x.gloss).length,passed:rows.filter(x=>x.pass).length,errors:rows.filter(x=>x.error).length,baselinePassed:rows.filter(x=>x.baselinePass).length,candidatePassed:rows.filter(x=>x.candidatePass).length,metric:'dictionary selection with reference Chinese context and supplied gold lemma; not full annotation accuracy'};
+const summary={dictionaryEvidence:{total:rows.length,previous:rows.filter(x=>x.previousPass).length,current:rows.filter(x=>x.pass).length,improved:rows.filter(x=>!x.previousPass&&x.pass).length,regressed:rows.filter(x=>x.previousPass&&!x.pass).length},occurrenceExperiment:{all:compareOccurrence(rows),unseen:compareOccurrence(unseen),holdout:compareOccurrence(holdout),enabled:false},frameExperiment:{passed:rows.filter(x=>x.framePass).length,unseenPassed:unseen.filter(x=>x.framePass).length,regressed:rows.filter(x=>x.candidatePass&&!x.framePass).length,improved:rows.filter(x=>!x.candidatePass&&x.framePass).length},oracle:oracleSummary(rows),unseenOracle:oracleSummary(unseen),unseen:unseenSummary,development:{total:development.length,passed:development.filter(x=>x.pass).length,candidatePassed:development.filter(x=>x.candidatePass).length},analyzer:analyzer.name,holdout:{total:holdout.length,passed:holdout.filter(x=>x.pass).length,candidatePassed:holdout.filter(x=>x.candidatePass).length,regressed:holdout.filter(x=>x.pass&&!x.candidatePass).length},changed:rows.filter(x=>x.candidate!==x.gloss).length,improved:rows.filter(x=>x.candidatePass&&!x.pass).length,regressed:rows.filter(x=>x.pass&&!x.candidatePass).length,total:rows.length,covered:rows.filter(x=>x.gloss).length,passed:rows.filter(x=>x.pass).length,errors:rows.filter(x=>x.error).length,baselinePassed:rows.filter(x=>x.baselinePass).length,candidatePassed:rows.filter(x=>x.candidatePass).length,metric:'dictionary selection with reference Chinese context and supplied gold lemma; not full annotation accuracy'};
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/sense.json',JSON.stringify({summary,rows},null,2));
 console.log(JSON.stringify(summary));
@@ -58,10 +59,11 @@ writeFileSync('public/sense-quality.json',JSON.stringify({ranker:'discriminative
    const raw=mt.rows[i]?.text||'',context=raw?convert(raw):'',p=prepared.get(c.id);
    if(!p)return {id:c.id,translated:!!context,error:'dictionary unavailable',baselinePass:false,occurrencePass:false};
    const old=dictionaryGloss(p.tr,convert,context);
+   const previous=legacyDictionaryGloss(p.tr,convert,raw);
    const next=rankOccurrenceSenses(p.tr,p.core,c.lemma,c.source,convert,context,old,phraseEvidence,senseOptions,p.opts);
    const hit=x=>!!x&&c.acceptedContains.some(a=>x.includes(a));
-   return {id:c.id,translated:!!context,baseline:old,occurrence:next.gloss,reason:next.reason,baselinePass:hit(old),occurrencePass:hit(next.gloss)};
+   return {id:c.id,translated:!!context,baseline:old,previous,previousPass:hit(previous),occurrence:next.gloss,reason:next.reason,baselinePass:hit(old),occurrencePass:hit(next.gloss)};
   });
-  const live={metric:'live MyMemory context with supplied lemma; repeated synthetic/educational diagnostic, not blind lyrics accuracy',provider:'MyMemory',total:liveRows.length,translated:liveRows.filter(r=>r.translated).length,failed:mt.failed,skipped:mt.skipped,baseline:liveRows.filter(r=>r.baselinePass).length,occurrence:liveRows.filter(r=>r.occurrencePass).length,improved:liveRows.filter(r=>!r.baselinePass&&r.occurrencePass).length,regressed:liveRows.filter(r=>r.baselinePass&&!r.occurrencePass).length,enabled:false};
+  const live={metric:'live MyMemory context with supplied lemma; repeated synthetic/educational diagnostic, not blind lyrics accuracy',provider:'MyMemory',total:liveRows.length,translated:liveRows.filter(r=>r.translated).length,failed:mt.failed,skipped:mt.skipped,previous:liveRows.filter(r=>r.previousPass).length,baseline:liveRows.filter(r=>r.baselinePass).length,occurrence:liveRows.filter(r=>r.occurrencePass).length,improved:liveRows.filter(r=>!r.baselinePass&&r.occurrencePass).length,regressed:liveRows.filter(r=>r.baselinePass&&!r.occurrencePass).length,enabled:false};
   writeFileSync('benchmark/results/sense.json',JSON.stringify({summary,rows,live,liveRows},null,2));console.log(JSON.stringify({liveOccurrence:live}));
  }catch(error){console.warn('Live occurrence comparison unavailable:',String(error));}
