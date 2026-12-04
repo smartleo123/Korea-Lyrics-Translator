@@ -22,10 +22,13 @@ export function hasObjectBefore(parts,index){
  // ambiguous -어/-아 form is being used as a predicate, not a Hanja noun.
  return /(?:을|를|널|날)\s*$/u.test(before);
 }
-function hasChineseEvidence(gloss,sentence){
- const clean=x=>String(x||"").replace(/[\s，。、！？!?（）()]/gu,"");
- const word=clean(gloss),line=clean(sentence);
- return !!word&&!!line&&(line.includes(word)||(word.length>1&&[...word].some(ch=>line.includes(ch))));
+// Require a complete attested Chinese label within a single phrase.
+// Do not concatenate punctuation-separated clauses or count a shared character.
+export function hasChineseEvidence(gloss,sentence){
+ const word=String(gloss||"").normalize("NFKC").trim();
+ const line=String(sentence||"").normalize("NFKC");
+ if(!word||!/[㐀-鿿]/u.test(word))return false;
+ return line.split(/[\p{P}\p{S}\r\n]+/u).some(clause=>clause.includes(word));
 }
 export async function recoverAttestedInflections(lines,translations=[],{
  fetcher=fetch,signal,converter,coreBase=CORE_BASE,translationBase=DICTIONARY_BASE,maxShards=16
@@ -33,7 +36,7 @@ export async function recoverAttestedInflections(lines,translations=[],{
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(let j=0;j<lines[i].length;j++){
   const part=lines[i][j],text=part.text;
-  if(!HANGUL.test(text)||part.source==="custom"||part.source==="grammar")continue;
+  if(!HANGUL.test(text)||part.source==="custom"||part.source==="grammar"||part.source==="grammar-evidence")continue;
   const ambiguousHanja=part.type==="hanja"&&/[아어여]$/u.test(text)&&hasObjectBefore(lines[i],j);
   if((part.type==="native"||part.type==="unknown")&&!part.gloss&&!part.lemma||ambiguousHanja)
    candidates.push({i,j,part,ambiguousHanja});
@@ -60,8 +63,8 @@ export async function recoverAttestedInflections(lines,translations=[],{
   }
   if(!forms.length)continue;
   checked++;
-  const sentence=translations[i]?.text||"";
-  const ranked=[];
+  const sentence=convert(translations[i]?.text||"");
+  const ranked=[];let unresolved=0;
   for(const lemma of forms){
    if(signal?.aborted)break;
    let translation;
@@ -70,13 +73,14 @@ export async function recoverAttestedInflections(lines,translations=[],{
     translation=dictionaryGloss(shard?.[lemma],convert,sentence);
    }catch{
     if(signal?.aborted)break;
-    failed++;continue;
+    failed++;unresolved++;continue;
    }
-   if(!translation)continue;
+   if(!translation){unresolved++;continue;}
    ranked.push({lemma,gloss:translation,match:hasChineseEvidence(translation,sentence)});
   }
   if(signal?.aborted)break;
-  if(!ranked.length)continue;
+  // A failed or untranslated competing lemma is not evidence against it.
+  if(!ranked.length||(forms.length>1&&unresolved>0))continue;
   const confirmed=ranked.filter(x=>x.match);
   // For inflections with multiple plausible dictionary lemmas, require a
   // unique matching source phrase; otherwise do not invent a meaning.
@@ -85,7 +89,7 @@ export async function recoverAttestedInflections(lines,translations=[],{
   if(ambiguousHanja){
    // Don't demote a genuine Hanja noun unless the Chinese translation
    // corroborates the competing attested verb meaning.
-   if(!best.match||hasChineseEvidence(part.gloss,sentence))continue;
+   if(!best.match||hasChineseEvidence(convert(part.gloss||""),sentence))continue;
    part.type="native";part.source="attested-inflection";corrected++;
   }
   if(!part.gloss||ambiguousHanja){

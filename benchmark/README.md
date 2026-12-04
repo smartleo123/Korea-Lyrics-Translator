@@ -60,3 +60,7 @@ The real-song browser diagnostic also evaluates an occurrence-local ranker in sh
 ## Dictionary evidence retention (production)
 
 The dictionary picker now normalizes both the Chinese context and labels using the same converter and preserves distinct definitions when a label occurs more than once. Selected annotations keep their attested candidate list in memory (not persisted in localStorage). Editing a Chinese subtitle reranks that line locally without a new translation request, preserving user overrides and Hanja. The old picker remains only for paired benchmark comparison. No synonym gold answers or candidate labels are added; cross-source dictionary expansion is still unresolved. The repeated 188/60-case tests compare the previous and current production picker without changing accepted labels.
+
+## Inflection evidence guard
+
+Attested inflection recovery now requires the complete Chinese label in a single punctuation-delimited phrase, not an arbitrary shared character. Context uses the dictionary converter, and unresolved competing lemmas prevent an automatic decision. Existing grammar and custom annotations remain protected. This is a conservative production correctness fix; it may leave more ambiguous items unannotated. The original README is archived in [history.md](history.md) for historical reference only.
