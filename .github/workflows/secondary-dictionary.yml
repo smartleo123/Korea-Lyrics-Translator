@@ -7,13 +7,18 @@ on:
       - 'benchmark/extract-wiktionary.py'
       - 'benchmark/test_wiktionary.py'
       - 'benchmark/wiktionary-sense.mjs'
+      - 'benchmark/expand-wiktionary.py'
+      - 'benchmark/expanded-wiktionary-sense.mjs'
+      - 'benchmark/expanded-sense-rank.mjs'
+      - 'benchmark/test_expanded_wiktionary.py'
+      - 'tests/expanded-sense-rank.test.mjs'
       - '.github/workflows/secondary-dictionary.yml'
 permissions:
   contents: read
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,12 +28,21 @@ jobs:
         with:
           python-version: '3.11'
       - run: python3 -m unittest discover -s benchmark -p test_wiktionary.py
+      - run: python3 -m unittest discover -s benchmark -p test_expanded_wiktionary.py
+      - run: node --test tests/expanded-sense-rank.test.mjs
       - run: npm install --no-audit --no-fund
       - name: Download open Wiktionary dataset
         run: curl --fail --location --retry 2 --max-time 180 https://kaikki.org/kowiktionary/raw-wiktextract-data.jsonl.gz -o /tmp/kowikt.jsonl.gz
       - run: python3 benchmark/extract-wiktionary.py /tmp/kowikt.jsonl.gz benchmark/results/wiktionary-index.json
       - run: node benchmark/wiktionary-sense.mjs
+      - name: Expand Chinese and English Wiktionary editions
+        continue-on-error: true
+        run: |
+          python3 benchmark/expand-wiktionary.py benchmark/results/wiktionary-expanded.json
+          node benchmark/expanded-wiktionary-sense.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: secondary-dictionary-comparison
-          path: benchmark/results/wiktionary-comparison.json
+          path: |
+            benchmark/results/wiktionary-comparison.json
+            benchmark/results/expanded-wiktionary-comparison.json

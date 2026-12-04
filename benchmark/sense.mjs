@@ -65,5 +65,9 @@ writeFileSync('public/sense-quality.json',JSON.stringify({ranker:'discriminative
    return {id:c.id,translated:!!context,baseline:old,previous,previousPass:hit(previous),occurrence:next.gloss,reason:next.reason,baselinePass:hit(old),occurrencePass:hit(next.gloss)};
   });
   const live={metric:'live MyMemory context with supplied lemma; repeated synthetic/educational diagnostic, not blind lyrics accuracy',provider:'MyMemory',total:liveRows.length,translated:liveRows.filter(r=>r.translated).length,failed:mt.failed,skipped:mt.skipped,previous:liveRows.filter(r=>r.previousPass).length,baseline:liveRows.filter(r=>r.baselinePass).length,occurrence:liveRows.filter(r=>r.occurrencePass).length,improved:liveRows.filter(r=>!r.baselinePass&&r.occurrencePass).length,regressed:liveRows.filter(r=>r.baselinePass&&!r.occurrencePass).length,enabled:false};
+  const translatedRows=liveRows.filter(r=>r.translated);
+  live.validCompleteRun=translatedRows.length===liveRows.length&&mt.failed===0&&mt.skipped===0;
+  live.translatedOnly={total:translatedRows.length,previous:translatedRows.filter(r=>r.previousPass).length,baseline:translatedRows.filter(r=>r.baselinePass).length,occurrence:translatedRows.filter(r=>r.occurrencePass).length};
+  live.fallbackOnly={total:liveRows.length-translatedRows.length,baseline:liveRows.filter(r=>!r.translated&&r.baselinePass).length,occurrence:liveRows.filter(r=>!r.translated&&r.occurrencePass).length};
   writeFileSync('benchmark/results/sense.json',JSON.stringify({summary,rows,live,liveRows},null,2));console.log(JSON.stringify({liveOccurrence:live}));
  }catch(error){console.warn('Live occurrence comparison unavailable:',String(error));}
