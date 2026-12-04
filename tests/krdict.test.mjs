@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {dictionaryGloss,dictionaryShard,fillDictionaryGlosses,keyForLemma,restoreDictionaryAnnotations} from "../src/krdict.js";
+import {dictionaryGloss,dictionaryShard,fillDictionaryGlosses,keyForLemma,restoreDictionaryAnnotations,DICTIONARY_BASE,pinnedMirror,previousDictionaryGloss} from "../src/krdict.js";
 
 test("real Korean learner dictionary shard schema yields a concise Chinese gloss",()=>{
  assert.equal(dictionaryGloss([[["讲，述说","用语言表达"]]],x=>x.replace("讲","講")),"講");
@@ -166,4 +166,21 @@ test("dictionary restoration does not leak old senses into a changed source line
  const previous=[[{text:"눈",type:"native",gloss:"眼睛",translationSource:"KRDICT"},{text:"을 감는다",type:"plain"}]];
  restoreDictionaryAnnotations(next,previous);
  assert.equal(next[0][0].gloss,"");
+});
+
+test("official pinned dictionary mirror is attempted after provider failure",async()=>{
+ const urls=[];
+ const result=await dictionaryShard("ac99",{baseUrl:DICTIONARY_BASE,fetcher:async url=>{
+  urls.push(url);
+  return url.startsWith("https://cdn.jsdelivr.net/")?{ok:false,status:503}:{ok:true,json:async()=>({"가": [[["去","移動"]]]})};
+ },retries:0});
+ assert.equal(urls.length,2);
+ assert.equal(urls[1],pinnedMirror(DICTIONARY_BASE)+"ac99.json");
+ assert.ok(result["가"]);
+ assert.equal(pinnedMirror("https://other.test/"),null);
+});
+test("dictionary choice avoids matches manufactured across clause boundaries",()=>{
+ const tr=[[["照顧","照料"]],[["關心","關懷"]]];
+ assert.equal(previousDictionaryGloss(tr,x=>x,"門關，心情不好"),"關心");
+ assert.equal(dictionaryGloss(tr,x=>x,"門關，心情不好"),"照顧");
 });

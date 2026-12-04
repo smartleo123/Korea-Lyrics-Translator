@@ -1,5 +1,6 @@
 import {splitLemma} from './rank-training.mjs';
 import {wilson} from './fresh-corpus-metrics.mjs';
+import {compareCorrection} from './hybrid-rank.mjs';
 // Fit listwise softmax weights with per-lemma balancing. Dimension comes from
 // candidate schema, not a manually fixed weight vector.
 export function train(rows,{epochs=100,rate=.2,l2=.01,balance=true}={}){
@@ -58,5 +59,7 @@ export function compareModels(legacy,fresh){
   const old=predict(r.features,results.original.weights)===r.expectedId,next=predict(r.localFeatures,results.local.weights)===r.expectedId;
   improved+=Number(!old&&next);regressed+=Number(old&&!next);
  }
- return {metric:'Korean-only weak-label sense-ID comparison; fresh snapshot lemma-disjoint, not human lyric accuracy',enabled:false,results,paired:{total:validFresh.length,improved,regressed},freshExcluded:fresh.length-validFresh.length};
+ const usable=r=>r.features?.length>1&&r.localFeatures?.length>1&&r.features.some(c=>c.id===r.expectedId)&&r.localFeatures.some(c=>c.id===r.expectedId);
+ const hybrid=compareCorrection(splits.validation.filter(usable),splits.test.filter(usable),validFresh,results);
+ return {hybrid,metric:'Korean-only weak-label sense-ID comparison; fresh snapshot lemma-disjoint, not human lyric accuracy',enabled:false,results,paired:{total:validFresh.length,improved,regressed},freshExcluded:fresh.length-validFresh.length};
 }

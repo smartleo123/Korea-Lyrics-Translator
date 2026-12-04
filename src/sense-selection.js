@@ -11,7 +11,7 @@ export function senseOptions(value){
  return out;
 }
 const clean=value=>String(value||"").replace(/[\s\u200b\u3000，,。！？!?、；;（）()「」『』]/gu,"");
-export function phraseEvidence(gloss,context=""){
+export function legacyPhraseEvidence(gloss,context=""){
  const sentence=clean(context),normalized=clean(gloss);
  if(!sentence||!normalized)return 0;
  if(sentence.includes(normalized))return 100+normalized.length;
@@ -23,11 +23,24 @@ export function phraseEvidence(gloss,context=""){
  }
  return 0;
 }
+// Whitespace can be typography, but punctuation marks a boundary. Never
+// manufacture a matching word or bigram by joining unrelated clauses.
+const clauses=value=>String(value||"").normalize("NFKC").split(/[\p{P}\p{S}\r\n]+/u).map(x=>x.replace(/[\s\u200b\u3000]/gu,"")).filter(Boolean);
+export function phraseEvidence(gloss,context=""){
+ const segments=clauses(context), parts=clauses(gloss);
+ if(!segments.length||!parts.length)return 0;
+ const chars=parts.flatMap(p=>[...p]);
+ if(parts.length===1&&segments.some(x=>x.includes(parts[0])))return 100+chars.length;
+ const bigrams=[...new Set(parts.flatMap(p=>[...p].slice(0,-1).map((_,i)=>[...p].slice(i,i+2).join(""))))];
+ if(!bigrams.length)return 0;
+ const hits=bigrams.filter(b=>segments.some(x=>x.includes(b))).length;
+ return hits?10+hits/bigrams.length:0;
+}
 export function selectSense(options,context="",songContext=""){
  const senses=[...new Set(options.flatMap(x=>senseOptions(x)))].filter(x=>x&&!/^[?？]/u.test(x));
  if(!senses.length)return "";
  const scoreAgainst=ctx=>{
-  const text=clean(ctx);
+  const text=String(ctx||"");
   if(!text)return {winner:senses[0],best:0};
   let winner=senses[0],best=0;
   for(const gloss of senses){

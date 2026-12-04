@@ -2,7 +2,7 @@
 // Data: Korean Basic Dictionary / basickorean-vocab, CC BY-SA 2.0 KR.
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
 import {rankDiscriminativeSenses,validSense} from "./korean-sense.js";
-import {senseOptions,phraseEvidence} from "./sense-selection.js";
+import {senseOptions,phraseEvidence,legacyPhraseEvidence} from "./sense-selection.js";
 import {collectDictionaryOptions,pickDictionaryOption,bestPriorLabel} from "./dictionary-evidence.js";
 export const DICTIONARY_SOURCE="https://github.com/basickorean/basickorean-vocab";
 export const DICTIONARY_REVISION="01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1";
@@ -62,10 +62,10 @@ export function legacyDictionaryGloss(translation,convert=x=>x,context="",songCo
    let winner=converted[0],best=0;
    if(!ctx)return {winner,best};
    for(const option of converted){
-    const primary=phraseEvidence(option.label,ctx);
+    const primary=legacyPhraseEvidence(option.label,ctx);
     // A definition match is weaker than a literal headword match, but should
     // still outrank the dictionary's first unrelated sense.
-    const secondary=phraseEvidence(option.description,ctx);
+    const secondary=legacyPhraseEvidence(option.description,ctx);
     const rank=primary>=100?primary+100:Math.max(primary,secondary>=100?45:secondary?5+secondary/10:0);
     if(rank>best){best=rank;winner=option;}
    }
@@ -78,6 +78,17 @@ export function legacyDictionaryGloss(translation,convert=x=>x,context="",songCo
 }
 export function dictionaryGloss(translation,convert=x=>x,context="",songContext=""){
  try{return pickDictionaryOption(collectDictionaryOptions(translation,convert),convert(context));}catch{return "";}
+}
+export function previousDictionaryGloss(translation,convert=x=>x,context=""){
+ try{return pickDictionaryOption(collectDictionaryOptions(translation,convert),convert(context),legacyPhraseEvidence);}catch{return "";}
+}
+// Identical pinned source, not a second dictionary with incompatible senses.
+export function pinnedMirror(baseUrl){
+ const prefix="https://cdn.jsdelivr.net/gh/basickorean/basickorean-vocab@"+DICTIONARY_REVISION+"/";
+ if(!baseUrl.startsWith(prefix))return null;
+ const suffix=baseUrl.slice(prefix.length);
+ return ["shards/tr/zh/","shards/core/"].includes(suffix)
+  ?"https://raw.githubusercontent.com/basickorean/basickorean-vocab/"+DICTIONARY_REVISION+"/"+suffix:null;
 }
 export function getDictionaryConverter(){
  if(!openCCPromise)openCCPromise=import("opencc-js").then(module=>
@@ -99,18 +110,27 @@ export async function dictionaryShard(key,{fetcher=fetch,signal,baseUrl=DICTIONA
   const timer=setTimeout(()=>controller.abort(),timeoutMs);
   pending=(async()=>{
    try{
-    let response;
-    for(let attempt=0;attempt<=retries;attempt++){
-     try{
-      response=await fetcher(baseUrl+key+".json",{signal:controller.signal});
-      if(response.ok||![429,500,502,503,504].includes(response.status)||attempt===retries)break;
-     }catch(error){if(controller.signal.aborted||attempt===retries)throw error;}
-     if(controller.signal.aborted)throw Error("Dictionary aborted");
+    const mirror=pinnedMirror(baseUrl);
+    const origins=mirror?[baseUrl,mirror]:[baseUrl];
+    let lastError;
+    for(const origin of origins){
+     for(let attempt=0;attempt<=retries;attempt++){
+      if(controller.signal.aborted)throw lastError||Error("Dictionary aborted");
+      try{
+       const response=await fetcher(origin+key+".json",{signal:controller.signal});
+       if(!response.ok){
+        const error=Error("Dictionary HTTP "+response.status);
+        lastError=error;
+        if(![429,500,502,503,504].includes(response.status))break;
+        continue;
+       }
+       const data=await response.json();
+       if(!data||Array.isArray(data)||typeof data!=="object")throw Error("Invalid dictionary shard");
+       return data;
+      }catch(error){lastError=error;if(controller.signal.aborted)throw error;}
+     }
     }
-    if(!response.ok)throw Error("Dictionary HTTP "+response.status);
-    const data=await response.json();
-    if(!data||Array.isArray(data)||typeof data!=="object")throw Error("Invalid dictionary shard");
-    return data;
+    throw lastError||Error("Dictionary unavailable");
    }finally{
     clearTimeout(timer);
     signal?.removeEventListener("abort",onAbort);

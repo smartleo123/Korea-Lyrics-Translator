@@ -22,10 +22,10 @@ export function collectDictionaryOptions(translation,convert=x=>x){
  try{visit(translation);}catch{return [];}
  return options;
 }
-export function pickDictionaryOption(options,context=''){
+export function pickDictionaryOption(options,context='',score=phraseEvidence){
  let winner=options[0]?.label||'',best=0;
  for(const {label,description} of options){
-  const primary=phraseEvidence(label,context),secondary=phraseEvidence(description,context);
+  const primary=score(label,context),secondary=score(description,context);
   const rank=primary>=100?primary+100:Math.max(primary,secondary>=100?45:secondary?5+secondary/10:0);
   if(rank>best){best=rank;winner=label;}
  }

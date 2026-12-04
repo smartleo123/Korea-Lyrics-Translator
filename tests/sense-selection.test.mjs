@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {selectSense,senseOptions,selectLineGlosses} from "../src/sense-selection.js";
+import {selectSense,senseOptions,selectLineGlosses,phraseEvidence,legacyPhraseEvidence} from "../src/sense-selection.js";
 test("only the most likely meaning is displayed, not multiple dictionary meanings",()=>{
  assert.equal(selectSense(["冰層／冰塊，冰磚"],"像冰塊一樣冷酷"),"冰塊");
  assert.equal(selectSense(["香甜／甜蜜，甜美"],"甜蜜的詛咒"),"甜蜜");
@@ -35,4 +35,16 @@ test("unrelated song context cannot override local dictionary order",()=>{
  // Direct single-line match still overrides whole-song context.
  const direct=selectLineGlosses(lines,[{text:"盯著你的眼睛"},{text:"白色的雪花"}]);
  assert.equal(direct[0][0].gloss,"眼睛");
+});
+
+test("punctuation cannot manufacture an exact label or a partial bigram",()=>{
+ assert.equal(legacyPhraseEvidence("關心","門關，心情不好"),102);
+ assert.equal(phraseEvidence("關心","門關，心情不好"),0);
+ assert.equal(phraseEvidence("關心","關心你"),102);
+ assert.equal(phraseEvidence("開心","開\n心"),0);
+ assert.equal(selectSense(["照顧","關心"],"門關，心情不好"),"照顧");
+});
+test("definition evidence remains available within punctuation-delimited phrases",()=>{
+ assert.ok(phraseEvidence("明晰、明確。","描述很明確")>10);
+ assert.equal(phraseEvidence("明晰、明確。","描述很明確")<100,true);
 });
