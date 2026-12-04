@@ -1,0 +1,36 @@
+name: Expanded corpus validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'benchmark/corpus_partition.py'
+      - 'benchmark/test_corpus_partition.py'
+      - 'benchmark/fetch-tatoeba.py'
+      - 'benchmark/external-sense.mjs'
+      - 'benchmark/fresh-corpus-metrics.mjs'
+      - '.github/workflows/expanded-corpus.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python3 -m unittest discover -s benchmark -p test_corpus_partition.py
+      - run: node --test tests/fresh-corpus-metrics.test.mjs
+      - run: npm install --no-audit --no-fund
+      - run: TATOEBA_EXPANDED=1 python3 benchmark/fetch-tatoeba.py
+      - run: node benchmark/external-sense.mjs
+      - run: TATOEBA_FRESH=1 node benchmark/external-sense.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fresh-corpus-metrics
+          path: benchmark/results/external-sense-fresh.json

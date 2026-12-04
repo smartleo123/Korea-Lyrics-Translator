@@ -1,4 +1,5 @@
-import bz2,csv,hashlib,json,urllib.request
+import bz2,csv,hashlib,json,urllib.request,os
+from corpus_partition import partition_pairs
 from pathlib import Path
 base="https://downloads.tatoeba.org/exports/"
 out=Path("benchmark/results");out.mkdir(parents=True,exist_ok=True)
@@ -31,12 +32,12 @@ for row in rows(links):
  if a in ko and b in zh:
   key=hashlib.sha256((a+":"+b).encode()).hexdigest()
   pairs[key]={"id":"tatoeba-"+a+"-"+b,"source":ko[a],"reference":zh[b],"sourceId":a,"referenceId":b}
-# Stable hash ordering; at most one translation per Korean source.
-seen=set();result=[]
-for k,p in sorted(pairs.items()):
- if p["source"] in seen:continue
- seen.add(p["source"]);result.append(p)
- if len(result)>=1500:break
-if len(result)<500:raise RuntimeError("Insufficient external sentence pairs")
-(out/"tatoeba-pairs.json").write_text(json.dumps(result,ensure_ascii=False),encoding="utf-8")
-print(json.dumps({"externalPairs":len(result),"source":"Tatoeba direct links","license":"CC BY 2.0 FR","snapshotSHA256":hashlib.file_digest(sent.open("rb"),"sha256").hexdigest()}))
+# Keep the exact legacy sampling policy; fresh mode excludes normalized
+# duplicates of all legacy and fresh sentences from the same snapshot.
+legacy,fresh=partition_pairs(pairs,1500,4500)
+if len(legacy)<500:raise RuntimeError("Insufficient external sentence pairs")
+(out/"tatoeba-pairs.json").write_text(json.dumps(legacy,ensure_ascii=False),encoding="utf-8")
+if os.getenv("TATOEBA_EXPANDED")=="1":
+ (out/"tatoeba-fresh-pairs.json").write_text(json.dumps(fresh,ensure_ascii=False),encoding="utf-8")
+ if not fresh:raise RuntimeError("No fresh external sentence pairs")
+print(json.dumps({"externalPairs":len(legacy),"freshPairs":len(fresh) if os.getenv("TATOEBA_EXPANDED")=="1" else 0,"source":"Tatoeba direct links","license":"CC BY 2.0 FR","snapshotSHA256":hashlib.file_digest(sent.open("rb"),"sha256").hexdigest(),"linksSHA256":hashlib.file_digest(links.open("rb"),"sha256").hexdigest()}))
