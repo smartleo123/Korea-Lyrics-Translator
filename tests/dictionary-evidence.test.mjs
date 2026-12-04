@@ -36,3 +36,11 @@ test('local word edit restoration retains candidates for later subtitle correcti
  restoreDictionaryAnnotations(next,previous);
  assert.equal(rerankDictionaryLines(next,[{text:'白雪'}])[0][0].gloss,'雪');
 });
+
+test('generic prior candidates survive a local edit and use the corrected subtitle',async()=>{
+ const previous=[[{text:'눈',type:'native',gloss:'眼睛',source:'lexicon'}]];
+ await fillDictionaryGlosses(previous,{baseUrl:'https://edit-prior-restore.test/',fetcher:async()=>({ok:true,json:async()=>({'눈':tr})}),converter:convert,contexts:[{text:'望向遠方'}]});
+ const next=[[{text:'눈',type:'native',gloss:'眼睛',source:'lexicon'}]];
+ restoreDictionaryAnnotations(next,previous);
+ assert.equal(rerankDictionaryLines(next,[{text:'白雪'}])[0][0].gloss,'雪');
+});

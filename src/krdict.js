@@ -133,7 +133,7 @@ export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={
   let prevOffset=0;
   for(const part of previousLines[i]||[]){
    const key=prevOffset+":"+part.text;
-   if(part.translationSource==="KRDICT"||part.translationSource==="KRDICT-inflection"){
+   if(part.translationSource==="KRDICT"||part.translationSource==="KRDICT-inflection"||part.dictionaryEvidence){
     prevByPos.set(key,part);
    }
    prevOffset+=part.text.length;
@@ -199,10 +199,10 @@ export async function fillDictionaryGlosses(lines,{
    const normalized=convert(context);
    const options=collectDictionaryOptions(translations,convert);
    let gloss=pickDictionaryOption(options,normalized);
-   if(gloss&&koreanContext)gloss=rankDiscriminativeSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,contexts[line]?.text||"",gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
+   if(gloss&&koreanContext)gloss=rankDiscriminativeSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,normalized,gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
-   const prior=part.gloss||"",priorSource=part.translationSource||part.source;
+   const prior=part.rawGloss||part.gloss||"",priorSource=part.translationSource||part.source;
    if(part.gloss&&!preferAttestedGloss(convert(part.gloss),gloss,normalized)){
     // Preserve the attested choices even when the existing prior wins; a
     // later user edit can supply the evidence that was originally missing.

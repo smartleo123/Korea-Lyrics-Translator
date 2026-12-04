@@ -39,10 +39,10 @@ export function rankStoredDictionary(part,context=''){
  if(context===evidence.context)return part;
  const normalized=evidence.normalize(context);
  const picked=pickDictionaryOption(evidence.options,normalized);
- const prior=evidence.prior;
- const gloss=prior&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(prior,normalized))?prior:picked;
+ const prior=evidence.prior? senseOptions(evidence.prior).reduce((best,label)=>phraseEvidence(evidence.normalize(label),normalized)>phraseEvidence(evidence.normalize(best),normalized)?label:best,senseOptions(evidence.prior)[0]||""):"";
+ const gloss=prior&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(evidence.normalize(prior),normalized))?prior:picked;
  if(!gloss)return part;
- return {...part,gloss,rawGloss:undefined,translationSource:gloss===prior?evidence.priorSource:'KRDICT',dictionaryEvidence:{...evidence,context}};
+ return {...part,gloss,rawGloss:gloss===prior?evidence.prior:undefined,translationSource:gloss===prior?evidence.priorSource:'KRDICT',dictionaryEvidence:{...evidence,context}};
 }
 
 export function rerankDictionaryLines(lines,translations=[]){
