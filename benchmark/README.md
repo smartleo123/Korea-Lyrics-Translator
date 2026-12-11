@@ -94,3 +94,5 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 執行 Pages 工作流程可重現完整驗收。Kiwi 與 Garu 使用相同的 178 題。接著依序執行 `node benchmark/sense.mjs`、`node benchmark/annotation.mjs`、`node benchmark/release-gate.mjs`。基準檔記錄重複曝光的測資雜湊，以及 e8b2f68 答對的題目 ID。任何一題退步、詞典漏載或原文保留失敗均阻擋發布。每次發布的 release-quality artifact 包含逐題退步、錯誤分類、Wilson 區間與配對檢定。這組數據僅描述既有診斷題。真實歌詞詞義準確率仍需獨立人工審核。
 
 外部服務、弱標籤模型和連續歌詞片段的研究測試可手動執行 Optional live corpus diagnostics。回退時，還原對應的程式與資料版本後推回 main，重新通過同一套發布驗收。
+
+人工盲測使用 `node benchmark/blind-evaluation.mjs gold.json predictions.json development.json`。三個檔案皆為 JSON 陣列。先凍結模型預測，再由獨立審核者提供金標。每筆金標需要唯一的出現位置 `id`、`artistGroup`、`songId`、`lemma`、來源 `source`、授權 `license`、審核者 `reviewer`、`review: "human-adjudicated"` 及 `senseId`（固定版本 KRDICT 詞條 ID 加上從 1 起算的義項序號，以連字號連接）。預測提供相同位置 ID 與義項 ID，漏答照計。開發曝光清單提供歌手群組、歌曲及詞根三欄，應包含所有訓練與調校資料。評分會拒絕任一欄重疊及重複 ID，輸出三份輸入的 SHA-256。審核身份、授權與曝光清單完整性仍需資料提供者確認。

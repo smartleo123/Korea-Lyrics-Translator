@@ -24,3 +24,20 @@ test('song evaluation samples real neighboring lyrics without crossing breaks or
  assert.deepEqual(orderedSample(song,'song-1',3),['다음은 첫째','다음은 둘째','다음은 셋째']);
  assert.deepEqual(orderedSample(song,'song-1',3,new Set(['다음은둘째'])),['여기는 첫째','여기는 둘째']);
 });
+import {gradeBlindPanel} from '../benchmark/blind-evaluation.mjs';
+const reviewed={id:'example',source:'fixture',license:'fixture',review:'human-adjudicated',reviewer:'fixture',
+ artistGroup:'singer',songId:'song',lemma:'눈',senseId:'1-2'};
+const development=[{artistGroup:'another artist',songId:'another song',lemma:'배'}];
+test('blind grading checks exact sense IDs and includes abstentions in the denominator',()=>{
+ const gold=[reviewed,{...reviewed,id:'second'}];
+ const score=gradeBlindPanel(gold,[{id:'example',senseId:'1-2'}],development);
+ assert.equal(score.correct,1);assert.equal(score.total,2);assert.equal(score.answered,1);
+ assert.deepEqual(score.misses,[{id:'second',reason:'abstained'}]);
+});
+test('blind grading rejects overlap on each axis, missing reviews, duplicates and unknown predictions',()=>{
+ for(const key of ['artistGroup','songId','lemma'])
+  assert.throws(()=>gradeBlindPanel([reviewed],[],[{...development[0],[key]:reviewed[key]}]),/exposed/);
+ assert.throws(()=>gradeBlindPanel([{...reviewed,review:'automatic'}],[],development),/review/);
+ assert.throws(()=>gradeBlindPanel([reviewed,reviewed],[],development),/duplicate/);
+ assert.throws(()=>gradeBlindPanel([reviewed],[{id:'extra'}],development),/Unknown/);
+});

@@ -5,10 +5,18 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const page=await browser.newPage();
  page.setDefaultTimeout(90000);
+ const revisionUrl=new URL('revision.txt',base);
+ let revision='';
+ for(let attempt=0;attempt<12;attempt++){
+  revisionUrl.searchParams.set('check',process.env.GITHUB_SHA+'-'+attempt);
+  const response=await page.request.get(revisionUrl.href,{timeout:10000});
+  if(response.ok())revision=(await response.text()).trim();
+  if(revision===process.env.GITHUB_SHA)break;
+  await new Promise(resolve=>setTimeout(resolve,5000));
+ }
+ assert.equal(revision,process.env.GITHUB_SHA);
  await page.goto(base.href);
  await page.waitForFunction(()=>document.querySelector('#annotate')?.disabled===false);
- const revision=await page.request.get(new URL('revision.txt?sha='+process.env.GITHUB_SHA,base).href);
- assert.equal((await revision.text()).trim(),process.env.GITHUB_SHA);
  await page.locator('#source').fill('다람쥐');
  await page.locator('summary').filter({hasText:'翻譯隱私'}).click();
  await page.locator('#localTranslation').check();
