@@ -46,3 +46,11 @@ test('nonliteral machine gloss is withheld without altering original data',()=>{
  assert.equal(after.unverifiedGloss,true);
  assert.equal(after.gloss,'一部電視');
 });
+
+test('standalone MT needs contiguous evidence in the same clause',()=>{
+ for(const text of ['門關，心情很好','門關\n心情很好','門關A心']){
+  const [word]=validateWordAnnotations([token('관심','關心','native',{translationSource:'MyMemory'})],text);
+  assert.equal(word.unverifiedGloss,true);
+ }
+ assert.equal(lexicalContextEvidence('關心','我很關 心你'),'literal');
+});

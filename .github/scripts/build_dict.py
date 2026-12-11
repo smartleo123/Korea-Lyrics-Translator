@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-SOURCE = "https://raw.githubusercontent.com/ongocompany/hanjahanja-dict/main/data/hanja-words.csv"
+SOURCE = "https://raw.githubusercontent.com/ongocompany/hanjahanja-dict/bedd7ebe1ac2fe2cb4e20aa5d107c986875d6390/data/hanja-words.csv"
 out = Path("public")
 out.mkdir(exist_ok=True)
 request = Request(SOURCE, headers={"User-Agent": "Korea-Lyrics-Translator/1.0"})

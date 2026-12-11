@@ -6,6 +6,7 @@ import {loadBenchmarkAnalyzer} from './analyzer.mjs';
 import {getDictionaryConverter} from '../src/krdict.js';
 import {compareRealLyricLine,emptyShadow,mergeShadow} from './real-lyric-sense.mjs';
 const catalog=JSON.parse(readFileSync(new URL('./song-catalog.json',import.meta.url),'utf8'));
+import {orderedSample} from './ordered-sample.mjs';
 import {selectSongs} from './song-split.mjs';
 const split=process.env.SONG_SPLIT||'development';
 const selected=selectSongs(catalog,{split,offset:Math.max(0,Number(process.env.SONG_OFFSET)||0),limit:Math.max(1,Math.min(catalog.length,Number(process.env.SONG_LIMIT)||20))});
@@ -30,11 +31,8 @@ try{
    row.trackId=result.track.id;
    if(!inspectLyricLanguage(result.lyrics).isKorean)throw Error('Not Korean lyrics');
    row.lyricsHash=hash(result.lyrics);
-   // Sample distinct original lines by stable hash, never copy lyrics into
-   // repository, CI logs, artifacts or public site.
-   const candidates=[...new Set(result.lyrics.split(/\r?\n/).map(s=>s.trim()).filter(s=>/[가-힣]/u.test(s)&&s.length>=4&&s.length<=120))];
-   row.availableLines=candidates.length;
-   const sample=candidates.sort((a,b)=>hash(song.id+a).localeCompare(hash(song.id+b))).filter(s=>!globalSeen.has(normalize(s))).slice(0,maxLines);
+   row.availableLines=result.lyrics.split(/\r?\n/).filter(line=>/[가-힣]/u.test(line)).length;
+   const sample=orderedSample(result.lyrics,song.id,maxLines,globalSeen);
    sample.forEach(s=>globalSeen.add(normalize(s)));
    if(!sample.length)throw Error('No unique Korean lines');
    row.sampled=sample.length;

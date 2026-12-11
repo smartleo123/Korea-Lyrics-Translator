@@ -30,7 +30,7 @@ jobs:
       - run: python3 -m unittest discover -s benchmark -p test_wiktionary.py
       - run: python3 -m unittest discover -s benchmark -p test_expanded_wiktionary.py
       - run: node --test tests/expanded-sense-rank.test.mjs
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Download open Wiktionary dataset
         run: curl --fail --location --retry 2 --max-time 180 https://kaikki.org/kowiktionary/raw-wiktextract-data.jsonl.gz -o /tmp/kowikt.jsonl.gz
       - run: python3 benchmark/extract-wiktionary.py /tmp/kowikt.jsonl.gz benchmark/results/wiktionary-index.json

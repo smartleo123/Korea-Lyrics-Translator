@@ -93,3 +93,20 @@ test('stalled browser translation falls back without blocking the lyric pipeline
  const r=await translateLines(['안녕'],{browserTimeoutMs:15,browserTranslator:{translate:()=>new Promise(()=>{})},fetcher:async()=>({ok:true,json:async()=>({responseStatus:200,responseData:{translatedText:'你好'}})})});
  assert.equal(r.rows[0].source,'MyMemory');
 });
+
+test('local mode continues using the browser through misses without remote requests',async()=>{
+ let remote=0;
+ const result=await translateLines(['일','이','삼','사'],{allowRemote:false,
+  browserTranslator:{translate:async text=>text==='사'?'第四行':''},
+  fetcher:async()=>{remote++;throw Error('unexpected');}});
+ assert.equal(remote,0);
+ assert.equal(result.rows[3].text,'第四行');
+});
+test('quota response stops remote calls while later browser translations remain eligible',async()=>{
+ let remote=0;
+ const r=await translateLines(['가','나','다'],{browserTranslator:{translate:async text=>text==='다'?'最後':''},
+  fetcher:async()=>{remote++;return {ok:true,json:async()=>({responseStatus:429})};}});
+ assert.equal(remote,1);
+ assert.equal(r.quotaExceeded,true);
+ assert.equal(r.rows[2].text,'最後');
+});

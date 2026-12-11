@@ -1,0 +1,72 @@
+name: Optional live corpus diagnostics
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build open Hanja dictionary
+        run: python3 .github/scripts/build_dict.py
+      - name: Build verified dictionary and inflection index
+        run: python3 scripts/build-krdict.py
+      - name: Copy Garu WASM model
+        run: node scripts/copy-model.mjs
+      - name: Evaluate live sentence translation (public test sentences only)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node benchmark/live-translation.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-translation
+          path: benchmark/results/live-translation.json
+          if-no-files-found: warn
+      - name: External Tatoeba sense diagnostic
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          python3 benchmark/fetch-tatoeba.py
+          node benchmark/external-sense.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-sense
+          path: |
+            benchmark/results/external-sense.json
+            benchmark/results/tatoeba-pairs.json
+          if-no-files-found: warn
+      - name: Train Korean-only weak-label sense ranker
+        continue-on-error: true
+        run: node benchmark/learned-sense.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learned-sense
+          path: benchmark/results/learned-sense.json
+          if-no-files-found: warn
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Real lyric browser diagnostic (no lyrics in artifacts)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/lyrics-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          SONG_SPLIT=development SONG_LIMIT=20 SONG_LINES=4 node benchmark/real-songs.mjs
+          SONG_SPLIT=validation SONG_LIMIT=12 SONG_LINES=4 node benchmark/real-songs.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-song-diagnostic
+          path: |
+            benchmark/results/real-songs.json
+            benchmark/results/real-songs-validation.json
+          if-no-files-found: warn

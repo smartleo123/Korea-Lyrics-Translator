@@ -1,6 +1,7 @@
+import {inferHanjaInContext} from './legacy-glossary.fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {COMMON_GLOSSARY,inferHanjaInContext} from '../src/glossary.js';
+import {COMMON_GLOSSARY} from '../src/glossary.js';
 test('native meanings are available while etymology remains separately determined',()=>{
  assert.equal(COMMON_GLOSSARY['눈물'],'眼淚');
  assert.equal(COMMON_GLOSSARY['기다리다'],'等待');

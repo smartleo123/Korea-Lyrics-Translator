@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
  deriveContextGloss,withoutPart,selectContextCandidates,
  enrichContextGlosses,restoreCachedContextGlosses,displayAnnotation
-} from '../src/contextual-meaning.js';
+} from '../benchmark/legacy-contrastive.mjs';
 const tok=(text,type='native',gloss='',extra={})=>({text,type,gloss,...extra});
 test('contrastive Chinese sentence delta extracts contextual meaning generically',()=>{
  const r=deriveContextGloss('我現在就想走，但有點遠','我現在就想走，但有點');

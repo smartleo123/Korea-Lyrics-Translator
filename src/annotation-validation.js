@@ -2,18 +2,13 @@
 // sentences fluently and DOES NOT return word-to-word alignment. A Chinese
 // word's absence from the sentence therefore cannot justify deleting it.
 // Instead, attach a non-destructive evidence hint for UI/tooltips.
-const CJK=/[\u3400-\u9fff]/g;
-function chineseText(text){return (String(text||"").match(CJK)||[]).join("");}
+import {phraseEvidence} from "./sense-selection.js";
+const CJK=/[㐀-鿿]/u;
 export function lexicalContextEvidence(gloss,sentence){
- const word=chineseText(gloss),line=chineseText(sentence);
- if(!word||!line)return "unavailable";
- if(line.includes(word))return "literal";
- // An overlap is only a loose signal, never a translation decision.
- if(word.length>1){
-  for(let i=0;i<word.length-1;i++){
-   if(line.includes(word.slice(i,i+2)))return "partial";
-  }
- }
+ if(!CJK.test(gloss||"")||!CJK.test(sentence||""))return "unavailable";
+ const score=phraseEvidence(gloss,sentence);
+ if(score>=100)return "literal";
+ if(score>0)return "partial";
  return "not-literal";
 }
 const hasOwn=(obj,key)=>Object.prototype.hasOwnProperty.call(obj,key);

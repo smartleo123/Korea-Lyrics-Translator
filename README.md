@@ -11,6 +11,8 @@
 - 支援自訂中文譯文、點擊修正詞義、全螢幕閱讀及字體調整。
 - 複製標註文字、下載 HTML 或 PDF。
 
+詞義修正預設只套用所選位置。選擇「所有歌曲」可儲存、匯出及匯入自訂詞表。在「中文譯文與翻譯隱私」可停用 MyMemory，整句和單字都適用。
+
 ## 技術與資料來源
 
 - 形態分析：[Garu](https://github.com/ongjin/garu)、[Kiwi](https://github.com/bab2min/Kiwi)（通過品質檢查才啟用，否則回退 Garu）。
@@ -21,10 +23,12 @@
 ## 本機開發
 
 ```bash
-npm install
+npm ci
+python3 scripts/build-krdict.py
 python3 .github/scripts/build_dict.py
 node scripts/copy-model.mjs
 npm test
+python3 -m unittest discover -s benchmark
 npm run build
 npx playwright install chromium
 npm run test:e2e

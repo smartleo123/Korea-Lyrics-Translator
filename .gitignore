@@ -6,3 +6,12 @@ benchmark/results/
 
 public/kiwi-model/
 public/kiwi-quality.json
+
+public/krdict/
+public/hanja-dict.json
+public/model.gmdl
+test-results/
+playwright-report/
+public/sense-quality.json
+public/revision.txt
+__pycache__/

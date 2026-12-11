@@ -465,7 +465,7 @@ test('free Korean dictionary fills missing words without overwriting Hanja',asyn
  await page.route('https://api.mymemory.translated.net/**',route=>route.fulfill({json:{
   responseStatus:200,responseData:{translatedText:'我看見一隻松鼠'}
  }}));
- await page.route('https://cdn.jsdelivr.net/gh/basickorean/**',route=>{
+ await page.route('**/krdict/**',route=>{
   return route.fulfill({json:{'다람쥐':[[['松鼠','一種小動物']]]}});
  });
  await page.goto('/');
@@ -480,7 +480,7 @@ test('free Korean dictionary fills missing words without overwriting Hanja',asyn
 test('word coverage reports missing and dictionary-sourced counts without AI alignment',async({page})=>{
  await page.route('https://api.mymemory.translated.net/**',route=>
    route.fulfill({json:{responseStatus:200,responseData:{translatedText:'松鼠'}}}));
- await page.route('https://cdn.jsdelivr.net/gh/basickorean/**',route=>
+ await page.route('**/krdict/**',route=>
    route.fulfill({json:{'다람쥐':[[['松鼠','小動物']]]}}));
  await page.goto('/');
  await expect(page.locator('#annotate')).toBeEnabled({timeout:30000});
@@ -497,7 +497,7 @@ test('annotating a sentence no longer invokes deleted-word retranslation',async(
   requests.push(new URL(route.request().url()).searchParams.get('q'));
   return route.fulfill({json:{responseStatus:200,responseData:{translatedText:'今天晚上要散步'}}});
  });
- await page.route('https://cdn.jsdelivr.net/gh/basickorean/**',route=>route.fulfill({json:{}}));
+ await page.route('**/krdict/**',route=>route.fulfill({json:{}}));
  await page.goto('/');
  await expect(page.locator('#annotate')).toBeEnabled({timeout:30000});
  await page.locator('#source').fill('오늘 밤 산책할 거야');
@@ -528,7 +528,7 @@ test('automatic browser sentence translator overrides MyMemory without a second 
   if(q==='자유를 좋아해')sentenceRequests++;
   return route.fulfill({json:{responseStatus:200,responseData:{translatedText:'舊的翻譯'}}});
  });
- await page.route('https://cdn.jsdelivr.net/gh/basickorean/**',route=>route.fulfill({json:{}}));
+ await page.route('**/krdict/**',route=>route.fulfill({json:{}}));
  await page.goto('/');
  await expect(page.locator('#annotate')).toBeEnabled({timeout:30000});
  await expect(page.locator('#enableBrowserTranslator')).toHaveCount(0);
@@ -543,7 +543,7 @@ test('mixed Latin+Hangul tokens keep Korean particles out of loanwords and allow
  await page.route('https://api.mymemory.translated.net/**',route=>route.fulfill({json:{
   responseStatus:200,responseData:{translatedText:'機器翻的初版譯文'}
  }}));
- await page.route('https://cdn.jsdelivr.net/gh/basickorean/**',route=>route.fulfill({json:{}}));
+ await page.route('**/krdict/**',route=>route.fulfill({json:{}}));
  await page.goto('/');
  await expect(page.locator('#annotate')).toBeEnabled({timeout:30000});
  await page.locator('#source').fill('Routine도 attitude까지');
@@ -559,4 +559,59 @@ test('mixed Latin+Hangul tokens keep Korean particles out of loanwords and allow
  await page.locator('#saveLineEdit').click();
  await expect(page.locator('#lineEditor')).not.toBeVisible();
  await expect(page.locator('.line-translation')).toHaveText('連生活習慣和態度都不同');
+});
+
+test('scoped corrections keep repeated words independent and privacy mode uses same-origin dictionary',async({page})=>{
+ const remote=[];
+ await page.route('https://api.mymemory.translated.net/**',route=>{remote.push(route.request().url());return route.abort();});
+ await page.addInitScript(()=>{Object.defineProperty(window,'Translator',{value:undefined,configurable:true});});
+ await page.goto('/');
+ await page.locator('summary').filter({hasText:'翻譯隱私'}).click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('다람쥐\n다람쥐');
+ await page.locator('#annotate').click();
+ const words=page.locator('#output .word').filter({hasText:'다람쥐'});
+ await expect(words.first()).toContainText('松鼠',{timeout:45000});
+ await words.first().click();
+ await expect(page.locator('#wordDetails')).toContainText('KRDICT 41447-1');
+ await expect(page.locator('#wordDetails')).toContainText('例句');
+ await page.locator('#editGloss').fill('第一處');
+ await page.locator('#saveEdit').click();
+ await expect(words.first()).toContainText('第一處');
+ await expect(words.nth(1)).toContainText('松鼠');
+ await words.nth(1).click();
+ await page.locator('#editScope').selectOption('global');
+ await page.locator('#editGloss').fill('個人詞義');
+ await page.locator('#saveEdit').click();
+ await expect(words.first()).toContainText('第一處');
+ await expect(words.nth(1)).toContainText('個人詞義');
+ await page.reload();
+ await page.locator('summary').filter({hasText:'翻譯隱私'}).click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('다람쥐');
+ await page.locator('#annotate').click();
+ await expect(words.first()).toContainText('個人詞義',{timeout:45000});
+ expect(remote).toEqual([]);
+});
+
+test('imports, exports and clears a personal glossary without changing unrelated storage',async({page})=>{
+ await page.goto('/');
+ await expect(page.locator('#annotate')).toBeEnabled();
+ await page.locator('summary').filter({hasText:'自訂詞表與快取'}).click();
+ const data={'눈':{type:'native',gloss:'眼睛'}};
+ await page.locator('#loadGlossary').setInputFiles({name:'words.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+ await expect(page.locator('#notice')).toContainText('已匯入 1 筆');
+ const downloaded=page.waitForEvent('download');
+ await page.locator('#saveGlossary').click();
+ const file=await downloaded;
+ const fs=await import('node:fs/promises');
+ expect(JSON.parse(await fs.readFile(await file.path(),'utf8'))['눈'].gloss).toBe('眼睛');
+ await page.evaluate(()=>localStorage.setItem('unrelated','keep'));
+ page.on('dialog',dialog=>dialog.accept());
+ await page.locator('#clearMtCache').click();
+ await expect(page.locator('#notice')).toContainText('已清除翻譯快取');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('korean-lyrics-custom-v1'))['눈'].gloss)).toBe('眼睛');
+ await page.locator('#clearGlossary').click();
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('korean-lyrics-custom-v1')))).toEqual({});
+ expect(await page.evaluate(()=>localStorage.getItem('unrelated'))).toBe('keep');
 });

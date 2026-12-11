@@ -86,3 +86,11 @@ The expanded corpus workflow additionally trains a generic listwise ranking mode
 ## Boundary-aware production matching and conservative model correction
 
 Chinese literal matches and bigrams cannot cross punctuation or newline boundaries. The previous dictionary picker remains available for paired 188-case reporting; no expected labels changed. KRDICT requests can fall back from jsDelivr to raw GitHub at the exact same pinned revision for Chinese and core shards only, within the original shared timeout. Custom test sources do not get a mirror. The hybrid experiment compares Korean-only heuristic and learned models on identical dictionary sense IDs (shared heuristic labels use deterministic first matching ID). Two models must agree with positive margin; a validation-only threshold, including no-op, is selected before evaluating legacy test and previously exposed fresh corpus. No model is enabled in production. This is a repeated weak-label diagnostic, not new blind human validation.
+
+## 發布驗收與資料更新
+
+`python3 scripts/build-krdict.py` 驗證固定版本的 KRDICT 壓縮檔 SHA-256，複製中文與韓文分片，並從動詞、形容詞的收錄活用形重建索引。網站按首音節下載所需分片，衍生索引沿用國立國語院 CC BY-SA 2.0 KR，部署目錄附有來源授權。更新詞典時應一起更新來源版本、雜湊及瀏覽器的分片路徑。
+
+執行 Pages 工作流程可重現完整驗收。Kiwi 與 Garu 使用相同的 178 題。接著依序執行 `node benchmark/sense.mjs`、`node benchmark/annotation.mjs`、`node benchmark/release-gate.mjs`。基準檔記錄重複曝光的測資雜湊，以及 e8b2f68 答對的題目 ID。任何一題退步、詞典漏載或原文保留失敗均阻擋發布。每次發布的 release-quality artifact 包含逐題退步、錯誤分類、Wilson 區間與配對檢定。這組數據僅描述既有診斷題。真實歌詞詞義準確率仍需獨立人工審核。
+
+外部服務、弱標籤模型和連續歌詞片段的研究測試可手動執行 Optional live corpus diagnostics。回退時，還原對應的程式與資料版本後推回 main，重新通過同一套發布驗收。

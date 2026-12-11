@@ -1,7 +1,7 @@
 // Verify verb/adjective inflections against attested Korean Basic Dictionary
 // form lists. This is a strictly optional, no-key fallback, not a conjugation
 // guesser or an AI word aligner. Morphology and dictionary evidence stay separate.
-import {dictionaryShard,dictionaryGloss,keyForLemma,getDictionaryConverter,DICTIONARY_BASE} from "./krdict.js";
+import {dictionaryShard,dictionaryGloss,keyForLemma,getDictionaryConverter,DICTIONARY_BASE,LOCAL_DICTIONARY} from "./krdict.js";
 export const CORE_BASE=DICTIONARY_BASE.replace("/shards/tr/zh/","/shards/core/");
 const HANGUL=/^[가-힣]+$/u;
 const VERB_POS=new Set(["동사","형용사"]);
@@ -31,7 +31,7 @@ export function hasChineseEvidence(gloss,sentence){
  return line.split(/[\p{P}\p{S}\r\n]+/u).some(clause=>clause.includes(word));
 }
 export async function recoverAttestedInflections(lines,translations=[],{
- fetcher=fetch,signal,converter,coreBase=CORE_BASE,translationBase=DICTIONARY_BASE,maxShards=16
+ fetcher=fetch,signal,converter,coreBase=CORE_BASE,translationBase=DICTIONARY_BASE,formBase=coreBase.startsWith(LOCAL_DICTIONARY)?LOCAL_DICTIONARY+"forms/":null,maxShards=16
 }={}){
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(let j=0;j<lines[i].length;j++){
@@ -45,7 +45,7 @@ export async function recoverAttestedInflections(lines,translations=[],{
  const keys=[...new Set(candidates.map(c=>keyForLemma(c.part.text)).filter(Boolean))].slice(0,maxShards);
  const cores=new Map();let failed=0;
  await Promise.all(keys.map(async key=>{
-  try{cores.set(key,await dictionaryShard(key,{baseUrl:coreBase,fetcher,signal}));}catch{failed++;}
+  try{cores.set(key,await dictionaryShard(key,{baseUrl:formBase||coreBase,fetcher,signal}));}catch{failed++;}
  }));
  if(signal?.aborted)return {matched:0,corrected:0,failed,checked:0,aborted:true};
  const convert=converter||await getDictionaryConverter().catch(()=>null);
@@ -58,10 +58,11 @@ export async function recoverAttestedInflections(lines,translations=[],{
   const cacheKey=key+":"+part.text;
   let forms=formsCache.get(cacheKey);
   if(!forms){
-   forms=candidatesForForm(cores.get(key),part.text);
+   forms=formBase?(cores.get(key)?.[part.text]||[]):candidatesForForm(cores.get(key),part.text);
    formsCache.set(cacheKey,forms);
   }
-  if(!forms.length)continue;
+  if(!Array.isArray(forms)||!forms.length)continue;
+  part.lemmaCandidates=forms;
   checked++;
   const sentence=convert(translations[i]?.text||"");
   const ranked=[];let unresolved=0;

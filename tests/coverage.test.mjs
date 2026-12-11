@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {completeUnannotatedKorean,countKoreanCoverage} from '../src/coverage.js';
-import {LYRIC_SURFACE_GLOSSARY} from '../src/glossary.js';
+import {LYRIC_SURFACE_GLOSSARY} from './legacy-glossary.fixture.mjs';
 test('reconstructs a word before MyMemory instead of translating morphology fragments',()=>{
  const original=[
   {text:'꾸준',type:'native',gloss:'',source:'pos'},

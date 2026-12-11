@@ -1,3 +1,4 @@
+import {releasedShard} from './release-dictionary.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {dictionaryShard,dictionaryGloss,legacyDictionaryGloss,previousDictionaryGloss,keyForLemma,getDictionaryConverter} from '../src/krdict.js';
 import {rankKoreanSenses,rankDiscriminativeSenses,validSense} from '../src/korean-sense.js';
@@ -14,7 +15,7 @@ const analyzer=await loadBenchmarkAnalyzer();
 for(const c of cases){
  let gloss='',previousGloss='',boundaryPrevious='',baseline='',candidate='',legacyCandidate='',frameCandidate='',occurrenceCandidate='',occurrenceReason='',oracle=false,definitionOracle=false,error=null;
  try{
-  const shard=await dictionaryShard(keyForLemma(c.lemma));
+  const shard=await dictionaryShard(keyForLemma(c.lemma),{fetcher:releasedShard});
   const candidates=(shard?.[c.lemma]||[]).flatMap(group=>Array.isArray(group)?group:[]).filter(row=>Array.isArray(row)&&typeof row[0]==='string');
   oracle=candidates.some(row=>senseOptions(row[0]).map(convert).filter(x=>validSense(x)&&x.length<=32).some(label=>c.acceptedContains.some(a=>label.includes(a))));
   definitionOracle=candidates.some(row=>c.acceptedContains.some(a=>convert(row[1]||'').includes(a)));
@@ -22,7 +23,7 @@ for(const c of cases){
   previousGloss=legacyDictionaryGloss(shard?.[c.lemma],convert,c.reference);
   gloss=dictionaryGloss(shard?.[c.lemma],convert,c.reference);
   boundaryPrevious=previousDictionaryGloss(shard?.[c.lemma],convert,c.reference);
-  const core=await dictionaryShard(keyForLemma(c.lemma),{baseUrl:DICTIONARY_BASE.replace('/tr/zh/','/core/')});
+  const core=await dictionaryShard(keyForLemma(c.lemma),{fetcher:releasedShard,baseUrl:DICTIONARY_BASE.replace('/tr/zh/','/core/')});
   const tokens=analyzer.analyze(c.source);
   const root=c.lemma.endsWith('다')?c.lemma.slice(0,-1):c.lemma;
   const pos=tokens.find(t=>t.text===root)?.pos;
@@ -54,7 +55,7 @@ writeFileSync('public/sense-quality.json',JSON.stringify({ranker:'discriminative
 
 // Separate live context from the reference. Gold is used only after prediction.
  // This is a repeated diagnostic set, never a blind or real-song accuracy claim.
- try{
+ if(process.env.LIVE_TRANSLATION==='1')try{
   const mt=await translateLines(unseen.map(c=>c.source),{limit:unseen.length});
   const liveRows=unseen.map((c,i)=>{
    const raw=mt.rows[i]?.text||'',context=raw?convert(raw):'',p=prepared.get(c.id);

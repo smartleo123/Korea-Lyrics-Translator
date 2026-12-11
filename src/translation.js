@@ -2,6 +2,7 @@
 // It supplies Chinese meaning, NOT etymology or Hanja. Never promotes a
 // machine translated entry into a confirmed native / Sino-Korean word.
 import {translationScheduler} from "./request-scheduler.js";
+export class TranslationQuotaError extends Error {}
 export const PROVIDER="MyMemory";
 export const DAILY_LIMIT=80;
 export const CACHE_KEY="korean-lyrics-mymemory-context-v3";
@@ -72,8 +73,11 @@ export async function translateOne(word,{fetcher=fetch,signal,timeoutMs=10000,ma
    // Start timeout only when this request is actually dispatched, not while queued.
    timer=setTimeout(()=>controller.abort(),timeoutMs);
    const response=await fetcher(url,{method:"GET",signal:controller.signal});
+   if(response.status===429)throw new TranslationQuotaError("MyMemory quota");
    if(!response.ok)throw new Error("翻譯 API HTTP "+response.status);
-   return extractTranslation(await response.json(),word,maxChars);
+   const payload=await response.json();
+   if(payload?.quotaFinished===true||Number(payload?.responseStatus)===429)throw new TranslationQuotaError("MyMemory quota");
+   return extractTranslation(payload,word,maxChars);
   },{signal:controller.signal});
  }finally{
   if(timer!==null)clearTimeout(timer);
@@ -93,9 +97,9 @@ export async function translateMissing(lines,{cache={},fetcher=fetch,signal,onIt
    const translation=await translateOne(query,{fetcher,signal});
    if(translation){cache[key]=translation;onItem(word,translation);done++;consecutiveFailures=0;}
    else {failed++;consecutiveFailures++;}
-  }catch(e){if(signal?.aborted)break;failed++;consecutiveFailures++;}
+  }catch(e){if(signal?.aborted)break;failed++;consecutiveFailures++;if(e instanceof TranslationQuotaError)stopped=true;}
   onProgress({attempted,total:requests.length,done,failed});
-  if(consecutiveFailures>=maxFailures){stopped=true;break;}
+  if(stopped||consecutiveFailures>=maxFailures){stopped=true;break;}
  }
  return {done,failed,total,attempted,skipped:Math.max(0,total-attempted),limited:total>requests.length,stopped};
 }

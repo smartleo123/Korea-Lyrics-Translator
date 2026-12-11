@@ -1,3 +1,4 @@
+import {releasedShard} from './release-dictionary.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {loadBenchmarkAnalyzer} from './analyzer.mjs';
 import {annotateLine} from '../src/engine.js';
@@ -14,7 +15,7 @@ const tokens=cases.map(c=>analyzer.analyze(c.source));
 let lines=cases.map((c,i)=>applyGaruLemmaGlosses(completeUnannotatedKorean(applyGrammarGlosses(annotateLine(c.source,tokens[i],new Map()),tokens[i],c.source)),tokens[i],COMMON_GLOSSARY));
 const contexts=cases.map(c=>({text:c.reference}));
 const quality=JSON.parse(readFileSync("public/sense-quality.json","utf8"));
-await fillDictionaryGlosses(lines,{contexts,koreanContext:quality.enabled===true,morphologies:tokens});
+await fillDictionaryGlosses(lines,{fetcher:releasedShard,contexts,koreanContext:quality.enabled===true,morphologies:tokens});
 lines=selectLineGlosses(lines,contexts);
 const rows=cases.map((c,i)=>{
  const parts=lines[i];const root=c.lemma.endsWith('다')?c.lemma.slice(0,-1):c.lemma;

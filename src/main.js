@@ -1,6 +1,16 @@
 import {Garu} from "garu-ko/browser";
 import {analyzeWithKiwi} from "./kiwi-client.js";
 let kiwiTokens=new Map();
+const garuTokens=new Map();
+function tokensForLine(input){
+ if(kiwiTokens.has(input))return kiwiTokens.get(input);
+ if(!garuTokens.has(input)){
+  const tokens=analyzer.analyze(input).tokens||[];
+  if(garuTokens.size>=256)garuTokens.delete(garuTokens.keys().next().value);
+  garuTokens.set(input,tokens);
+ }
+ return garuTokens.get(input);
+}
 import {annotateLine} from "./engine.js";
 import {applyGaruLemmaGlosses} from "./lemma-lookup.js";
 import {applyGrammarGlosses} from "./grammar-gloss.js";
@@ -30,8 +40,13 @@ helpDialog.addEventListener("click",event=>{
  if(event.target===helpDialog)helpDialog.close();
 });
 
+import {dictionaryDetail} from "./word-details.js";
+import {parseGlossary,bindGlossaryControls} from "./personal-glossary.js";
 const KEY="korean-lyrics-custom-v1";
-let custom={};try{const saved=JSON.parse(localStorage.getItem(KEY)||"{}");if(saved&&!Array.isArray(saved)&&typeof saved==="object")custom=saved;}catch{}
+let custom={};
+try{custom=parseGlossary(localStorage.getItem(KEY)||"{}");}catch{}
+const PRIVACY_KEY="korean-lyrics-local-translation";
+try{$("localTranslation").checked=localStorage.getItem(PRIVACY_KEY)==="true";}catch{}
 // Only explicit user overrides can bypass dictionary and morphology evidence.
 const overrides=()=>({...custom});
 let analyzer=null,hanja=new Map(),initialized=false,lines=[],translationController=null,renderSerial=0,showChinese=false,lineTranslations=[],songSearchController=null,lyricImportController=null;
@@ -135,7 +150,7 @@ function enhanceLine(parts,tokens=[],source=parts.map(p=>p.text).join("")){
 function analyzeLine(input){
  if(!input)return [];
  try{
-  const tokens=kiwiTokens.get(input)||analyzer.analyze(input).tokens||[];
+  const tokens=tokensForLine(input);
   return enhanceLine(annotateLine(input,tokens,hanja,overrides()),tokens,input);
  }catch(err){
   console.warn("Garu analysis failed",err);
@@ -182,6 +197,7 @@ output.addEventListener("keydown",event=>{
  if(lineEl&&output.contains(lineEl)){event.preventDefault();editLineTranslation(Number(lineEl.dataset.line));}
 });
 function draw(){
+  applyOccurrenceEdits();
   const input=$("source").value.replace(/\r\n?/g,"\n");
   const fragment=document.createDocumentFragment();
   const stats={hanja:0,native:0,loan:0,unknown:0,ambiguous:0};
@@ -262,6 +278,7 @@ async function render({translatorPromise=null}={}){
  translationController=controller;
  const serial=++renderSerial;
  const source=$("source").value.replace(/\r\n?/g,"\n");
+ if(source!==editedSource){occurrenceEdits.clear();editedSource=source;}
  if(!source.trim()){
   lines=[];lineTranslations=[];setLoading(false);output.replaceChildren();status.textContent="";message("");return;
  }
@@ -285,7 +302,7 @@ async function render({translatorPromise=null}={}){
   // Even with Chinese subtitles hidden, whole-song translations guide disambiguation.
   loadingDetail.textContent="逐行翻譯完整韓文句子…";
   const lineResult=await translateLines(koreanLines,{
-    provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,
+    allowRemote:!$("localTranslation").checked,provided:providedText,cache:lineCache,signal:controller.signal,browserTranslator,
     onProgress:({attempted,total})=>{
       if(!controller.signal.aborted&&serial===renderSerial)
         loadingDetail.textContent="語境翻譯中 "+attempted+" / "+total+"…";
@@ -326,7 +343,7 @@ async function render({translatorPromise=null}={}){
    if(quality.ok)koreanContext=(await quality.json()).enabled===true;
   }catch{}
   if(controller.signal.aborted||serial!==renderSerial)return;
-  const dictionaryResult=await fillDictionaryGlosses(lines,{koreanContext,morphologies:koreanLines.map(line=>{try{return kiwiTokens.get(line)||analyzer.analyze(line).tokens||[];}catch{return [];}}),signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
+  const dictionaryResult=await fillDictionaryGlosses(lines,{koreanContext,morphologies:koreanLines.map(line=>{try{return tokensForLine(line);}catch{return [];}}),signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
     if(!controller.signal.aborted&&serial===renderSerial)
       loadingDetail.textContent="開源詞典查詢中 "+completed+" / "+total+"…";
   }});
@@ -338,7 +355,7 @@ async function render({translatorPromise=null}={}){
   // Only words that remain without a contextual/dictionary gloss use
   // independent vocabulary MT. Never share this fallback across songs.
   const {total}=translationCandidates(lines,translations,80,{contexts:koreanLines});
-  if(total){
+  if(total&&!$("localTranslation").checked&&!lineResult.quotaExceeded){
     loadingDetail.textContent="正在補充尚未收錄的韓文詞義…";
     result=await translateMissing(lines,{
       cache:translations,contexts:koreanLines,signal:controller.signal,
@@ -397,6 +414,24 @@ $("lineEditForm")?.addEventListener("submit",event=>{
  draw();
  message("已更新第 "+(editingLineIndex+1)+" 行中文譯文。");
 });
+let editPosition;
+let editedSource="";
+const occurrenceEdits=new Map();
+function positionKey(i,j){
+ const offset=lines[i].slice(0,j).reduce((sum,part)=>sum+part.text.length,0);
+ return JSON.stringify([i,offset,lines[i][j].text]);
+}
+function applyOccurrenceEdits(){
+ if(!occurrenceEdits.size)return;
+ for(let i=0;i<lines.length;i++){
+  let offset=0;
+  lines[i]=lines[i].map(part=>{
+   const correction=occurrenceEdits.get(JSON.stringify([i,offset,part.text]));
+   offset+=part.text.length;
+   return correction?{text:part.text,lemma:part.lemma,lexicalPos:part.lexicalPos,...correction}:part;
+  });
+ }
+}
 const editorDialog=$("editor");
 editorDialog.addEventListener("click",event=>{
  if(event.target===editorDialog)editorDialog.close();
@@ -406,12 +441,24 @@ function edit(i,j){
   const w=lines[i]?.[j];
   if(!w)return;
   $("editWord").setCustomValidity("");
+  editPosition=[i,j];
+  $("editScope").value="once";
+  $("editWord").readOnly=true;
+  const definition=w.dictionaryEvidence?.options.find(item=>item.label===w.gloss)?.description;
+  $("wordDetails").textContent=[w.lemma?"原形 "+w.lemma:w.lemmaCandidates?.length?"候選原形 "+w.lemmaCandidates.join("、"):"",w.lexicalPos&&"詞性 "+w.lexicalPos,
+    w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
   $("editWord").value=w.text;$("editGloss").value=displayAnnotation(w)||"";
   $("editType").value=["hanja","native","loan","unknown"].includes(w.type)?w.type:"hanja";
   if(w.choices?.length) {
     $("editGloss").placeholder="漢字候選："+w.choices.join("／");
   } else $("editGloss").placeholder="例如：容恕";
   editorDialog.showModal();
+  const position=editPosition;
+  dictionaryDetail(w).then(detail=>{
+   if(!detail||editPosition!==position||!editorDialog.open)return;
+   $("wordDetails").textContent+=" · KRDICT "+detail.id+(detail.pos?" · "+detail.pos:"")+(detail.example?" · 例句 "+detail.example:"");
+  }).catch(()=>{});
+
 }
 $("editForm").addEventListener("submit",e=>{
   if(e.submitter?.value!=="save")return;
@@ -424,7 +471,15 @@ $("editForm").addEventListener("submit",e=>{
     return;
   }
   wordInput.setCustomValidity("");
-  custom[word]={type,gloss,source:"custom"};try{localStorage.setItem(KEY,JSON.stringify(custom));}catch{}
+  const key=positionKey(...editPosition);
+  if($("editScope").value==="once"){
+   occurrenceEdits.set(key,{type,gloss,source:"custom"});
+   draw();message("已修正這一處詞義："+word);return;
+  }
+  const updated={...custom,[word]:{type,gloss,source:"custom"}};
+  try{localStorage.setItem(KEY,JSON.stringify(updated));}
+  catch{e.preventDefault();message("瀏覽器無法儲存全域修正。");return;}
+  custom=updated;occurrenceEdits.delete(key);
   // Local correction must not start dozens of MyMemory calls again,
   // while preserving already-fetched KRDICT / attested-inflection glosses.
   const previousLines=lines;
@@ -555,7 +610,23 @@ function invalidateOutput(){
  if(readerDialog.open)readerDialog.close();
  message($("source").value.trim()?"歌詞內容已修改，請按「自動標註歌詞」以更新結果。":"");
 }
-$("source").addEventListener("input",()=>{lyricImportController?.abort();invalidateOutput();});
+$("source").addEventListener("input",()=>{lyricImportController?.abort();occurrenceEdits.clear();invalidateOutput();});
+$("localTranslation").addEventListener("change",()=>{
+ try{localStorage.setItem(PRIVACY_KEY,String($("localTranslation").checked));}catch{}
+ invalidateOutput();
+});
+bindGlossaryControls({
+ entries:()=>custom,download,message,
+ replace(next){
+  localStorage.setItem(KEY,JSON.stringify(next));
+  custom=next;invalidateOutput();
+ },
+ clearCache(){
+  invalidateOutput();
+  localStorage.removeItem(LINE_CACHE_KEY);localStorage.removeItem(CACHE_KEY);
+  lineCache=loadCache(localStorage,LINE_CACHE_KEY);translations=loadCache(localStorage,CACHE_KEY);
+ }
+});
 $("providedChinese").addEventListener("input",()=>{
  // Previously generated subtitles must not be shown/exported after edits.
  if(lines.length||!loading.hidden)invalidateOutput();

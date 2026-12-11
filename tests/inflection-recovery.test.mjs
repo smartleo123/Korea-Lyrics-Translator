@@ -54,3 +54,18 @@ test("simplified subtitle is normalized before checking inflection evidence",asy
  await recoverAttestedInflections(lines,[{text:"推开你"}],{fetcher:f,converter:x=>x.replaceAll("开","開"),coreBase:"https://normalized-inflection.test/core/",translationBase:"https://normalized-inflection.test/zh/"});
  assert.equal(lines[0][1].gloss,"推開");assert.equal(lines[0][1].type,"native");
 });
+
+test('reverse index finds attested forms with a different initial syllable',async()=>{
+ const calls=[];
+ const fetcher=async url=>{
+  calls.push(url);
+  return {ok:true,json:async()=>url.includes('/forms/')?{'도와':['돕다']}:{'돕다':[[['幫助','提供協助']]]}};
+ };
+ const lines=[[{text:'도와',type:'unknown',gloss:''}]];
+ const result=await recoverAttestedInflections(lines,[{text:'請幫助我'}],{
+  fetcher,converter:x=>x,formBase:'test/forms/',translationBase:'test/translated/'});
+ assert.equal(result.matched,1);
+ assert.deepEqual(lines[0][0].lemmaCandidates,['돕다']);
+ assert.equal(lines[0][0].lemma,'돕다');
+ assert.deepEqual(calls,['test/forms/b3c4.json','test/translated/b3d5.json']);
+});

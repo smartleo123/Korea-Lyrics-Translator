@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync} from 'node:fs';
+
+const json=path=>JSON.parse(readFileSync(path,'utf8'));
+const baseline=json('benchmark/release-baseline.json');
+for(const [name,expected] of Object.entries(baseline.files)){
+ const digest=createHash('sha256').update(readFileSync('benchmark/'+name)).digest('hex');
+ assert.equal(digest,expected,'Review dataset version before changing '+name);
+}
+const {rows,summary}=json('benchmark/results/sense.json');
+const annotation=json('benchmark/results/annotation.json').summary;
+const morphology=json('benchmark/results/morphology.json').summary;
+const previous=new Set(baseline.correct);
+const ids=new Set(rows.map(row=>row.id));
+assert.equal(ids.size,188);
+assert.equal(rows.length,188);
+assert.equal(summary.errors,0);
+assert.equal(summary.covered,188);
+const regressions=rows.filter(row=>previous.has(row.id)&&!row.pass).map(row=>row.id);
+const gains=rows.filter(row=>!previous.has(row.id)&&row.pass).map(row=>row.id);
+const n=rows.length,p=summary.passed/n,z=1.959963984540054;
+const center=(p+z*z/(2*n))/(1+z*z/n);
+const margin=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/(1+z*z/n);
+// Exact two-sided McNemar test for paired binary decisions on this fixed panel.
+const discordant=gains.length+regressions.length;
+let term=2**(-discordant),tail=term;
+for(let k=1;k<=Math.min(gains.length,regressions.length);k++){
+ term*= (discordant-k+1)/k;
+ tail+=term;
+}
+const report={revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
+ exposure:baseline.exposure,passed:summary.passed,total:n,wilson95:[center-margin,center+margin],
+ gains,regressions,mcnemarP:Math.min(1,2*tail),annotation,morphology,
+ misses:rows.filter(row=>!row.pass).map(row=>({id:row.id,category:row.oracle?'ranking':row.definitionOracle?'definition-only':'label-absent'}))};
+writeFileSync('benchmark/results/release.json',JSON.stringify(report,null,2));
+assert.deepEqual(regressions,[]);
+assert.equal(annotation.total,32);
+assert.equal(annotation.preserved,annotation.total);
+assert.equal(annotation.passed,32);
+assert.equal(morphology?.kiwi.total,178);
+assert.ok(morphology.kiwi.passed>=168);
+console.log(JSON.stringify({passed:report.passed,total:n,wilson95:report.wilson95,gains,regressions,mcnemarP:report.mcnemarP}));

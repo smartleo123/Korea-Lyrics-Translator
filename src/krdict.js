@@ -6,7 +6,8 @@ import {senseOptions,phraseEvidence,legacyPhraseEvidence} from "./sense-selectio
 import {collectDictionaryOptions,pickDictionaryOption,bestPriorLabel} from "./dictionary-evidence.js";
 export const DICTIONARY_SOURCE="https://github.com/basickorean/basickorean-vocab";
 export const DICTIONARY_REVISION="01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1";
-export const DICTIONARY_BASE="https://cdn.jsdelivr.net/gh/basickorean/basickorean-vocab@"+DICTIONARY_REVISION+"/shards/tr/zh/";
+export const LOCAL_DICTIONARY="./krdict/"+DICTIONARY_REVISION+"/";
+export const DICTIONARY_BASE=import.meta.env?.BASE_URL ? LOCAL_DICTIONARY+"shards/tr/zh/" : "https://cdn.jsdelivr.net/gh/basickorean/basickorean-vocab@"+DICTIONARY_REVISION+"/shards/tr/zh/";
 const SHARD_CACHE=new Map();
 // Bound the number of downloaded syllable groups held in memory. Entries are
 // promises, so concurrent lines share exactly one request per shard.
