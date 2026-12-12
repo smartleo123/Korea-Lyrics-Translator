@@ -73,5 +73,6 @@ console.log(report);
 assert.equal(stats.total,firstExample?23808:23797);
 assert.ok(stats.improved-stats.regressed>=1000);
 assert.ok(stats.improved>=5*stats.regressed);
-assert.ok(heldOut.current>heldOut.previous);
+assert.equal(heldOut.total,firstExample?4513:4511);
+assert.ok(heldOut.current>=(firstExample?2400:2310));
 assert.ok(heldOut.gains>=4*heldOut.losses);

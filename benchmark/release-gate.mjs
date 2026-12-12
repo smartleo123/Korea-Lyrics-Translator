@@ -36,8 +36,12 @@ const report={revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
 writeFileSync('benchmark/results/release.json',JSON.stringify(report,null,2));
 assert.deepEqual(regressions,[]);
 for(const id of ["h21","unseen-21-1"])assert.ok(rows.some(row=>row.id===id&&row.pass),id);
-assert.ok(summary.passed>=162);
-assert.ok(summary.unseen.passed>=52);
+assert.ok(summary.passed>=179);
+assert.ok(summary.unseen.passed>=55);
+const pipeline=json('benchmark/results/pipeline-coverage.json').summary;
+assert.equal(pipeline.total,188);
+assert.ok(pipeline.located>=185);
+assert.ok(pipeline.passed>=176);
 assert.equal(annotation.total,32);
 assert.equal(annotation.preserved,annotation.total);
 assert.equal(annotation.passed,32);

@@ -159,7 +159,10 @@ function analyzeLine(input){
 }
 function wordTooltip(w){
  if(w.source==="custom")return "已儲存的自訂詞義，點擊可修改";
+ if(w.dictionaryEvidence?.hanja&&w.gloss!==w.dictionaryEvidence.hanja)return "語境詞義，原漢字候選 "+w.dictionaryEvidence.hanja+"，點擊可修正";
  if(w.translationSource==="KRDICT-inflection")return "韓國語基礎詞典收錄的動詞活用與詞義，點擊可修正";
+ if(w.translationSource==="KRDICT-context")return "依韓國語基礎詞典的搭配與中文譯文推定，點擊可修正";
+ if(w.translationSource==="Wiktionary-context")return "依維基詞典的動詞與名詞搭配推定，點擊可修正";
  if(w.translationSource==="Wiktionary")return "維基詞典，詞性及中文譯文吻合，點擊可修正";
  if(w.translationSource==="KRDICT")return "韓國語基礎詞典（繁體中文詞義），點擊可修正";
  if(w.translationSource==="garu-compound")return "Garu 複合詞還原 + 內建詞義，點擊可修正";
@@ -226,7 +229,7 @@ function draw(){
         // Only display meanings that pass the current evidence filters.
         note.textContent="("+annotation+")";
         element.append(note);
-        if(["KRDICT","KRDICT-inflection","Wiktionary"].includes(w.translationSource))sourced++;
+        if(["KRDICT","KRDICT-inflection","KRDICT-context","Wiktionary","Wiktionary-context"].includes(w.translationSource))sourced++;
       }
       div.append(element);
       stats[w.type]=(stats[w.type]||0)+1;
@@ -447,7 +450,7 @@ function edit(i,j){
   $("editWord").readOnly=true;
   const definition=w.dictionaryEvidence?.options.find(item=>item.label===w.gloss)?.description;
   $("wordDetails").textContent=[w.lemma?"原形 "+w.lemma:w.lemmaCandidates?.length?"候選原形 "+w.lemmaCandidates.join("、"):"",w.lexicalPos&&"詞性 "+w.lexicalPos,
-    w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
+    w.dictionaryEvidence?.hanja&&"漢字候選 "+w.dictionaryEvidence.hanja,w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
   $("editWord").value=w.text;$("editGloss").value=displayAnnotation(w)||"";
   $("editType").value=["hanja","native","loan","unknown"].includes(w.type)?w.type:"hanja";
   if(w.choices?.length) {

@@ -12,3 +12,14 @@ export function secondaryGloss(lemma,pos,context,primary){
  if(phraseEvidence(primary,context)>=100&&!candidate.includes(primary))return '';
  return candidate;
 }
+
+// A short translation may use just one half of an attested two-character
+// synonym. Require the main gloss as the other half and an adjacent noun.
+export function linkedSecondaryGloss(lemma,pos,context,primary,anchor){
+ if(pos!=='VV'||!anchor||primary?.length!==1||!context||phraseEvidence(primary,context))return '';
+ const labels=dictionary.entries[lemma]?.verb||[];
+ const objects=dictionary.entries[anchor]?.noun||[];
+ const matches=labels.filter(l=>l.length===2&&l.endsWith(primary)&&
+  objects.some(noun=>context.includes(l[0]+noun)));
+ return matches.length===1?matches[0]:'';
+}

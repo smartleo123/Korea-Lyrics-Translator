@@ -1,3 +1,4 @@
+import {refineGloss} from './gloss-refinement.js';
 import {learnedExampleGloss} from './example-features.js';
 import {phraseEvidence,senseOptions} from './sense-selection.js';
 import {validSense} from './korean-sense.js';
@@ -24,7 +25,7 @@ export function contextSenses(core,tr,convert){
    const row=tr[i][j];
    if(!Array.isArray(row)||typeof row[0]!=='string')continue;
    const labels=senseOptions(row[0]).map(convert).filter(l=>validSense(l)&&l.length<=32&&/[㐀-鿿]/u.test(l));
-   if(labels.length)senses.push({id:entry.i+'-'+(j+1),labels,entryId:entry.i,pos:entry.p,definition:sense.d,examples:Array.isArray(sense.ex)?sense.ex:[]});
+   if(labels.length)senses.push({id:entry.i+'-'+(j+1),labels,description:convert(row[1]||""),entryId:entry.i,pos:entry.p,definition:sense.d,examples:Array.isArray(sense.ex)?sense.ex:[]});
   }
  }
  return senses;
@@ -83,10 +84,15 @@ export function resolveHomograph(part,evidence,context){
  const alternatives=nouns.filter(s=>!original.some(o=>o.entryId===s.entryId));
  const direct=nouns.flatMap(s=>s.labels.filter(l=>phraseEvidence(l,normalized)>=102));
  const supported=direct.length?new Set(direct).size===1?direct[0]:'':synonymSupport(nouns,normalized);
- const conflict=original.length&&alternatives.some(s=>s.labels.includes(supported))&&
-  !original.some(s=>s.labels.includes(supported))&&!phraseEvidence(hanja,normalized);
- return {...part,type:conflict?'ambiguous':'hanja',gloss:conflict?supported:hanja,
-  choices:conflict?[hanja]:undefined,translationSource:conflict?'KRDICT':undefined,
+ const literal=direct.length>0&&supported;
+ const otherEntry=alternatives.some(s=>s.labels.includes(supported))&&!original.some(s=>s.labels.includes(supported));
+ const conflict=otherEntry&&(original.length>0||(literal&&new Set(nouns.map(s=>s.entryId)).size>1));
+ // A gloss may also be a translation of the same Hanja, not a new spelling.
+ const sameEntry=literal&&original.some(s=>s.labels.includes(supported));
+ const useMeaning=(conflict||sameEntry)&&!phraseEvidence(hanja,normalized);
+ const refined=useMeaning&&refineGloss(supported,normalized,{lemma:evidence.lemma,pos:'NNG',senses:nouns});
+ return {...part,type:useMeaning&&conflict?'ambiguous':'hanja',gloss:useMeaning?(refined||supported):hanja,
+  choices:useMeaning&&conflict?[hanja]:undefined,translationSource:useMeaning?(refined?'KRDICT-context':'KRDICT'):undefined,
   dictionaryEvidence:{...evidence,context}};
 }
 

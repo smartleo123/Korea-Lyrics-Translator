@@ -648,3 +648,20 @@ test('secondary dictionary follows subtitle edits and restores the original sour
  await expect(word).toHaveCount(0);
  await expect(page.locator('#output .word').filter({hasText:'열어요'})).toContainText('開');
 });
+
+test('contextual labels distinguish noun and verb senses and retain Hanja evidence',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ const source=['해가 떠요','물에 떠요','마음이 설레요','정신을 잃었다','거리를 걸어요'];
+ await page.locator('#source').fill(source.join('\n'));
+ await page.locator('#providedChinese').fill(['太陽升起','漂浮在水面','心動','失去意識','走在街道上'].join('\n'));
+ await page.locator('#annotate').click();
+ const lines=page.locator('#output .lyric-line');
+ await expect(lines).toHaveCount(source.length,{timeout:45000});
+ for(const [i,label] of ['升起','漂浮','心動','意識','街道'].entries()){
+  await expect(lines.nth(i).locator('.gloss').filter({hasText:label})).toHaveCount(1,{timeout:15000});
+ }
+ await expect(lines.nth(3).locator('.word').first()).toHaveAttribute('title',/精神/);
+});

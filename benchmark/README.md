@@ -105,6 +105,13 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 
 ### 韓文例句排序與第二詞典
 
-執行 `node benchmark/example-validation.mjs --refit` 可重訓並比對正式版 27 個權重。排除固定 188 題的詞根後，依 splitLemma 分組。只用 train 組各義項的末例訓練，按詞根平衡權重，特徵只計算韓文詞形、鄰詞與定義的重疊。候選相差不到 1.5 分或中文已有支持時保留原判。`--first` 改用首例評估。兩次的 heldOut 欄位只統計 test 詞根，測試句會從各候選例句移除。兩組題目共用詞根，不能相加當成獨立測試。此指標已提供原形，測量詞典義項辨識，無法直接估計整首歌詞的正確率。
+執行 `node benchmark/example-validation.mjs --refit` 可重訓並比對正式版 54 個權重。排除固定 188 題的詞根後，依 splitLemma 分組。只用 train 組各義項的末例訓練，按詞根平衡權重，特徵只計算韓文詞形、鄰詞與定義的重疊。候選相差不到 1.1 分或中文已有支持時保留原判。`--first` 改用首例評估。兩次的 heldOut 欄位只統計 test 詞根，測試句會從各候選例句移除。兩組題目共用詞根，不能相加當成獨立測試。此指標已提供原形，測量詞典義項辨識，無法直接估計整首歌詞的正確率。
 
 依序執行 secondary-dictionary 工作流程的 extract-wiktionary.py、expand-wiktionary.py，再執行 `node scripts/compact-wiktionary.mjs`。韓文及中文維基詞典資料經 Kaikki 整理，來源、雜湊與 CC BY-SA 4.0 授權記錄在 src/wiktionary.json。上游資料會更新，重建前請核對版本。補充詞義限相同詞性、繁中譯文連續吻合且唯一的候選，保留已有明確支持的多字主詞義。
+
+### 語境詞義與整體流程
+
+- 執行 `node scripts/build-gloss-links.mjs` 從本機 KRDICT 分片重建 src/gloss-links.json。資料來自韓國國立國語院韓國語基礎詞典（basickorean-vocab，CC BY-SA 2.0 KR），保留來源版本。程式從韓文定義、複合詞、中文同義詞與反覆出現的釋義片段整理搭配，未讀取評分答案。
+- `KRDICT-context` 和 `Wiktionary-context` 表示由詞典及整句譯文推定的用法。動詞搭配只取相鄰名詞，重複的動詞不跨位置借用線索。漢字候選保留在詞彙詳情。中文斷詞由 Intl.Segmenter 提供，缺少此功能時只使用其他證據。
+- `node benchmark/pipeline-coverage.mjs` 會用 Kiwi、漢字詞典、活用還原、韓中詞典和題目提供的中文譯文跑完 188 句。按韓文詞根的位置核對輸出，另列無法唯一定位的題目。這項診斷與給定原形的 sense.mjs 分開計分，均不包含即時整句機譯品質。固定題目已多次用於開發，不是盲測。
+- 詞典首例與末例驗證不使用中文譯文。排序模型會比較助詞格位、去除助詞後的近似詞幹與相鄰音節，短句須有定義佐證。這些特徵只用於排序，不改寫韓文原文或查詢原形。
