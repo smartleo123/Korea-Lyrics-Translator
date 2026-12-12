@@ -1,18 +1,29 @@
 """Train a small shared sense scorer on masked Korean dictionary examples.
 Run from the repo root after node benchmark/example-validation.mjs --export-train.
+For --usage, first run node benchmark/usage-export.mjs.
 Only training and development rows are exported. No headwords, labels or
 candidate positions are passed to the network as input features.
 """
 import os
 os.environ["OPENBLAS_NUM_THREADS"]="1"
 os.environ["OMP_NUM_THREADS"]="1"
+import argparse
 import json
 from collections import Counter
 from pathlib import Path
 import numpy as np
 
-data=json.loads(Path("benchmark/results/context-training.json").read_text())
-rows=data["rows"]
+parser = argparse.ArgumentParser()
+parser.add_argument("--usage", action="store_true", help="train with three example positions and grammar features")
+usage = parser.parse_args().usage
+folder = Path("benchmark/results")
+if usage:
+    rows = json.loads((folder / "usage-training.json").read_text())
+    epochs, output = 12, "rotation12.json"
+else:
+    data = json.loads((folder / "context-training.json").read_text())
+    rows = data["rows"]
+    epochs, output = 15, "net15.json"
 assert {r["split"] for r in rows}=={"train","validation"}
 train=[r for r in rows if r["split"]=="train"]
 dev=[r for r in rows if r["split"]=="validation"]
@@ -20,7 +31,7 @@ assert not {r["lemma"] for r in train}&{r["lemma"] for r in dev}
 print(len(train),len(dev))
 frequency=Counter(r["lemma"] for r in train)
 rng=np.random.default_rng(1127)
-dims=[len(data["weights"]),16,8,1]
+dims=[len(train[0]["features"][0]),16,8,1]
 params=[]
 for n,m in zip(dims,dims[1:]):
     params.extend([rng.normal(0,(2/(n+m))**.5,(n,m)),np.zeros(m)])
@@ -40,7 +51,7 @@ def forward(x):
 
 X,groups,starts,gold,_=pack(dev)
 base=np.array([r["base"] for r in dev])
-linear=X@np.array(data["weights"])
+baseline=np.hstack([row["old"] for row in dev]) if usage else X@np.array(data["weights"])
 def check(score):
     pairs=np.array([np.argsort(-s,kind="stable")[:2] for s in np.split(score,starts[1:])])
     best,second=pairs.T
@@ -71,13 +82,12 @@ def update(batch,t):
 m=[np.zeros_like(p) for p in params]
 v=[np.zeros_like(p) for p in params]
 t=0
-check(linear)
-for epoch in range(1,16):
+check(baseline)
+for epoch in range(1,epochs+1):
     order=rng.permutation(len(train))
     for start in range(0,len(train),256):
         t+=1
         update([train[i] for i in order[start:start+256]],t)
-    if epoch==15:
-        print("epoch",epoch)
-        check(forward(X)[2])
-        Path('benchmark/results/net'+str(epoch)+'.json').write_text(json.dumps([a.T.round(5).tolist() for a in params],separators=(',',':'))+'\n')
+print("epoch",epochs)
+check(forward(X)[2])
+(folder / output).write_text(json.dumps([a.T.round(5).tolist() for a in params],separators=(',',':'))+'\n')

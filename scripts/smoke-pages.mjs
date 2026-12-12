@@ -29,5 +29,9 @@ try{
  await page.locator('#annotate').click();
  await page.locator('#output [data-translation-source="KRDICT-figurative"]').filter({hasText:'巨星'}).waitFor();
  await page.locator('#output .word').filter({hasText:'별(星星)'}).waitFor();
- console.log('Verified revision, analyzer, dictionary, and distinct stanza readings on '+base.href);
+ await page.locator('#source').fill('사랑의 노래\n\n모자를 쓰고');
+ await page.locator('#annotate').click();
+ await page.locator('#output [data-translation-source="KRDICT-grade"]').filter({hasText:'사랑(愛)'}).waitFor();
+ await page.locator('#output [data-translation-source="KRDICT-object"]').filter({hasText:'쓰고(戴)'}).waitFor();
+ console.log('Verified revision, analyzer, dictionary, stanza, homograph and object readings on '+base.href);
 }finally{await browser.close();}

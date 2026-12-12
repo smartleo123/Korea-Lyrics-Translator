@@ -80,6 +80,6 @@ writeFileSync('benchmark/results/figurative-'+split+'.json',JSON.stringify(repor
 assert.ok(report.pairs>=50);
 if(split==='test'){
  assert.equal(report.hash,'167462c8e27bfbb503470162cb2fcee5a973389bd3cf9ec74b18c51714ddb5ff');
- assert.ok(report.withTopics.figurative>=25&&report.withTopics.literal>=31);
- assert.ok(report.withTopics.both>=13&&report.withTopics.falseAlarms<=10);
+ assert.ok(report.withTopics.figurative>=25&&report.withTopics.literal>=37);
+ assert.ok(report.withTopics.both>=18&&report.withTopics.falseAlarms<=9);
 }

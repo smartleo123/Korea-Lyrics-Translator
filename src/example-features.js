@@ -1,3 +1,5 @@
+import usageWeights from './usage-weights.json' with {type:'json'};
+import {usageProfiles} from './usage-profile.js';
 import weights from './context-weights.json' with {type:'json'};
 // Compare Korean usage without exposing the lemma identity or dictionary order
 // to the model. Within-word bigrams stop at punctuation.
@@ -94,8 +96,8 @@ export const exampleWeights=[0.18422,0.04065,-0.03083,-0.0513,0.08687,0.00753,0.
 // Two hidden layers score each candidate independently. They see only
 // overlap and cosine features, never labels, lemma IDs or dictionary order.
 const dot=(w,x)=>w.reduce((sum,value,i)=>sum+value*x[i],0);
-export function neuralScore(features){
- const [w1,b1,w2,b2,w3,b3]=weights;
+export function neuralScore(features,model=weights){
+ const [w1,b1,w2,b2,w3,b3]=model;
  const h=w1.map((row,i)=>Math.tanh(dot(row,features)+b1[i]));
  const z=w2.map((row,i)=>Math.tanh(dot(row,h)+b2[i]));
  return dot(w3[0],z)+b3[0];
@@ -115,12 +117,28 @@ export function exampleDecision(senses,lemma,source,{linear=false}={}){
  return {sense:best.sense,margin:best.score-ranked[1].score,definitionHit:best.definitionHit};
 }
 
+export function usageDecision(senses,lemma,source,prior){
+ if(senses.length<2||!source)return null;
+ const extra=usageProfiles(senses,lemma,source);
+ const ranked=exampleFeatures(senses,lemma,source).map(({features},i)=>({
+  sense:senses[i], score:neuralScore(features.concat(extra[i]),usageWeights)
+ })).sort((a,b)=>b.score-a.score);
+ const [best,runner]=ranked;
+ // Compare with the strongest sense consistent with the existing label.
+ const previous=ranked.find(r=>r.sense.labels.includes(prior));
+ const margin=best.score-runner.score;
+ const advantage=previous?best.score-previous.score:0;
+ return {sense:best.sense,margin,advantage};
+}
+
 export function learnedExampleGloss(senses,lemma,source,prior,fragment=false){
- // The network was trained on complete sentences. Keep the calibrated
- // linear model for split predicates and very short fragments.
+ // A split sentence does not have a reliable grammatical profile.
  const linear=fragment||(source?.match(/[가-힣]+/gu)||[]).length<3;
- const best=exampleDecision(senses,lemma,source,{linear});
- if(!best||best.margin<(linear?0.9:0.93)||best.sense.labels.includes(prior))return prior;
+ const best=linear?exampleDecision(senses,lemma,source,{linear}):usageDecision(senses,lemma,source,prior);
+ if(!best||best.sense.labels.includes(prior))return prior;
+ const confident=linear?best.margin>=0.9:
+  best.margin>=0.75||(best.margin>=0.25&&best.advantage>=1.65);
+ if(!confident)return prior;
  // A shared label cannot uniquely identify the selected sense.
  const unique=best.sense.labels.find(label=>!senses.some(other=>other!==best.sense&&other.labels.includes(label)));
  return unique||prior;

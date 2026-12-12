@@ -26,7 +26,9 @@ export function contextSenses(core,tr,convert){
    const row=tr[i][j];
    if(!Array.isArray(row)||typeof row[0]!=='string')continue;
    const labels=senseOptions(row[0]).map(convert).filter(l=>validSense(l)&&l.length<=32&&/[㐀-鿿]/u.test(l));
-   if(labels.length)senses.push({id:entry.i+'-'+(j+1),labels,description:convert(row[1]||""),entryId:entry.i,pos:entry.p,definition:sense.d,examples:Array.isArray(sense.ex)?sense.ex:[]});
+   if(labels.length)senses.push({id:entry.i+'-'+(j+1),labels,description:convert(row[1]||""),entryId:entry.i,pos:entry.p,
+    level:entry.lv,pattern:typeof sense.ptn==='string'?sense.ptn:'',
+    forms:Array.isArray(entry.fm)?entry.fm:[],definition:sense.d,examples:Array.isArray(sense.ex)?sense.ex:[]});
   }
  }
  return senses;

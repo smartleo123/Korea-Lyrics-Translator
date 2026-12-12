@@ -1,6 +1,6 @@
 # Korean → Traditional Chinese alignment A/B benchmark
 
-[跨行語境與同義詞評分](line-break-results.md) · [韓文語境、動詞與慣用語測試結果](korean-context-results.md)
+[句型與同音詞比較](usage-results.md) · [跨行語境與同義詞評分](line-break-results.md) · [韓文語境、動詞與慣用語測試結果](korean-context-results.md)
 
 Benchmark of **Gemini structured JSON**, **Gemini + LexiAlign**, and **local SimAlign** using *identical pre-tokenized Korean and Traditional Chinese sentences*. This is not a replacement translation service. The existing GitHub Pages app is unchanged.
 
@@ -107,11 +107,11 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 
 ### 韓文例句排序與第二詞典
 
-執行 `node benchmark/example-validation.mjs --refit` 可重訓並比對正式版 102 個權重。排除固定 188 題的詞根後，依 splitLemma 分組。只用 train 組各義項的末例訓練，按詞根平衡權重，特徵只計算韓文詞形、鄰詞與定義的重疊。一般句子使用 40% 線性模型與 60% 神經網路，分差門檻 0.93。少於三個韓文詞、句首述詞或跨行片段採線性模型，分差門檻 0.90。已有中文支持時保留原判。`--first` 改用首例評估。兩次的 heldOut 欄位只統計 test 詞根，測試句會從各候選例句移除。兩組題目共用詞根，不能相加當成獨立測試。此指標已提供原形，測量詞典義項辨識，無法直接估計整首歌詞的正確率。
+執行 `node benchmark/example-validation.mjs --refit` 可重訓並比對正式版 102 個權重。排除固定 188 題的詞根後，依 splitLemma 分組。只用 train 組各義項的末例訓練，按詞根平衡權重，特徵只計算韓文詞形、鄰詞與定義的重疊。一般句子使用 144 項特徵的新模型。先前的混合模型保留用於交叉檢查與詞典比喻義判斷。少於三個韓文詞、句首述詞或跨行片段採線性模型，分差門檻 0.90。已有中文支持時保留原判。`--first` 改用首例評估。兩次的 heldOut 欄位只統計 test 詞根，測試句會從各候選例句移除。兩組題目共用詞根，不能相加當成獨立測試。此指標已提供原形，測量詞典義項辨識，無法直接估計整首歌詞的正確率。
 
 依序執行 secondary-dictionary 工作流程的 extract-wiktionary.py、expand-wiktionary.py，再執行 `node scripts/compact-wiktionary.mjs`。韓文及中文維基詞典資料經 Kaikki 整理，來源、雜湊與 CC BY-SA 4.0 授權記錄在 src/wiktionary.json。上游資料會更新，重建前請核對版本。補充詞義限相同詞性、繁中譯文連續吻合且唯一的候選，保留已有明確支持的多字主詞義。
 
-模型重建方式、段落評估、比喻義與誤判統計見 [段落與比喻測試](stanza-results.md)。建置詞典後執行 `node scripts/build-topics.mjs` 以產生網站和評估共用的索引。
+新模型重建方式與完整流程比較見 [句型與同音詞比較](usage-results.md)。舊模型、段落評估、比喻義與誤判統計見 [段落與比喻測試](stanza-results.md)。建置詞典後執行 `node scripts/build-topics.mjs` 以產生網站和評估共用的索引。
 
 ### 語境詞義與整體流程
 

@@ -1,5 +1,5 @@
 import {topicTerms} from './topic-terms.js';
-import {exampleDecision} from './example-features.js';
+import {exampleDecision,usageDecision} from './example-features.js';
 import {posMap} from './korean-sense.js';
 
 const figurative=s=>s.definition?.includes('(비유적으로)')||/^[(（]喻義[)）]/u.test(s.description);
@@ -75,7 +75,56 @@ function rank(senses,lemma,topics,index,line){
  }).sort((a,b)=>b.score-a.score);
 }
 
-function choose(part,line,index,topics,context,score){
+// Use the learner grade only to break a weak initial homograph choice.
+// A missing grade is unknown, not a strict ordering between rare senses.
+function basicNoun(senses,part,current){
+ const e=part.dictionaryEvidence;
+ const spelling=e.hanja&&e.hanja===current&&!senses.some(s=>s.labels.includes(current));
+ if(e.preference||(!spelling&&(e.pos!=='NNG'||part.translationSource!=='KRDICT'||!senses[0]?.labels.includes(current))))return null;
+ const grade=s=>/^[123]급$/u.test(s.level)?Number(s.level[0]):Infinity;
+ const min=Math.min(...senses.map(grade));
+ if(!Number.isFinite(min))return null;
+ const basic=senses.filter(s=>grade(s)===min);
+ const ids=new Set(basic.map(s=>s.entryId));
+ if(ids.size!==1||!basic[0].entryId||ids.has(senses[0].entryId)||figurative(basic[0]))return null;
+ // Protect an attested adjacent pair even on very short lines.
+ const tokens=e.source?.split(/\s+/u)||[];
+ const index=tokens.findIndex(w=>w.startsWith(e.lemma));
+ if(index<0||tokens.filter(w=>w.startsWith(e.lemma)).length!==1)return null;
+ const pairs=[tokens.slice(Math.max(0,index-1),index+1),tokens.slice(index,index+2)]
+  .filter(pair=>pair.length===2&&pair.every(w=>/^[가-힣]+$/u.test(w))).map(pair=>pair.join(' '));
+ if(senses.some(s=>!ids.has(s.entryId)&&s.examples.some(text=>pairs.some(pair=>text.includes(pair)))))return null;
+ return basic[0];
+}
+
+// Check the actual object and its case marker before preferring a
+// transitive sense. A compound suffix alone cannot displace an already
+// compatible meaning. Never join separate lines or use a predicted gloss.
+function objectSense(e,senses,part,parts,topics){
+ const {frame}=e;
+ if(e.pos!=='VV'||!frame||frame.continued||!/[을를]$/u.test(frame.surface))return null;
+ const verbs=senses.filter(s=>/\d+[을를]/u.test(s.pattern));
+ if(!verbs.length)return null;
+ const matching=verbs.filter(s=>s.labels.includes(part.gloss));
+ const direct=verbs.filter(s=>s.examples.some(text=>text.split(/\s+/u).includes(frame.surface)));
+ if(direct.length)return direct.length===1?direct[0]:null;
+ if(matching.length)return null;
+ const compounds=verbs.filter(s=>s.examples.some(text=>text.split(/\s+/u).some(w=>w.endsWith(frame.surface))));
+ if(compounds.length)return compounds.length===1?compounds[0]:null;
+ // The noun example must attest the complete pair. A distinctive word
+ // in its definition must also identify a unique verb definition.
+ const nouns=parts.filter(p=>p.dictionaryEvidence?.lemma===frame.anchor);
+ if(nouns.length!==1||nouns[0].source==='custom')return null;
+ const pair=frame.surface+' '+part.text;
+ const attested=(nouns[0].dictionaryEvidence.senses||[]).filter(s=>s.pos==='명사'&&
+  s.examples.some(text=>text.split(/[^가-힣 ]/u).some(clause=>(' '+clause+' ').includes(' '+pair+' '))));
+ if(attested.length!==1)return null;
+ const cues=terms(attested[0].definition,topics);
+ const linked=verbs.filter(s=>[...terms(s.definition,topics)].some(w=>cues.has(w)&&topics[w][0]>=3));
+ return linked.length===1?linked[0]:null;
+}
+
+function choose(part,line,index,topics,context,score,parts){
  const e=part.dictionaryEvidence;
  if(!e?.senses?.length||part.source==='custom'||part.idiom?.show||part.unverifiedGloss)return null;
  const category=posMap[e.pos]||(e.hanja?'명사':null);
@@ -88,7 +137,16 @@ function choose(part,line,index,topics,context,score){
  // Describe the dictionary sense, without claiming author intent.
  const existing=matching.length===1&&figurative(matching[0])?info(matching[0],current):null;
  if(!index||senses.length<2||!current||part.type==='loan'||e.frame?.continued)return existing;
- if(score(current,context)>0||e.preference?.strong||part.translationSource?.startsWith('Wiktionary'))return existing;
+ if(score(current,context)>0||part.translationSource?.startsWith('Wiktionary'))return existing;
+ const anchored=context&&senses.some(s=>s.labels.some(l=>score(l,context)>=102));
+ if(!anchored&&e.frame){
+  const verb=objectSense(e,senses,part,parts,topics);
+  if(verb&&(!e.preference?.strong||e.preference.sense===verb)&&!verb.labels.includes(current)){
+   const label=verb.labels.find(l=>/^[㐀-鿿]{1,10}$/u.test(l));
+   if(label)return {...info(verb,label),reason:'object',object:e.frame.surface};
+  }
+ }
+ if(e.preference?.strong)return existing;
  const ranked=rank(senses,e.lemma,topics,index,line);
  const {sense,cues,score:best}=ranked[0];
  const direct=cues.filter(c=>c.direct);
@@ -101,6 +159,21 @@ function choose(part,line,index,topics,context,score){
    (cues.length>=2||(distinctive&&(!local||figurative(sense))))&&
    (local||(!conflicting&&(direct.length>=2||distinctive)));
  if(!reliable){
+  const specificLabel=sense=>sense.labels.find(l=>/^[㐀-鿿]{1,10}$/u.test(l)&&!senses.some(s=>s!==sense&&s.labels.includes(l)));
+  const untranslated=e.hanja&&current===e.hanja&&matching.length!==1;
+  if(!anchored&&e.source&&!e.fragment&&(untranslated||existing)){
+   const next=usageDecision(senses,e.lemma,e.source,current);
+   if(next&&next.margin>=.9&&!figurative(next.sense)){
+    const legacy=exampleDecision(senses,e.lemma,e.source);
+    const label=specificLabel(next.sense);
+    if(label&&legacy?.sense===next.sense)return {...info(next.sense,label),reason:'consensus'};
+   }
+  }
+  if(!anchored&&!existing&&(!direct.length||best<2)){
+   const fallback=basicNoun(senses,part,current);
+   const label=fallback&&specificLabel(fallback);
+   if(label)return {...info(fallback,label),reason:'grade'};
+  }
   // An explicit figurative tag alone does not prove a figurative use.
   // Ask the usage model to distinguish it from competing literal readings.
   if(existing||context||!senses.some(figurative)||!e.source||e.fragment)return existing;
@@ -128,7 +201,7 @@ export function applyStanzaSenses(lines,translations,topics,joinLines,score){
  const indices=topics?indexStanzas(lines,topics,joinLines):[];
  return lines.map((parts,i)=>parts.map(part=>{
   const ctx=translations[i]?.text||'';
-  const semantic=choose(part,i,indices[i],topics,ctx,score);
+  const semantic=choose(part,i,indices[i],topics,ctx,score,parts);
   if(semantic)return {...part,semantic};
   if(!part.semantic)return part;
   const clean={...part};

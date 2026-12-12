@@ -67,6 +67,8 @@ jobs:
           node benchmark/example-validation.mjs --refit
           node benchmark/example-validation.mjs --first
           node benchmark/fresh-predicates.mjs
+          node benchmark/interior-usage.mjs
+          node benchmark/interior-usage.mjs --predicates
           node scripts/build-idioms.mjs
           git diff --exit-code --stat -- src/idioms.json
           node benchmark/idiom-coverage.mjs
@@ -90,6 +92,7 @@ jobs:
             benchmark/results/line-breaks.json
             benchmark/results/synonyms.json
             benchmark/results/predicates.json
+            benchmark/results/interior-*.json
             benchmark/results/idioms.json
             benchmark/results/split-idioms.json
             benchmark/results/stanzas-test.json

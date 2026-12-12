@@ -1,0 +1,77 @@
+// Mask each interior usage in every candidate before querying a shard.
+// Only aggregate counts are persisted. Classification uses the visible gloss.
+import {readFileSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {getDictionaryConverter,DICTIONARY_REVISION} from '../src/krdict.js';
+import {runPanel} from './panel-runner.mjs';
+import {contextSenses} from '../src/context-ranker.js';
+import {splitLemma} from './rank-training.mjs';
+import {loadBenchmarkAnalyzer} from './analyzer.mjs';
+import {releasedShard} from './release-dictionary.mjs';
+import {displayAnnotation} from '../src/contextual-meaning.js';
+import assert from 'node:assert/strict';
+const convert=await getDictionaryConverter(),analyzer=await loadBenchmarkAnalyzer();
+assert.equal(analyzer.name,'Kiwi');
+const predicates=process.argv.includes('--predicates');
+const kinds=predicates?{'동사':'VV','형용사':'VA'}:{'명사':'NNG'};
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+const dir='public/krdict/'+DICTIONARY_REVISION+'/shards/';
+const norm=text=>text.normalize('NFKC').replace(/[^가-힣]/gu,'');
+const known=new Set(['cases','holdout','unseen'].flatMap(n=>read('benchmark/sense-'+n+'.json').map(c=>c.lemma)));
+for(const line of readFileSync('benchmark/lyric-contrasts.tsv','utf8').split('\n'))known.add(line.split('\t')[0]);
+const hidden=new Set(),cases=[],digest=createHash('sha256');
+for(const file of readdirSync(dir+'tr/zh').sort()){
+ const core=read(dir+'core/'+file);
+ for(const [lemma,groups] of Object.entries(read(dir+'tr/zh/'+file))){
+  if(!/^[가-힣]+$/u.test(lemma)||known.has(lemma)||splitLemma(lemma)!=='test')continue;
+  const senses=contextSenses(core[lemma],groups,convert);
+  if(senses.filter(s=>Object.hasOwn(kinds,s.pos)).length<2)continue;
+  const excluded=new Set(senses.flatMap(s=>s.examples.length?[s.examples[0],...s.examples.slice(-1)].map(norm):[]));
+  for(const sense of senses){
+   if(!Object.hasOwn(kinds,sense.pos)||sense.examples.length<3)continue;
+   const source=sense.examples[1],key=norm(source);
+   if(excluded.has(key)||hidden.has(key)||!sense.labels.some(l=>senses.filter(s=>s.labels.includes(l)).length===1))continue;
+   const tokens=analyzer.analyze(source),matches=tokens.filter(t=>t.text===(predicates?lemma.slice(0,-1):lemma)&&t.pos===kinds[sense.pos]);
+   if(matches.length!==1)continue;
+   const start=matches[0].start;
+   hidden.add(key);
+   digest.update(JSON.stringify([lemma,source,sense.id,start]));
+   cases.push({source,tokens,lemma,senses,id:sense.id,start,pos:kinds[sense.pos]});
+  }
+ }
+}
+async function fetcher(url){
+ const response=await releasedShard(url);
+ if(!response.ok||!url.includes('/core/'))return response;
+ const shard=await response.json();
+ for(const entries of Object.values(shard))for(const e of entries)for(const s of e.s){
+  if(s.ex)s.ex=s.ex.filter(ex=>!hidden.has(norm(ex)));
+ }
+ return {ok:true,json:async()=>shard};
+}
+const hash=digest.digest('hex');
+const hits=[];
+for(let base=0;base<cases.length;base+=180){
+ const batch=cases.slice(base,base+180),lines=await runPanel(batch,batch.map(()=>({text:''})),{fetcher,maxShards:Infinity});
+ for(const [i,c] of batch.entries()){
+  assert.equal(lines[i].map(p=>p.text).join(''),c.source);
+  let offset=0;const p=lines[i].find(p=>(offset+=[...p.text].length)>c.start);
+  const owners=c.senses.filter(s=>s.labels.includes(p?displayAnnotation(p):''));
+  hits.push(owners.length===1&&owners[0].id===c.id?1:0);
+ }
+}
+const name=predicates?'predicates':'nouns';
+const count=indices=>({total:indices.length,hits:indices.reduce((total,i)=>total+hits[i],0)});
+const indices=cases.map((_,i)=>i);
+const report={name,hash,lemmas:new Set(cases.map(c=>c.lemma)).size,...count(indices),
+ byPos:Object.fromEntries(Object.values(kinds).map(pos=>[pos,count(indices.filter(i=>cases[i].pos===pos))]))};
+console.log(report);
+mkdirSync('benchmark/results',{recursive:true});
+writeFileSync('benchmark/results/interior-'+name+'.json',JSON.stringify(report,null,2));
+if(predicates){
+ assert.equal(hash,'05225ad5dbf0f8f0915fcf5d722a790f98997ffe54559acf7ac14da3f5ef425f');
+ assert.ok(report.hits>=504&&report.byPos.VA.hits>=75&&report.byPos.VV.hits>=429);
+}else{
+ assert.equal(hash,'313ceb91da668b0a140d3591ecebad300254f6a34b2562ab26e914a68150647a');
+ assert.ok(report.hits>=842);
+}

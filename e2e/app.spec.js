@@ -753,3 +753,27 @@ test('auxiliaries and complete surface forms can finish long idioms across a bre
  await expect(words.first()).toContainText('不敢做夢');
  await expect(words.nth(1)).not.toContainText('不敢做夢');
 });
+
+test('learner-grade fallback and transitive patterns retain the adjacent Korean evidence',async({page})=>{
+ test.setTimeout(60000);
+ await page.addInitScript(()=>Object.defineProperty(window,'Translator',{value:undefined,configurable:true}));
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('새로운 국가\n\n국가를 불렀다\n\n모자를 쓰고\n\n사랑의 노래');
+ await page.locator('#annotate').click();
+ await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ const word=t=>page.locator('#output .word').filter({hasText:t});
+ await expect(word('국가').first()).toContainText('國家');
+ await expect(word('국가').nth(1)).toContainText('國歌');
+ await expect(word('불렀다')).toContainText('唱');
+ await expect(word('사랑')).toContainText('愛');
+ await expect(word('쓰고')).toContainText('戴');
+ await word('쓰고').click();
+ await expect(page.locator('#wordDetails')).toContainText('參考受詞「모자를」');
+ await page.locator('#editGloss').fill('戴著');
+ await page.locator('#saveEdit').click();
+ await expect(word('쓰고')).toContainText('戴著');
+ await expect(word('국가').first()).toContainText('國家');
+ await expect(word('국가').nth(1)).toContainText('國歌');
+});

@@ -165,6 +165,9 @@ function displayKind(w){
 function senseExplanation(w){
  const sense=w.semantic;
  if(!sense)return "";
+ if(sense.reason==="grade")return "同音詞暫依詞典學習級別推定，請核對語境";
+ if(sense.reason==="consensus")return "韓文例句與句型比對結果一致";
+ if(sense.reason==="object")return (sense.figurative?"詞典比喻義 · ":"")+"參考受詞「"+sense.object+"」與詞典句型";
  const clues=sense.cues.map(c=>"第 "+c.line+" 行「"+c.term+"」").join("、");
  return (sense.figurative?"詞典比喻義":"段落語境推定")+(clues?" · 參考"+clues:"");
 }
@@ -236,7 +239,7 @@ function draw(){
       element.dataset.word=String(j);
       element.dataset.kind=kind;
       element.dataset.lexicalSource=w.source||"";
-      element.dataset.translationSource=w.semantic?(w.semantic.figurative?"KRDICT-figurative":"KRDICT-stanza"):w.idiom?.show?"KRDICT-idiom":w.translationSource||"";
+      element.dataset.translationSource=w.semantic?(w.semantic.figurative?"KRDICT-figurative":"KRDICT-"+(w.semantic.reason||"stanza")):w.idiom?.show?"KRDICT-idiom":w.translationSource||"";
       element.dataset.hasUnverifiedGloss=String(Boolean(w.unverifiedGloss));
       element.title=wordTooltip(w);
       element.append(document.createTextNode(w.text));
