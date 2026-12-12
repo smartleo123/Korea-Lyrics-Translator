@@ -60,6 +60,8 @@ jobs:
           node benchmark/annotation.mjs
           node benchmark/pipeline-coverage.mjs
           node benchmark/lyric-contrasts.mjs
+          node benchmark/score-synonyms.mjs
+          node benchmark/line-breaks.mjs
           node benchmark/example-validation.mjs --refit
           node benchmark/example-validation.mjs --first
           node benchmark/fresh-predicates.mjs
@@ -80,6 +82,8 @@ jobs:
           path: |
             benchmark/results/pipeline-coverage.json
             benchmark/results/contrasts.json
+            benchmark/results/line-breaks.json
+            benchmark/results/synonyms.json
             benchmark/results/predicates.json
             benchmark/results/idioms.json
             benchmark/results/release.json

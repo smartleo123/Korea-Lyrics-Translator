@@ -10,7 +10,7 @@ import {selectLineGlosses} from '../src/sense-selection.js';
 import {recoverAttestedInflections} from '../src/inflection-recovery.js';
 import {readFileSync} from 'node:fs';
 const hanja=new Map(Object.entries(JSON.parse(readFileSync('public/hanja-dict.json','utf8'))));
-export async function runPanel(cases,contexts){
+export async function runPanel(cases,contexts,{joinLines=false,fetcher=releasedShard,maxShards}={}){
  const tokens=cases.map(c=>c.tokens);
  const input=cases.map(({source},i)=>{
   const parts=completeUnannotatedKorean(applyGrammarGlosses(annotateLine(source,tokens[i],hanja),tokens[i],source));
@@ -22,8 +22,8 @@ export async function runPanel(cases,contexts){
   }
   return applyGaruLemmaGlosses(parts,tokens[i],COMMON_GLOSSARY);
  });
- await recoverAttestedInflections(input,contexts,{fetcher:releasedShard});
- const metrics=await fillDictionaryGlosses(input,{fetcher:releasedShard,contexts,morphologies:tokens});
+ await recoverAttestedInflections(input,contexts,{fetcher,maxShards});
+ const metrics=await fillDictionaryGlosses(input,{fetcher,joinLines,contexts,morphologies:tokens});
  assert.equal(metrics.failed,0);
  return selectLineGlosses(input,contexts);
 }

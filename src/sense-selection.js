@@ -63,5 +63,5 @@ export function selectLineGlosses(lines,translations=[]){
   const selected=selectSense([original],translations[i]?.text||"");
   return selected&&selected!==part.gloss
    ?{...part,gloss:selected,rawGloss:original,translationSource:part.translationSource}:part;
- }),translations[i]?.text||"",phraseEvidence));
+ }),translations[i]?.text||"",phraseEvidence,lines[i-1]));
 }

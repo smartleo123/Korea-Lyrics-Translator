@@ -7,7 +7,7 @@
 ## 主要功能
 
 - 搜尋歌曲／歌手（LRCLIB），或自行貼上韓文歌詞。
-- 依韓文詞形、詞典及中文語境選擇單一詞義，保留原文與段落。
+- 依韓文詞形、詞典及中文語境選擇單一詞義。遇到跨行的名詞與動詞搭配，會參考上一行，保留原文與段落。
 - 辨識韓文慣用語。點擊動詞或形容詞可查看完整搭配與繁中解釋。
 - 支援自訂中文譯文、點擊修正詞義、全螢幕閱讀及字體調整。
 - 複製標註文字、下載 HTML 或 PDF。
@@ -35,7 +35,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [韓文語境測試](benchmark/korean-context-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
+推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [跨行語境測試](benchmark/line-break-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
 
 ## 注意事項
 

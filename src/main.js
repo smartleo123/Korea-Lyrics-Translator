@@ -160,6 +160,7 @@ function analyzeLine(input){
 function wordTooltip(w){
  if(w.source==="custom")return "已儲存的自訂詞義，點擊可修改";
  if(w.idiom)return (w.idiom.show?"慣用語「":"可能的慣用語「")+w.idiom.phrase+"」"+w.idiom.gloss+"（韓國語基礎詞典），點擊可修正";
+ if(w.dictionaryEvidence?.frame?.continued)return "韓文搭配參考上一行的「"+w.dictionaryEvidence.frame.surface+"」，點擊可修正";
  if(w.translationSource==="KRDICT-ko")return "依韓文詞性、搭配或韓國語基礎詞典例句推定，點擊可修正";
  if(w.dictionaryEvidence?.hanja&&w.gloss!==w.dictionaryEvidence.hanja)return "語境詞義，原漢字候選 "+w.dictionaryEvidence.hanja+"，點擊可修正";
  if(w.translationSource==="KRDICT-inflection")return "韓國語基礎詞典收錄的動詞活用與詞義，點擊可修正";
@@ -350,7 +351,7 @@ async function render({translatorPromise=null}={}){
    if(quality.ok)koreanContext=(await quality.json()).enabled===true;
   }catch{}
   if(controller.signal.aborted||serial!==renderSerial)return;
-  const dictionaryResult=await fillDictionaryGlosses(lines,{koreanContext,morphologies:koreanLines.map(line=>{try{return tokensForLine(line);}catch{return [];}}),signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
+  const dictionaryResult=await fillDictionaryGlosses(lines,{joinLines:true,koreanContext,morphologies:koreanLines.map(line=>{try{return tokensForLine(line);}catch{return [];}}),signal:controller.signal,contexts:lineTranslations,onProgress:({completed,total})=>{
     if(!controller.signal.aborted&&serial===renderSerial)
       loadingDetail.textContent="開源詞典查詢中 "+completed+" / "+total+"…";
   }});
@@ -453,7 +454,7 @@ function edit(i,j){
   $("editWord").readOnly=true;
   const definition=w.dictionaryEvidence?.options.find(item=>item.label===w.gloss)?.description;
   $("wordDetails").textContent=[w.lemma?"原形 "+w.lemma:w.lemmaCandidates?.length?"候選原形 "+w.lemmaCandidates.join("、"):"",w.lexicalPos&&"詞性 "+w.lexicalPos,
-    w.idiom&&"詞典慣用語「"+w.idiom.phrase+"」"+w.idiom.gloss,w.dictionaryEvidence?.hanja&&"漢字候選 "+w.dictionaryEvidence.hanja,w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
+    w.dictionaryEvidence?.frame?.continued&&"上一行搭配「"+w.dictionaryEvidence.frame.surface+"」",w.idiom&&"詞典慣用語「"+w.idiom.phrase+"」"+w.idiom.gloss,w.dictionaryEvidence?.hanja&&"漢字候選 "+w.dictionaryEvidence.hanja,w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
   $("editWord").value=w.text;$("editGloss").value=displayAnnotation(w)||"";
   $("editType").value=["hanja","native","loan","unknown"].includes(w.type)?w.type:"hanja";
   if(w.choices?.length) {

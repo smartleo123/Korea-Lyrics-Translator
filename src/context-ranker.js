@@ -1,3 +1,4 @@
+import {attestedFrame} from './predicate-context.js';
 import {refineGloss} from './gloss-refinement.js';
 import {learnedExampleGloss,exampleDecision} from './example-features.js';
 import {phraseEvidence,senseOptions} from './sense-selection.js';
@@ -106,7 +107,7 @@ export function contextualGloss(senses,lemma,source,context,baseline){
 
 // Only override contradictory translations with a clear morphological
 // distinction or a large lead backed by multiple Korean usage examples.
-export function koreanPreference({senses=[],lemma,source,pos,anchor},tokens=[]){
+export function koreanPreference({senses=[],lemma,source,pos,anchor,frame},tokens=[]){
  if(!source||senses.length<2||!['NNG','NNB','MM','VV','VA','MAG'].includes(pos))return null;
  const root=/^V/.test(pos)?lemma.slice(0,-1):lemma;
  if(tokens.filter(t=>t.text===root).length!==1||!tokens.some(t=>t.text===root&&t.pos===pos))return null;
@@ -115,15 +116,19 @@ export function koreanPreference({senses=[],lemma,source,pos,anchor},tokens=[]){
  if(compatible.length===1&&['MM','NNB','VV','VA','MAG'].includes(pos)){
   return {sense:compatible[0],strong:true,reason:'pos'};
  }
+ const pair=attestedFrame(compatible,frame,root);
  const top=exampleDecision(compatible,lemma,source);
- if(!top)return null;
+ // An exact case-marked example is useful even on two-word fragments.
+ // Alone it cannot override an existing Chinese translation.
+ const fallback=pair?{sense:pair,strong:false,reason:'frame'}:null;
+ if(!top)return fallback;
  const {sense,margin,definitionHit}=top;
  const containsAnchor=s=>s.examples.some(text=>words(text).some(w=>w.replace(particles,'')===anchor));
  const collocation=anchor&&anchor.length>=2&&containsAnchor(sense)&&compatible.filter(containsAnchor).length===1;
  const query=terms(source,root);
  const matched=sense.examples.some(text=>[...terms(text,root)].some(term=>query.has(term)&&!term.startsWith(root)));
  const strong=(margin>=1.6&&matched)||(collocation&&margin>=0.35);
- if(!strong&&!(margin>=0.65&&definitionHit))return null;
+ if(!strong&&!(margin>=0.65&&definitionHit))return fallback;
  return {sense,strong,margin,reason:collocation?'anchor':'example'};
 }
 

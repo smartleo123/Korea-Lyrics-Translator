@@ -685,3 +685,24 @@ test('a Korean idiom remains editable and never changes another occurrence',asyn
  await expect(words.first()).toContainText('傷了我的心');
  await expect(words.nth(1)).not.toContainText('傷了我的心');
 });
+
+test('a split idiom uses only the preceding lyric and preserves stanza and punctuation boundaries',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('너는 내 가슴에 못을\n박았어\n가슴에 못을.\n박았어\n가슴에 못을\n\n박았어');
+ await page.locator('#annotate').click();
+ await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ const verbs=page.locator('#output .word').filter({hasText:'박았어'});
+ await expect(verbs).toHaveCount(3);
+ await expect(verbs.first()).toContainText('傷透心');
+ await expect(verbs.nth(1)).not.toContainText('傷透心');
+ await expect(verbs.nth(2)).not.toContainText('傷透心');
+ await verbs.first().click();
+ await expect(page.locator('#wordDetails')).toContainText('上一行搭配「못을」');
+ await page.locator('#editGloss').fill('令我傷心');
+ await page.locator('#saveEdit').click();
+ await expect(verbs.first()).toContainText('令我傷心');
+ await expect(verbs.nth(2)).not.toContainText('令我傷心');
+});

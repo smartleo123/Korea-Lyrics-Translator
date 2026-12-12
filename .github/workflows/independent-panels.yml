@@ -7,6 +7,8 @@ on:
       - 'benchmark/independent-*.mjs'
       - 'benchmark/prepare-short-panel.py'
       - 'benchmark/panel-runner.mjs'
+      - 'benchmark/external-line-breaks.mjs'
+      - 'benchmark/break-metrics.mjs'
       - '.github/workflows/independent-panels.yml'
 permissions:
   contents: read
@@ -63,6 +65,8 @@ jobs:
           TATOEBA_EXPANDED=1 python3 benchmark/fetch-tatoeba.py
           python3 benchmark/prepare-short-panel.py
           node benchmark/independent-panel.mjs --short
+      - name: Check Korean line breaks without passing the reference to the app
+        run: node benchmark/external-line-breaks.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -70,4 +74,5 @@ jobs:
           path: |
             benchmark/results/ntrex-diagnostic.json
             benchmark/results/short-diagnostic.json
+            benchmark/results/external-line-breaks.json
           if-no-files-found: error

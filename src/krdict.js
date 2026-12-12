@@ -1,3 +1,4 @@
+import {argumentFrame} from './predicate-context.js';
 // Optional no-key Korean->Chinese learner dictionary; on-demand shards only.
 // Data: Korean Basic Dictionary / basickorean-vocab, CC BY-SA 2.0 KR.
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
@@ -188,7 +189,7 @@ export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={
  return nextLines;
 }
 export async function fillDictionaryGlosses(lines,{
- fetcher=fetch,signal,converter,onProgress=()=>{},contexts=[],baseUrl=DICTIONARY_BASE,maxShards=Infinity,concurrency=4,koreanContext=false,morphologies=[]
+ fetcher=fetch,signal,converter,onProgress=()=>{},contexts=[],baseUrl=DICTIONARY_BASE,maxShards=Infinity,concurrency=4,koreanContext=false,morphologies=[],joinLines=false
 }={}){
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
@@ -247,13 +248,16 @@ export async function fillDictionaryGlosses(lines,{
    if(!senses.length&&Array.isArray(translations)&&translations.length===1&&translations[0]?.length===1&&options.length){
     senses.push({labels:options.map(o=>o.label),description:options[0].description,examples:[]});
    }
-   const evidence={options,context,normalize:convert,senses,anchor:predicateAnchor(word,part.lexicalPos,morphologies[line]),pos:part.lexicalPos,lemma:word,source:sources[line]};
+   const frame=argumentFrame(word,part.lexicalPos,line,sources,morphologies,joinLines);
+   const source=frame?.continued?frame.phrase+" "+sources[line]:sources[line];
+   const anchor=frame?.continued?frame.anchor:predicateAnchor(word,part.lexicalPos,morphologies[line]);
+   const evidence={options,context,normalize:convert,senses,anchor,frame,pos:part.lexicalPos,lemma:word,source};
    evidence.preference=koreanPreference(evidence,morphologies[line]);
    if(part.type==="hanja"){
     if(senses.length>1)Object.assign(part,resolveHomograph(part,{...evidence,hanja:part.gloss},context));
     break;
    }
-   gloss=contextualGloss(senses,word,sources[line],normalized,gloss);
+   gloss=contextualGloss(senses,word,source,normalized,gloss);
    if(gloss&&koreanContext)gloss=rankDiscriminativeSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,normalized,gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
    const result=preferKorean(supplementGloss(gloss,normalized,evidence),evidence,normalized,bestPriorLabel(part.rawGloss||part.gloss,normalized,convert));

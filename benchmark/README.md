@@ -1,6 +1,6 @@
 # Korean → Traditional Chinese alignment A/B benchmark
 
-[韓文語境、動詞與慣用語測試結果](korean-context-results.md)
+[跨行語境與同義詞評分](line-break-results.md) · [韓文語境、動詞與慣用語測試結果](korean-context-results.md)
 
 Benchmark of **Gemini structured JSON**, **Gemini + LexiAlign**, and **local SimAlign** using *identical pre-tokenized Korean and Traditional Chinese sentences*. This is not a replacement translation service. The existing GitHub Pages app is unchanged.
 
@@ -107,7 +107,7 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 
 ### 韓文例句排序與第二詞典
 
-執行 `node benchmark/example-validation.mjs --refit` 可重訓並比對正式版 75 個權重。排除固定 188 題的詞根後，依 splitLemma 分組。只用 train 組各義項的末例訓練，按詞根平衡權重，特徵只計算韓文詞形、鄰詞與定義的重疊。候選相差不到 0.95 分或中文已有支持時保留原判。`--first` 改用首例評估。兩次的 heldOut 欄位只統計 test 詞根，測試句會從各候選例句移除。兩組題目共用詞根，不能相加當成獨立測試。此指標已提供原形，測量詞典義項辨識，無法直接估計整首歌詞的正確率。
+執行 `node benchmark/example-validation.mjs --refit` 可重訓並比對正式版 102 個權重。排除固定 188 題的詞根後，依 splitLemma 分組。只用 train 組各義項的末例訓練，按詞根平衡權重，特徵只計算韓文詞形、鄰詞與定義的重疊。候選相差不到 0.90 分或中文已有支持時保留原判。`--first` 改用首例評估。兩次的 heldOut 欄位只統計 test 詞根，測試句會從各候選例句移除。兩組題目共用詞根，不能相加當成獨立測試。此指標已提供原形，測量詞典義項辨識，無法直接估計整首歌詞的正確率。
 
 依序執行 secondary-dictionary 工作流程的 extract-wiktionary.py、expand-wiktionary.py，再執行 `node scripts/compact-wiktionary.mjs`。韓文及中文維基詞典資料經 Kaikki 整理，來源、雜湊與 CC BY-SA 4.0 授權記錄在 src/wiktionary.json。上游資料會更新，重建前請核對版本。補充詞義限相同詞性、繁中譯文連續吻合且唯一的候選，保留已有明確支持的多字主詞義。
 
