@@ -1,0 +1,73 @@
+name: Multilingual sense diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'benchmark/independent-*.mjs'
+      - 'benchmark/prepare-short-panel.py'
+      - 'benchmark/panel-runner.mjs'
+      - '.github/workflows/independent-panels.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      LANG_DICT: external/krdict
+      NTREX: external/ntrex
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build open Hanja dictionary
+        run: python3 .github/scripts/build_dict.py
+      - name: Build verified dictionary and inflection index
+        run: python3 scripts/build-krdict.py
+      - name: Copy Garu WASM model
+        run: node scripts/copy-model.mjs
+      - name: Download pinned Kiwi model and run real analyzer comparison
+        run: |
+          mkdir -p public/kiwi-model benchmark/results
+          curl -fL --retry 3 https://github.com/bab2min/Kiwi/releases/download/v0.24.1/kiwi_model_v0.24.1_base.tgz -o /tmp/kiwi.tgz
+          echo "50d163e1af817444ef21f7ec5ea07ef69fb347282d57a6b49260f2039d4dc346  /tmp/kiwi.tgz" | sha256sum -c -
+          mkdir -p /tmp/kiwi-model
+          tar -xzf /tmp/kiwi.tgz -C /tmp/kiwi-model
+          for f in combiningRule.txt default.dict extract.mdl multi.dict sj.morph typo.dict nounchr.mdl cong.mdl dialect.dict; do
+            src=$(find /tmp/kiwi-model -type f -name "$f" -print -quit)
+            if [ -z "$src" ]; then echo "Missing model file: $f"; find /tmp/kiwi-model -type f; exit 1; fi
+            cp "$src" "public/kiwi-model/$f"
+          done
+          node benchmark/morphology.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: basickorean/basickorean-vocab
+          ref: 01516acf2c5c9796e3ccfe2b89b1d75a7536b5a1
+          path: external/krdict
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: MicrosoftTranslator/NTREX
+          ref: 468c6b69c7f6a75d31d4743d9daba2af566cc18d
+          path: external/ntrex
+          persist-credentials: false
+      - name: Evaluate multilingual news with independent language votes
+        run: node benchmark/independent-panel.mjs
+      - name: Prepare and evaluate disjoint Tatoeba short sentences
+        run: |
+          TATOEBA_EXPANDED=1 python3 benchmark/fetch-tatoeba.py
+          python3 benchmark/prepare-short-panel.py
+          node benchmark/independent-panel.mjs --short
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multilingual-metrics
+          path: |
+            benchmark/results/ntrex-diagnostic.json
+            benchmark/results/short-diagnostic.json
+          if-no-files-found: error

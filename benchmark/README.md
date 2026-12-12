@@ -115,3 +115,7 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 - `KRDICT-context` 和 `Wiktionary-context` 表示由詞典及整句譯文推定的用法。動詞搭配只取相鄰名詞，重複的動詞不跨位置借用線索。漢字候選保留在詞彙詳情。中文斷詞由 Intl.Segmenter 提供，缺少此功能時只使用其他證據。
 - `node benchmark/pipeline-coverage.mjs` 會用 Kiwi、漢字詞典、活用還原、韓中詞典和題目提供的中文譯文跑完 188 句。按韓文詞根的位置核對輸出，另列無法唯一定位的題目。這項診斷與給定原形的 sense.mjs 分開計分，均不包含即時整句機譯品質。固定題目已多次用於開發，不是盲測。
 - 詞典首例與末例驗證不使用中文譯文。排序模型會比較助詞格位、去除助詞後的近似詞幹與相鄰音節，短句須有定義佐證。這些特徵只用於排序，不改寫韓文原文或查詢原形。
+
+## 陌生語料驗證
+
+[完整結果、限制與重跑方法](independent-results.md)涵蓋 NTREX 多語新聞、Tatoeba 短句，以及按詞彙位置計分的歌詞風格對照題。

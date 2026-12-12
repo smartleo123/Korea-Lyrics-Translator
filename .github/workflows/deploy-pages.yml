@@ -59,6 +59,7 @@ jobs:
         run: |
           node benchmark/annotation.mjs
           node benchmark/pipeline-coverage.mjs
+          node benchmark/lyric-contrasts.mjs
           node benchmark/example-validation.mjs --refit
           node benchmark/example-validation.mjs --first
           node benchmark/release-gate.mjs
@@ -74,6 +75,7 @@ jobs:
           name: release-quality
           path: |
             benchmark/results/pipeline-coverage.json
+            benchmark/results/contrasts.json
             benchmark/results/release.json
             benchmark/results/examples*.json
       - run: python3 -m unittest discover -s benchmark
