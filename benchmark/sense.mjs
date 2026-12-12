@@ -1,3 +1,4 @@
+import {secondaryGloss} from '../src/secondary-gloss.js';
 import {contextSenses,contextualGloss} from '../src/context-ranker.js';
 import {releasedShard} from './release-dictionary.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
@@ -30,6 +31,7 @@ for(const c of cases){
   const tokens=analyzer.analyze(c.source);
   const root=c.lemma.endsWith('다')?c.lemma.slice(0,-1):c.lemma;
   const pos=tokens.find(t=>t.text===root)?.pos;
+  gloss=secondaryGloss(c.lemma,pos,convert(c.reference),gloss)||gloss;
   const opts={pos,tokens,roots:tokens.filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)};
   const occurrence=rankOccurrenceSenses(shard?.[c.lemma],core?.[c.lemma],c.lemma,c.source,convert,c.reference,gloss,phraseEvidence,senseOptions,opts);
   occurrenceCandidate=occurrence.gloss;occurrenceReason=occurrence.reason;

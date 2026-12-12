@@ -3,13 +3,20 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
 import {DICTIONARY_REVISION,getDictionaryConverter} from '../src/krdict.js';
-import {contextSenses,contextualGloss} from '../src/context-ranker.js';
+import {splitLemma} from './rank-training.mjs';
+import {train as fit} from './local-rank-training.mjs';
+import {exampleFeatures,exampleWeights} from '../src/example-features.js';
+import {contextSenses,contextualGloss,previousContextualGloss} from '../src/context-ranker.js';
 
 const convert=await getDictionaryConverter();
 const base='public/krdict/'+DICTIONARY_REVISION+'/shards/';
 const read=name=>JSON.parse(readFileSync(name,'utf8'));
 const exposed=new Set(['cases','holdout','unseen'].flatMap(name=>read('benchmark/sense-'+name+'.json')).map(c=>c.lemma));
 const firstExample=process.argv.includes('--first');
+const refit=process.argv.includes('--refit');
+if(refit&&firstExample)throw Error('Training uses the last example only');
+const training=[];
+const heldOut={lemmas:0,total:0,previous:0,current:0,gains:0,losses:0};
 const position=firstExample?0:-1;
 const stats={total:0,lemmas:0,baseline:0,current:0,improved:0,regressed:0};
 const normalize=text=>text.normalize('NFKC').replace(/[^가-힣]/gu,'');
@@ -29,10 +36,23 @@ for(const file of readdirSync(base+'core').sort()){
   for(const sense of train)for(const label of sense.labels)owner.set(label,owner.has(label)?null:sense.id);
   const first=train[0].labels[0];
   if(!owner.get(first))continue;
+  const split=splitLemma(lemma);
+  if(split==='test')heldOut.lemmas++;
   stats.lemmas++;
   for(const {text,id} of tests){
    const label=contextualGloss(train,lemma,text,'',first);
    const before=owner.get(first)===id,after=owner.get(label)===id;
+   if(refit&&split==='train'){
+    training.push({lemma,expectedId:id,features:exampleFeatures(train,lemma,text)});
+   }
+   if(split==='test'){
+    const previous=owner.get(previousContextualGloss(train,lemma,text,'',first))===id;
+    heldOut.total++;
+    heldOut.previous+=Number(previous);
+    heldOut.current+=Number(after);
+    heldOut.gains+=Number(!previous&&after);
+    heldOut.losses+=Number(previous&&!after);
+   }
    stats.total++;
    stats.baseline+=Number(before);
    stats.current+=Number(after);
@@ -41,10 +61,17 @@ for(const file of readdirSync(base+'core').sort()){
   }
  }
 }
+if(refit){
+ const weights=fit(training,{epochs:55,l2:0.002,rate:0.6});
+ console.log('Training cases',training.length);
+ assert.deepEqual(weights.map(w=>Number(w.toFixed(5))),exampleWeights);
+}
 mkdirSync('benchmark/results',{recursive:true});
-const report={position,revision:DICTIONARY_REVISION,metric:'KRDICT held-out example, supplied lemma, no Chinese context, unique label to sense ID',...stats};
+const report={position,heldOut,revision:DICTIONARY_REVISION,metric:'KRDICT held-out example, supplied lemma, no Chinese context, unique label to sense ID',...stats};
 writeFileSync(firstExample?'benchmark/results/examples-first.json':'benchmark/results/examples.json',JSON.stringify(report,null,2));
 console.log(report);
 assert.equal(stats.total,firstExample?23808:23797);
 assert.ok(stats.improved-stats.regressed>=1000);
 assert.ok(stats.improved>=5*stats.regressed);
+assert.ok(heldOut.current>heldOut.previous);
+assert.ok(heldOut.gains>=4*heldOut.losses);

@@ -1,3 +1,4 @@
+import {learnedExampleGloss} from './example-features.js';
 import {phraseEvidence,senseOptions} from './sense-selection.js';
 import {validSense} from './korean-sense.js';
 
@@ -29,7 +30,7 @@ export function contextSenses(core,tr,convert){
  return senses;
 }
 
-export function contextualGloss(senses,lemma,source,context,baseline){
+export function previousContextualGloss(senses,lemma,source,context,baseline){
  if(!baseline||senses.length<2||phraseEvidence(baseline,context)>=100)return baseline;
  const root=lemma.endsWith('다')?lemma.slice(0,-1):lemma;
  const query=terms(source,root);
@@ -87,4 +88,10 @@ export function resolveHomograph(part,evidence,context){
  return {...part,type:conflict?'ambiguous':'hanja',gloss:conflict?supported:hanja,
   choices:conflict?[hanja]:undefined,translationSource:conflict?'KRDICT':undefined,
   dictionaryEvidence:{...evidence,context}};
+}
+
+export function contextualGloss(senses,lemma,source,context,baseline){
+ const prior=previousContextualGloss(senses,lemma,source,context,baseline);
+ if(!prior||phraseEvidence(prior,context)>0)return prior;
+ return learnedExampleGloss(senses,lemma,source,prior);
 }

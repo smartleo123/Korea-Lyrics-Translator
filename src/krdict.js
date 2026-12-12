@@ -1,6 +1,7 @@
 // Optional no-key Korean->Chinese learner dictionary; on-demand shards only.
 // Data: Korean Basic Dictionary / basickorean-vocab, CC BY-SA 2.0 KR.
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
+import {secondaryGloss} from "./secondary-gloss.js";
 import {contextSenses,contextualGloss,resolveHomograph} from "./context-ranker.js";
 import {rankDiscriminativeSenses,validSense} from "./korean-sense.js";
 import {senseOptions,phraseEvidence,legacyPhraseEvidence} from "./sense-selection.js";
@@ -241,7 +242,7 @@ export async function fillDictionaryGlosses(lines,{
    const options=collectDictionaryOptions(translations,convert);
    let gloss=pickDictionaryOption(options,normalized);
    const senses=contextSenses(cores.get(keyForLemma(word))?.[word],translations,convert);
-   const evidence={options,context,normalize:convert,senses,lemma:word,source:sources[line]};
+   const evidence={options,context,normalize:convert,senses,pos:part.lexicalPos,lemma:word,source:sources[line]};
    if(part.type==="hanja"){
     if(senses.length>1)Object.assign(part,resolveHomograph(part,{...evidence,hanja:part.gloss},context));
     break;
@@ -249,6 +250,8 @@ export async function fillDictionaryGlosses(lines,{
    gloss=contextualGloss(senses,word,sources[line],normalized,gloss);
    if(gloss&&koreanContext)gloss=rankDiscriminativeSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,normalized,gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
+   const secondary=secondaryGloss(word,part.lexicalPos,normalized,gloss);
+   if(secondary)gloss=secondary;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
    const prior=part.rawGloss||part.gloss||"",priorSource=part.translationSource||part.source;
    if(part.gloss&&!preferAttestedGloss(convert(bestPriorLabel(prior,normalized,convert)),gloss,normalized)){
@@ -263,7 +266,7 @@ export async function fillDictionaryGlosses(lines,{
    delete part.rawGloss;
    part.gloss=gloss;
    part.lemma=word;
-   part.translationSource="KRDICT";
+   part.translationSource=secondary?"Wiktionary":"KRDICT";
    matched++;break;
   }
  }

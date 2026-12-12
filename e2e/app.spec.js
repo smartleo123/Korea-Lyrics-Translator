@@ -631,3 +631,20 @@ test('real KRDICT evidence distinguishes a street from distance and respects a s
  await page.locator('#saveLineEdit').click();
  await expect(word).toContainText('距離');
 });
+
+test('secondary dictionary follows subtitle edits and restores the original source',async({page})=>{
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('창문을 열어요');
+ await page.locator('#providedChinese').fill('打開窗戶');
+ await page.locator('#annotate').click();
+ const word=page.locator('#output .word[title*="維基詞典"]').first();
+ await expect(word).toContainText('打開',{timeout:12000});
+ await page.locator('#toggleChinese').click();
+ await page.locator('#output .line-translation').first().click();
+ await page.locator('#lineEditText').fill('開窗戶');
+ await page.locator('#saveLineEdit').click();
+ await expect(word).toHaveCount(0);
+ await expect(page.locator('#output .word').filter({hasText:'열어요'})).toContainText('開');
+});

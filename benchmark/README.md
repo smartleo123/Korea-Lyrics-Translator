@@ -102,3 +102,9 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 執行 `node benchmark/example-validation.mjs` 會從固定的 KRDICT 分片取每個合格義項的最後一句，加入 `--first` 則改取第一句。先排除 188 題已曝光的詞根、首選標籤無法唯一指向義項的詞條、相同測試句橫跨義項的詞條。每個詞根至少需有兩個各含兩個例句的義項。對同一詞根的所有候選義項一起移除測試句和正規化後的重複句，再比對剩餘例句與釋義。兩種抽樣共用詞根，各自報告結果。
 
 這項診斷給定原形，不供應中文譯文，以唯一中文標籤所屬的義項 ID 評分。語料來自詞典本身，不能推算歌曲翻譯準確率。發布要求兩種抽樣各淨增加至少 1,000 題，改對數至少為改錯數的五倍。結果存於 release-quality。一般中文譯文診斷另用 188 題檢查，保留 e8b2f68 已正確的個案及命中數下限。
+
+### 韓文例句排序與第二詞典
+
+執行 `node benchmark/example-validation.mjs --refit` 可重訓並比對正式版 27 個權重。排除固定 188 題的詞根後，依 splitLemma 分組。只用 train 組各義項的末例訓練，按詞根平衡權重，特徵只計算韓文詞形、鄰詞與定義的重疊。候選相差不到 1.5 分或中文已有支持時保留原判。`--first` 改用首例評估。兩次的 heldOut 欄位只統計 test 詞根，測試句會從各候選例句移除。兩組題目共用詞根，不能相加當成獨立測試。此指標已提供原形，測量詞典義項辨識，無法直接估計整首歌詞的正確率。
+
+依序執行 secondary-dictionary 工作流程的 extract-wiktionary.py、expand-wiktionary.py，再執行 `node scripts/compact-wiktionary.mjs`。韓文及中文維基詞典資料經 Kaikki 整理，來源、雜湊與 CC BY-SA 4.0 授權記錄在 src/wiktionary.json。上游資料會更新，重建前請核對版本。補充詞義限相同詞性、繁中譯文連續吻合且唯一的候選，保留已有明確支持的多字主詞義。

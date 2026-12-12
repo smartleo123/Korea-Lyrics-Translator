@@ -1,3 +1,4 @@
+import {secondaryGloss} from './secondary-gloss.js';
 import {contextualGloss,resolveHomograph} from './context-ranker.js';
 import {senseOptions,phraseEvidence} from './sense-selection.js';
 import {validSense} from './korean-sense.js';
@@ -41,11 +42,13 @@ export function rankStoredDictionary(part,context=''){
  if(evidence.hanja)return resolveHomograph(part,evidence,context);
  const normalized=evidence.normalize(context);
  const baseline=pickDictionaryOption(evidence.options,normalized);
- const picked=evidence.senses?contextualGloss(evidence.senses,evidence.lemma,evidence.source,normalized,baseline):baseline;
+ const primary=evidence.senses?contextualGloss(evidence.senses,evidence.lemma,evidence.source,normalized,baseline):baseline;
+ const secondary=secondaryGloss(evidence.lemma,evidence.pos,normalized,primary);
+ const picked=secondary||primary;
  const prior=bestPriorLabel(evidence.prior,normalized,evidence.normalize);
  const gloss=prior&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(evidence.normalize(prior),normalized))?prior:picked;
  if(!gloss)return part;
- return {...part,gloss,rawGloss:gloss===prior?evidence.prior:undefined,translationSource:gloss===prior?evidence.priorSource:'KRDICT',dictionaryEvidence:{...evidence,context}};
+ return {...part,gloss,rawGloss:gloss===prior?evidence.prior:undefined,translationSource:gloss===prior?evidence.priorSource:secondary?'Wiktionary':'KRDICT',dictionaryEvidence:{...evidence,context}};
 }
 
 export function rerankDictionaryLines(lines,translations=[]){

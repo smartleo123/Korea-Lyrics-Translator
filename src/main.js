@@ -160,6 +160,7 @@ function analyzeLine(input){
 function wordTooltip(w){
  if(w.source==="custom")return "已儲存的自訂詞義，點擊可修改";
  if(w.translationSource==="KRDICT-inflection")return "韓國語基礎詞典收錄的動詞活用與詞義，點擊可修正";
+ if(w.translationSource==="Wiktionary")return "維基詞典，詞性及中文譯文吻合，點擊可修正";
  if(w.translationSource==="KRDICT")return "韓國語基礎詞典（繁體中文詞義），點擊可修正";
  if(w.translationSource==="garu-compound")return "Garu 複合詞還原 + 內建詞義，點擊可修正";
  if(w.translationSource==="garu-lemma")return "Garu 還原詞幹 + 內建詞義，點擊可修正";
@@ -225,7 +226,7 @@ function draw(){
         // Only display meanings that pass the current evidence filters.
         note.textContent="("+annotation+")";
         element.append(note);
-        if(w.translationSource==="KRDICT"||w.translationSource==="KRDICT-inflection")sourced++;
+        if(["KRDICT","KRDICT-inflection","Wiktionary"].includes(w.translationSource))sourced++;
       }
       div.append(element);
       stats[w.type]=(stats[w.type]||0)+1;

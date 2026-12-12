@@ -35,7 +35,8 @@ const report={revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
  misses:rows.filter(row=>!row.pass).map(row=>({id:row.id,category:row.oracle?'ranking':row.definitionOracle?'definition-only':'label-absent'}))};
 writeFileSync('benchmark/results/release.json',JSON.stringify(report,null,2));
 assert.deepEqual(regressions,[]);
-assert.ok(summary.passed>=159);
+for(const id of ["h21","unseen-21-1"])assert.ok(rows.some(row=>row.id===id&&row.pass),id);
+assert.ok(summary.passed>=162);
 assert.ok(summary.unseen.passed>=52);
 assert.equal(annotation.total,32);
 assert.equal(annotation.preserved,annotation.total);
