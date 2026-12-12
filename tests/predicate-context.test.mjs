@@ -38,12 +38,13 @@ test('an exact noun-case and verb frame must distinguish one sense',()=>{
 test('a split idiom keeps separate lines, respects corrections and stops at a blank line',()=>{
  const p={text:'박았어',lemma:'박다',lexicalPos:'VV',gloss:'釘',dictionaryEvidence:{frame:frame()}};
  const before=[{text:'가슴에 못을'}];
- const lines=selectLineGlosses([before,[p]]);
+ const join=lines=>selectLineGlosses(lines,[],{joinLines:true});
+ const lines=join([before,[p]]);
  assert.deepEqual(lines.map(l=>l.map(x=>x.text).join('')),['가슴에 못을','박았어']);
  assert.equal(displayAnnotation(lines[1][0]),'傷透心');
- assert.equal(displayAnnotation(selectLineGlosses([before,[],[p]])[2][0]),'釘');
- assert.equal(displayAnnotation(selectLineGlosses([[{...before[0],source:'custom'}],[p]])[1][0]),'釘');
- assert.equal(displayAnnotation(selectLineGlosses([before,[{...p,source:'custom',gloss:'自訂'}]])[1][0]),'自訂');
+ assert.equal(displayAnnotation(join([before,[],[p]])[2][0]),'釘');
+ assert.equal(displayAnnotation(join([[{...before[0],source:'custom'}],[p]])[1][0]),'釘');
+ assert.equal(displayAnnotation(join([before,[{...p,source:'custom',gloss:'自訂'}]])[1][0]),'自訂');
 });
 test('sparse vectors stay finite on empty text and partial Korean inflections',()=>{
  const s={examples:['', '나무를 심었다'],definition:'나무를 심다'};
@@ -62,4 +63,18 @@ test('synonym diagnostics require unique ownership of both labels and preserve e
  assert.equal(labelMatch(senses,['木'],'樹木'),'unresolved');
  assert.equal(labelMatch(senses,['木'],'木'),'exact');
  assert.equal(labelMatch(senses,['木'],''),'missing');
+});
+test('a split connective needs the complete idiom prefix and never crosses independent samples',()=>{
+ const pred={text:'닿았어',lemma:'닿다',lexicalPos:'VV',gloss:'碰到'};
+ const prev=[{text:'가슴에 와'}];
+ const run=(before,after=[pred])=>selectLineGlosses([before,after],[],{joinLines:true})[1][0];
+ assert.equal(displayAnnotation(run(prev)),'感人肺腑');
+ assert.equal(run(prev).idiom.continued,true);
+ assert.equal(selectLineGlosses([prev,[pred]])[1][0].idiom,undefined);
+ for(const text of ['가슴에 와.','와','가슴에만 와','가슴에, 와','가슴에 와 🎵','']){
+  assert.equal(run([{text}]).idiom,undefined);
+ }
+ assert.equal(run(prev,[pred,{text:' '},{...pred}]).idiom,undefined);
+ assert.equal(run([{text:'가슴에 와',source:'custom'}]).idiom,undefined);
+ assert.equal(run(prev,[{...pred,source:'custom'}]).idiom,undefined);
 });

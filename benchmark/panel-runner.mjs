@@ -25,5 +25,5 @@ export async function runPanel(cases,contexts,{joinLines=false,fetcher=releasedS
  await recoverAttestedInflections(input,contexts,{fetcher,maxShards});
  const metrics=await fillDictionaryGlosses(input,{fetcher,joinLines,contexts,morphologies:tokens});
  assert.equal(metrics.failed,0);
- return selectLineGlosses(input,contexts);
+ return selectLineGlosses(input,contexts,{joinLines});
 }
