@@ -89,3 +89,17 @@ test("ambiguous Hanja surfaces expose a lemma without assigning a spelling",()=>
  const [out]=applyGaruLemmaGlosses([{text:"기사",type:"ambiguous",choices:["記事","技師"],gloss:""}],[{text:"기사",pos:"NNG",start:0,end:2}],{기사:"報導"});
  assert.equal(out.lemma,"기사");assert.equal(out.type,"ambiguous");assert.equal(out.gloss,"");
 });
+
+test("adverbial derivation requires the complete analyzer-backed surface",()=>{
+ const tokens=[{text:"아슬아슬",pos:"MAG"},{text:"하",pos:"XSA"},{text:"게",pos:"EC"}];
+ assert.equal(lemmaFromMorphs("아슬아슬하게",tokens,{}).lemma,"아슬아슬");
+ assert.equal(lemmaFromMorphs("아슬아슬하다",tokens,{}),null);
+ assert.equal(lemmaFromMorphs("아슬아슬하게",[tokens[0],{text:"하",pos:"XSV"},tokens[2]],{}),null);
+});
+test("derived predicates use the resulting part of speech when consulting a second dictionary",()=>{
+ for(const [stem,tag,expected] of [["공부","XSV","VV"],["행복","XSA","VA"]]){
+  const [word]=applyGaruLemmaGlosses([{text:stem+"하다",type:"native"}],
+   [{text:stem,pos:"NNG",start:0,end:2},{text:"하",pos:tag,start:2,end:3},{text:"다",pos:"EF",start:3,end:4}],{});
+  assert.equal(word.lexicalPos,expected);
+ }
+});

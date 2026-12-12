@@ -34,13 +34,21 @@ export function lemmaFromMorphs(surface,morphs,glossary){
   if(surface.startsWith(lemma))
    return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-compound"};
  }
+ // A tagged adverb can retain its meaning through the adverbial 하 + 게.
+ // Require all three morphemes and their exact surface, including the ending.
+ if(morphs.length===3&&morphs[0].pos==="MAG"&&morphs[1].pos==="XSA"&&
+    morphs[1].text==="하"&&morphs[2].pos==="EC"&&morphs[2].text==="게"&&
+    surface===morphs[0].text+"하게"){
+  const lemma=morphs[0].text;
+  return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma"};
+ }
  // Nominal stem + derivational 하 + verbal/adjectival ending (e.g. 행복하다).
  // Only accept a lemma present in the dictionary; never synthesize a gloss.
  if(lexical.length===1&&NOMINAL.test(lexical[0].pos)){
   const deriv=other.filter(m=>m.pos==="XSV"||m.pos==="XSA");
   if(deriv.length===1&&deriv[0].text==="하"&&other.every(m=>m===deriv[0]||GRAMMATICAL.test(m.pos||""))){
    const lemma=lexical[0].text+"하다";
-   return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma"};
+   return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma",pos:deriv[0].pos==="XSV"?"VV":"VA"};
   }
  }
  return null;
@@ -57,7 +65,7 @@ export function applyGaruLemmaGlosses(parts,tokens,glossary){
   const morphs=(tokens||[]).filter(t=>Number.isInteger(t.start)&&Number.isInteger(t.end)
    &&t.start>=start&&t.end<=end&&t.start<t.end);
   const found=lemmaFromMorphs(part.text,morphs,glossary);
-  out.push(found?{...part,lemma:found.lemma,lexicalPos:morphs.find(m=>LEXICAL.test(m.pos||""))?.pos,
+  out.push(found?{...part,lemma:found.lemma,lexicalPos:found.pos||morphs.find(m=>LEXICAL.test(m.pos||""))?.pos,
    ...(!part.gloss&&found.gloss&&part.type!=="ambiguous"?{gloss:found.gloss,translationSource:found.source}:{})}:part);
  }
  return out;
