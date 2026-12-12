@@ -1,7 +1,7 @@
 name: Offline semantic sense comparison
 on:
   workflow_run:
-    workflows: ["Build and Deploy Korean Lyrics Translator"]
+    workflows: ["Optional live corpus diagnostics"]
     types: [completed]
     branches: [main]
 permissions:
