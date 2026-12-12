@@ -665,3 +665,23 @@ test('contextual labels distinguish noun and verb senses and retain Hanja eviden
  }
  await expect(lines.nth(3).locator('.word').first()).toHaveAttribute('title',/精神/);
 });
+
+test('a Korean idiom remains editable and never changes another occurrence',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('너는 내 가슴에 못을 박았어\n나무에 못을 박았어');
+ await page.locator('#annotate').click();
+ await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ const idiom=page.locator('#output [data-translation-source="KRDICT-idiom"]');
+ await expect(idiom).toHaveCount(1);
+ await expect(idiom).toContainText('傷透心');
+ await idiom.click();
+ await expect(page.locator('#wordDetails')).toContainText('가슴에 못을 박다');
+ await page.locator('#editGloss').fill('傷了我的心');
+ await page.locator('#saveEdit').click();
+ const words=page.locator('#output .word').filter({hasText:'박았어'});
+ await expect(words.first()).toContainText('傷了我的心');
+ await expect(words.nth(1)).not.toContainText('傷了我的心');
+});

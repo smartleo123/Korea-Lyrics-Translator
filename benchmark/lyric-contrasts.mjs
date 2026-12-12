@@ -50,7 +50,9 @@ console.log(report.sha256,report.summary);
 
 // Fixed regression checks, not population-level accuracy targets.
 assert.equal(cases.length,60);
-assert.ok(report.summary.zh.hits>=52);
+assert.ok(report.summary.zh.hits>=54);
 assert.ok(report.summary.zh.both>=22);
-assert.ok(report.summary.ko.hits>=29);
+assert.ok(report.summary.ko.hits>=35);
 assert.ok(report.summary.zh.missing<=2);
+assert.ok(report.summary.ko.both>=7);
+assert.ok(report.summary.swapped.hits>=10);

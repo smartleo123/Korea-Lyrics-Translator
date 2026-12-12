@@ -1,5 +1,5 @@
 import {supplementGloss} from './gloss-refinement.js';
-import {contextualGloss,resolveHomograph} from './context-ranker.js';
+import {contextualGloss,resolveHomograph,preferKorean} from './context-ranker.js';
 import {senseOptions,phraseEvidence} from './sense-selection.js';
 import {validSense} from './korean-sense.js';
 // Converted labels are deduplicated by (label, definition), not label alone.
@@ -43,11 +43,12 @@ export function rankStoredDictionary(part,context=''){
  const normalized=evidence.normalize(context);
  const baseline=pickDictionaryOption(evidence.options,normalized);
  const primary=evidence.senses?contextualGloss(evidence.senses,evidence.lemma,evidence.source,normalized,baseline):baseline;
- const {gloss:picked,provider}=supplementGloss(primary,normalized,evidence);
  const prior=bestPriorLabel(evidence.prior,normalized,evidence.normalize);
- const gloss=prior&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(evidence.normalize(prior),normalized))?prior:picked;
+ const {gloss:picked,provider}=preferKorean(supplementGloss(primary,normalized,evidence),evidence,normalized,prior);
+ const gloss=prior&&provider!=='KRDICT-ko'&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(evidence.normalize(prior),normalized))?prior:picked;
  if(!gloss)return part;
- return {...part,gloss,rawGloss:gloss===prior?evidence.prior:undefined,translationSource:gloss===prior?evidence.priorSource:provider,dictionaryEvidence:{...evidence,context}};
+ const fromPrior=gloss===prior&&provider!=='KRDICT-ko';
+ return {...part,gloss,rawGloss:fromPrior?evidence.prior:undefined,translationSource:fromPrior?evidence.priorSource:provider,dictionaryEvidence:{...evidence,context}};
 }
 
 export function rerankDictionaryLines(lines,translations=[]){

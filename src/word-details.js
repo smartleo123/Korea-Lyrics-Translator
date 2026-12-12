@@ -16,7 +16,7 @@ export function matchingSense(core,translations,gloss,convert){
 }
 
 export async function dictionaryDetail(part){
- if(!['KRDICT','KRDICT-inflection'].includes(part.translationSource))return null;
+ if(!['KRDICT','KRDICT-ko','KRDICT-inflection'].includes(part.translationSource))return null;
  const lemma=part.lemma||part.text,key=keyForLemma(lemma);
  if(!key)return null;
  const [core,translations,convert]=await Promise.all([

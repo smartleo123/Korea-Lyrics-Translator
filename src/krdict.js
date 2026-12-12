@@ -2,7 +2,7 @@
 // Data: Korean Basic Dictionary / basickorean-vocab, CC BY-SA 2.0 KR.
 // A dictionary meaning is never evidence of a Sino-Korean Hanja origin.
 import {predicateAnchor,supplementGloss} from "./gloss-refinement.js";
-import {contextSenses,contextualGloss,resolveHomograph} from "./context-ranker.js";
+import {contextSenses,contextualGloss,resolveHomograph,preferKorean,koreanPreference} from "./context-ranker.js";
 import {rankDiscriminativeSenses,validSense} from "./korean-sense.js";
 import {senseOptions,phraseEvidence,legacyPhraseEvidence} from "./sense-selection.js";
 import {collectDictionaryOptions,pickDictionaryOption,bestPriorLabel} from "./dictionary-evidence.js";
@@ -248,6 +248,7 @@ export async function fillDictionaryGlosses(lines,{
     senses.push({labels:options.map(o=>o.label),description:options[0].description,examples:[]});
    }
    const evidence={options,context,normalize:convert,senses,anchor:predicateAnchor(word,part.lexicalPos,morphologies[line]),pos:part.lexicalPos,lemma:word,source:sources[line]};
+   evidence.preference=koreanPreference(evidence,morphologies[line]);
    if(part.type==="hanja"){
     if(senses.length>1)Object.assign(part,resolveHomograph(part,{...evidence,hanja:part.gloss},context));
     break;
@@ -255,11 +256,11 @@ export async function fillDictionaryGlosses(lines,{
    gloss=contextualGloss(senses,word,sources[line],normalized,gloss);
    if(gloss&&koreanContext)gloss=rankDiscriminativeSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,normalized,gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
-   const result=supplementGloss(gloss,normalized,evidence);
+   const result=preferKorean(supplementGloss(gloss,normalized,evidence),evidence,normalized,bestPriorLabel(part.rawGloss||part.gloss,normalized,convert));
    gloss=result.gloss;
    // Only vocabulary that was genuinely missing is filled by this dictionary.
    const prior=part.rawGloss||part.gloss||"",priorSource=part.translationSource||part.source;
-   if(part.gloss&&!preferAttestedGloss(convert(bestPriorLabel(prior,normalized,convert)),gloss,normalized)){
+   if(part.gloss&&result.provider!=="KRDICT-ko"&&!preferAttestedGloss(convert(bestPriorLabel(prior,normalized,convert)),gloss,normalized)){
     // Preserve the attested choices even when the existing prior wins; a
     // later user edit can supply the evidence that was originally missing.
     if(options.length&&!part.dictionaryEvidence)part.dictionaryEvidence={...evidence,prior,priorSource};

@@ -1,7 +1,7 @@
 import {refineGloss} from './gloss-refinement.js';
-import {learnedExampleGloss} from './example-features.js';
+import {learnedExampleGloss,exampleDecision} from './example-features.js';
 import {phraseEvidence,senseOptions} from './sense-selection.js';
-import {validSense} from './korean-sense.js';
+import {validSense,posMap as categories} from './korean-sense.js';
 
 const words=text=>String(text||'').match(/[가-힣]+/gu)||[];
 const particles=/(?:으로|에서|에게|까지|부터|처럼|이|가|을|를|과|와|에|의|은|는|도|로|만)$/u;
@@ -89,7 +89,9 @@ export function resolveHomograph(part,evidence,context){
  const conflict=otherEntry&&(original.length>0||(literal&&new Set(nouns.map(s=>s.entryId)).size>1));
  // A gloss may also be a translation of the same Hanja, not a new spelling.
  const sameEntry=literal&&original.some(s=>s.labels.includes(supported));
- const useMeaning=(conflict||sameEntry)&&!phraseEvidence(hanja,normalized);
+ const preferred=evidence.preference;
+ const protect=preferred?.strong&&original.includes(preferred.sense);
+ const useMeaning=(sameEntry||(conflict&&!protect))&&!phraseEvidence(hanja,normalized);
  const refined=useMeaning&&refineGloss(supported,normalized,{lemma:evidence.lemma,pos:'NNG',senses:nouns});
  return {...part,type:useMeaning&&conflict?'ambiguous':'hanja',gloss:useMeaning?(refined||supported):hanja,
   choices:useMeaning&&conflict?[hanja]:undefined,translationSource:useMeaning?(refined?'KRDICT-context':'KRDICT'):undefined,
@@ -100,4 +102,41 @@ export function contextualGloss(senses,lemma,source,context,baseline){
  const prior=previousContextualGloss(senses,lemma,source,context,baseline);
  if(!prior||phraseEvidence(prior,context)>0)return prior;
  return learnedExampleGloss(senses,lemma,source,prior);
+}
+
+// Only override contradictory translations with a clear morphological
+// distinction or a large lead backed by multiple Korean usage examples.
+export function koreanPreference({senses=[],lemma,source,pos,anchor},tokens=[]){
+ if(!source||senses.length<2||!['NNG','NNB','MM','VV','VA','MAG'].includes(pos))return null;
+ const root=/^V/.test(pos)?lemma.slice(0,-1):lemma;
+ if(tokens.filter(t=>t.text===root).length!==1||!tokens.some(t=>t.text===root&&t.pos===pos))return null;
+ const compatible=senses.filter(s=>s.pos===categories[pos]);
+ if(!compatible.length)return null;
+ if(compatible.length===1&&['MM','NNB','VV','VA','MAG'].includes(pos)){
+  return {sense:compatible[0],strong:true,reason:'pos'};
+ }
+ const top=exampleDecision(compatible,lemma,source);
+ if(!top)return null;
+ const {sense,margin,definitionHit}=top;
+ const containsAnchor=s=>s.examples.some(text=>words(text).some(w=>w.replace(particles,'')===anchor));
+ const collocation=anchor&&anchor.length>=2&&containsAnchor(sense)&&compatible.filter(containsAnchor).length===1;
+ const query=terms(source,root);
+ const matched=sense.examples.some(text=>[...terms(text,root)].some(term=>query.has(term)&&!term.startsWith(root)));
+ const strong=(margin>=1.6&&matched)||(collocation&&margin>=0.35);
+ if(!strong&&!(margin>=0.65&&definitionHit))return null;
+ return {sense,strong,margin,reason:collocation?'anchor':'example'};
+}
+
+export function preferKorean(result,evidence,context,prior){
+ const pref=evidence.preference;
+ if(!pref||(!pref.strong&&context))return result;
+ if(phraseEvidence(result.gloss,context)>=102&&pref.reason!=='pos'&&pref.margin<1.6)return result;
+ const labels=pref.sense.labels;
+ if(labels.includes(prior)&&(!context||!phraseEvidence(result.gloss,context)))return result;
+ if(labels.includes(result.gloss)&&(!prior||prior===result.gloss))return result;
+ const conflicts=label=>evidence.senses.some(s=>s!==pref.sense&&s.labels.includes(label));
+ // Never veto a paraphrase outside the dictionary or a synonym of this sense.
+ if(context&&!labels.includes(result.gloss)&&!conflicts(result.gloss))return result;
+ const selected=labels.includes(result.gloss)?result.gloss:labels.find(l=>!conflicts(l));
+ return selected?{gloss:selected,provider:'KRDICT-ko'}:result;
 }

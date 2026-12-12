@@ -2,7 +2,7 @@
 // No hand-written song answers. Require matching group/sense counts before pairing.
 export const validSense=s=>typeof s==="string"&&!!s.trim()&&!/(?:無對應詞彙|无对应词汇|未找到翻譯|無法翻譯)/u.test(s);
 const words=s=>String(s||"").match(/[가-힣]+/gu)||[];
-const posMap={NNG:"명사",NNP:"명사",NNB:"의존 명사",VV:"동사",VA:"형용사",MAG:"부사",MM:"관형사",NP:"대명사",NR:"수사",IC:"감탄사"};
+export const posMap={NNG:"명사",NNP:"명사",NNB:"의존 명사",VV:"동사",VA:"형용사",MAG:"부사",MM:"관형사",NP:"대명사",NR:"수사",IC:"감탄사"};
 export function koreanEvidence(source,lemma,sense,allSenses=[],roots=[]){
  const root=lemma.endsWith("다")?lemma.slice(0,-1):lemma;
  const terms=words(source).filter(w=>w.length>=2&&!w.startsWith(root));

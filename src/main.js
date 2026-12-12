@@ -159,6 +159,8 @@ function analyzeLine(input){
 }
 function wordTooltip(w){
  if(w.source==="custom")return "已儲存的自訂詞義，點擊可修改";
+ if(w.idiom)return (w.idiom.show?"慣用語「":"可能的慣用語「")+w.idiom.phrase+"」"+w.idiom.gloss+"（韓國語基礎詞典），點擊可修正";
+ if(w.translationSource==="KRDICT-ko")return "依韓文詞性、搭配或韓國語基礎詞典例句推定，點擊可修正";
  if(w.dictionaryEvidence?.hanja&&w.gloss!==w.dictionaryEvidence.hanja)return "語境詞義，原漢字候選 "+w.dictionaryEvidence.hanja+"，點擊可修正";
  if(w.translationSource==="KRDICT-inflection")return "韓國語基礎詞典收錄的動詞活用與詞義，點擊可修正";
  if(w.translationSource==="KRDICT-context")return "依韓國語基礎詞典的搭配與中文譯文推定，點擊可修正";
@@ -202,6 +204,7 @@ output.addEventListener("keydown",event=>{
 });
 function draw(){
   applyOccurrenceEdits();
+  if(occurrenceEdits.size)lines=selectLineGlosses(lines,lineTranslations);
   const input=$("source").value.replace(/\r\n?/g,"\n");
   const fragment=document.createDocumentFragment();
   const stats={hanja:0,native:0,loan:0,unknown:0,ambiguous:0};
@@ -219,7 +222,7 @@ function draw(){
       element.dataset.word=String(j);
       element.dataset.kind=w.type;
       element.dataset.lexicalSource=w.source||"";
-      element.dataset.translationSource=w.translationSource||"";
+      element.dataset.translationSource=w.idiom?.show?"KRDICT-idiom":w.translationSource||"";
       element.dataset.hasUnverifiedGloss=String(Boolean(w.unverifiedGloss));
       element.title=wordTooltip(w);
       element.append(document.createTextNode(w.text));
@@ -229,7 +232,7 @@ function draw(){
         // Only display meanings that pass the current evidence filters.
         note.textContent="("+annotation+")";
         element.append(note);
-        if(["KRDICT","KRDICT-inflection","KRDICT-context","Wiktionary","Wiktionary-context"].includes(w.translationSource))sourced++;
+        if(w.idiom?.show||["KRDICT","KRDICT-ko","KRDICT-inflection","KRDICT-context","Wiktionary","Wiktionary-context"].includes(w.translationSource))sourced++;
       }
       div.append(element);
       stats[w.type]=(stats[w.type]||0)+1;
@@ -450,7 +453,7 @@ function edit(i,j){
   $("editWord").readOnly=true;
   const definition=w.dictionaryEvidence?.options.find(item=>item.label===w.gloss)?.description;
   $("wordDetails").textContent=[w.lemma?"原形 "+w.lemma:w.lemmaCandidates?.length?"候選原形 "+w.lemmaCandidates.join("、"):"",w.lexicalPos&&"詞性 "+w.lexicalPos,
-    w.dictionaryEvidence?.hanja&&"漢字候選 "+w.dictionaryEvidence.hanja,w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
+    w.idiom&&"詞典慣用語「"+w.idiom.phrase+"」"+w.idiom.gloss,w.dictionaryEvidence?.hanja&&"漢字候選 "+w.dictionaryEvidence.hanja,w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
   $("editWord").value=w.text;$("editGloss").value=displayAnnotation(w)||"";
   $("editType").value=["hanja","native","loan","unknown"].includes(w.type)?w.type:"hanja";
   if(w.choices?.length) {

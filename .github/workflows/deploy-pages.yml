@@ -62,6 +62,10 @@ jobs:
           node benchmark/lyric-contrasts.mjs
           node benchmark/example-validation.mjs --refit
           node benchmark/example-validation.mjs --first
+          node benchmark/fresh-predicates.mjs
+          node scripts/build-idioms.mjs
+          git diff --exit-code --stat -- src/idioms.json
+          node benchmark/idiom-coverage.mjs
           node benchmark/release-gate.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -76,6 +80,8 @@ jobs:
           path: |
             benchmark/results/pipeline-coverage.json
             benchmark/results/contrasts.json
+            benchmark/results/predicates.json
+            benchmark/results/idioms.json
             benchmark/results/release.json
             benchmark/results/examples*.json
       - run: python3 -m unittest discover -s benchmark
