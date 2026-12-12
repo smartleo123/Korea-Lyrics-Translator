@@ -96,3 +96,9 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 外部服務、弱標籤模型和連續歌詞片段的研究測試可手動執行 Optional live corpus diagnostics。回退時，還原對應的程式與資料版本後推回 main，重新通過同一套發布驗收。
 
 人工盲測使用 `node benchmark/blind-evaluation.mjs gold.json predictions.json development.json`。三個檔案皆為 JSON 陣列。先凍結模型預測，再由獨立審核者提供金標。每筆金標需要唯一的出現位置 `id`、`artistGroup`、`songId`、`lemma`、來源 `source`、授權 `license`、審核者 `reviewer`、`review: "human-adjudicated"` 及 `senseId`（固定版本 KRDICT 詞條 ID 加上從 1 起算的義項序號，以連字號連接）。預測提供相同位置 ID 與義項 ID，漏答照計。開發曝光清單提供歌手群組、歌曲及詞根三欄，應包含所有訓練與調校資料。評分會拒絕任一欄重疊及重複 ID，輸出三份輸入的 SHA-256。審核身份、授權與曝光清單完整性仍需資料提供者確認。
+
+## 跨行語境對照實驗
+
+完成詞典建置與 Kiwi 品質檢查後執行 `node benchmark/stanza-evaluation.mjs`，結果寫入 `benchmark/results/stanza.json`。自編 24 組三行短句涵蓋 12 個多義詞，每個詞根各有兩個不同義項，均未出現在舊版 188 題。資料欄位依序為原形、預期義項 ID、當行、上行、下行及當行中文。原形和中文由題目提供。缺少唯一義項 ID 時以未命中計算。
+
+比較當行選義、加入相鄰句的韓文詞根、換成同拼寫另一義項的相鄰句三種情境。Kiwi 實測分別命中 10、12、11 題。干擾組也提高一題，樣本小且未經獨立人工審核，因此跨行排序僅供研究。
