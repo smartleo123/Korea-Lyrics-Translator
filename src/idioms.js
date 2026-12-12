@@ -12,29 +12,36 @@ for(const [phrase,gloss] of Object.entries(data.phrases)){
 // Only use an exact adjacent prefix at a word boundary, never across punctuation.
 export function annotateIdioms(parts,context,score,previous=[]){
  const recent=[];
- const first=previous.length?parts.find(p=>String(p.text||'').trim()):null;
- return parts.map(original=>{
+ const first=previous.length?parts.findIndex(p=>String(p.text||'').trim()):-1;
+ return parts.map((original,index)=>{
   let part=original;
   if(part.idiom){
    part={...part};
    delete part.idiom;
   }
-  const candidates=byPredicate.get(part.lemma);
+  const predicate=/^(VV|VA)$/.test(part.lexicalPos);
+  const candidates=(predicate||part.lexicalPos==='VX')?byPredicate.get(part.lemma):null;
+  // A predicate in isolation can be tagged as a noun or split into a
+  // different lemma. Only trust an exact, complete word in a long idiom.
+  const whole=!/^[\p{L}\p{N}_]/u.test(parts[index+1]?.text||'');
+  const exact=whole&&part.type!=='plain'?byPredicate.get(part.text):null;
   const frame=part.dictionaryEvidence?.frame;
-  const crossing=first===original&&candidates&&!previous.some(p=>p.source==='custom')&&
-   !parts.some(p=>p!==original&&p.lemma===part.lemma);
+  const crossing=first===index&&(candidates||exact)&&!previous.some(p=>p.source==='custom')&&
+   !parts.some((p,i)=>i!==index&&((part.lemma&&p.lemma===part.lemma)||p.text===part.text));
   if(crossing){
    // Long idioms can end in an adverb or connective before the break.
    // Require at least two exact prefix words unless morphology agrees.
    const tail=previous.map(p=>p.text).join('').trimEnd().split(/[ \t]+/u).slice(-4);
    for(const word of tail)recent.push(word,' ');
   }
-  if(candidates&&part.source!=='custom'&&/^(VV|VA)$/.test(part.lexicalPos)&&
+  if((candidates||exact)&&part.source!=='custom'&&
      recent.at(-1)===' '&&/^[가-힣]+$/u.test(part.text)){
    for(let n=4;n>=1;n--){
     if(recent.length<n*2)continue;
     if(crossing&&n===1&&(!frame?.continued||frame.surface!==recent.at(-2)))break;
-    const match=candidates.get(recent.slice(-n*2).join('').trim());
+    if(n===1&&!predicate)break;
+    const prefix=recent.slice(-n*2).join('').trim();
+    const match=(n>=2&&exact?.get(prefix))||candidates?.get(prefix);
     if(!match)continue;
     const support=score(match.gloss,context),literal=score(part.gloss,context);
     // Short combinations often also have a literal reading. With no

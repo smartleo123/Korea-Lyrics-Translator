@@ -53,3 +53,30 @@ test('a unique POS protects the modifier from a conflicting subtitle, including 
  assert.equal(preferKorean(result,evidence,'另譯',''),result);
  assert.equal(preferKorean(result,{...e,preference:{...preference,strong:false}},'另譯',''),result);
 });
+
+test('a literal surface rescues long idioms without accepting partial or embedded words',()=>{
+ const guessed={text:'꾸다',lemma:'꾸다',lexicalPos:'NNG',gloss:'借'};
+ const prefix=part('꿈도 못 ');
+ const result=run([prefix,guessed]);
+ assert.equal(displayAnnotation(result[1]),'想都不敢想');
+ assert.equal(result[1].gloss,'借');
+ assert.equal(displayAnnotation(run(result,'借給他')[1]),'借');
+ for(const rest of ['가','ABC','2'])assert.equal(run([prefix,guessed,part(rest)])[1].idiom,undefined);
+ assert.equal(run([part('못 '),guessed])[1].idiom,undefined);
+ assert.equal(run([part('가면을 '),{text:'쓰다',lexicalPos:'NNG'}])[1].idiom,undefined);
+ assert.equal(run([prefix,{...guessed,source:'custom'}])[1].idiom,undefined);
+ const alternate={text:'신다',lemma:'시다',lexicalPos:'VA'};
+ assert.equal(run([part('고무신을 거꾸로 '),alternate])[1].idiom.phrase,'고무신을 거꾸로 신다');
+});
+
+test('an inflected auxiliary needs the complete long prefix even across a line break',()=>{
+ const aux={text:'않고',lemma:'않다',lexicalPos:'VX',gloss:'不'};
+ const joined=(left,right=[aux])=>selectLineGlosses([left,right],[],{joinLines:true})[1][0];
+ const full=[part('물불을 가리지')];
+ assert.equal(displayAnnotation(joined(full)),'赴湯蹈火');
+ for(const prefix of ['가리지','물불을 가리지.','물불을 이미 가리지','']){
+  assert.equal(joined([part(prefix)]).idiom,undefined);
+ }
+ assert.equal(joined(full,[aux,part(' '),aux]).idiom,undefined);
+ assert.equal(joined([{...full[0],source:'custom'}]).idiom,undefined);
+});

@@ -5,8 +5,11 @@ import {displayAnnotation} from '../src/contextual-meaning.js';
 import {rerankDictionaryLines} from '../src/dictionary-evidence.js';
 import {selectLineGlosses} from '../src/sense-selection.js';
 import assert from 'node:assert/strict';
-import {writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 // A headword recognition test, not a score for translations of natural lyrics.
+const graph=JSON.parse(readFileSync('public/krdict/'+data.revision+'/topics-v1.json','utf8'));
+assert.equal(graph.revision,data.revision);
+const topics=graph.lexicon;
 const a=await loadBenchmarkAnalyzer();
 assert.equal(a.name,'Kiwi');
 const line=source=>({source,tokens:a.analyze(source)});
@@ -19,9 +22,9 @@ for(let i=0;i<probes.length;i+=25){
   return [pre,pred,'',pre+'!',pred,'',pre,'',pred,''].map(line);
  });
  const blank=group.map(()=>({text:''})),zh=group.map((_,i)=>({text:i%10===1?batch[Math.floor(i/10)][1]:''}));
- const lines=await runPanel(group,blank,{joinLines:true});
- const edited=selectLineGlosses(rerankDictionaryLines(lines,zh),zh,{joinLines:true});
- const restored=selectLineGlosses(rerankDictionaryLines(edited,blank),blank,{joinLines:true});
+ const lines=await runPanel(group,blank,{joinLines:true,topics});
+ const edited=selectLineGlosses(rerankDictionaryLines(lines,zh),zh,{joinLines:true,topics});
+ const restored=selectLineGlosses(rerankDictionaryLines(edited,blank),blank,{joinLines:true,topics});
  for(const [j,parts] of lines.entries()){
   assert.equal(parts.map(p=>p.text).join(''),group[j].source);
   const key=j%10,idx=Math.floor(j/10);
@@ -40,5 +43,5 @@ console.log(stats);
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/split-idioms.json',JSON.stringify(stats,null,2));
 assert.equal(stats.n,276);
-assert.ok(stats.detected>=214&&stats.subtitle>=214);
+assert.ok(stats.detected>=275&&stats.subtitle>=275);
 assert.equal(stats.acrossPunctuation+stats.acrossBlank+stats.unstable,0);

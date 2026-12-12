@@ -730,3 +730,26 @@ test('stanza clues distinguish a star on stage from a star in the sky and remain
  await expect(stars.first()).toContainText('我的偶像');
  await expect(stars.nth(1)).toContainText('星星');
 });
+
+test('auxiliaries and complete surface forms can finish long idioms across a break',async({page})=>{
+ test.setTimeout(60000);
+ await page.addInitScript(()=>Object.defineProperty(window,'Translator',{value:undefined,configurable:true}));
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('물불을 가리지\n않고\n\n꿈도 못\n꾸다\n\n꿈도 못.\n꾸다');
+ await page.locator('#annotate').click();
+ await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ const phrases=page.locator('#output [data-translation-source="KRDICT-idiom"]');
+ await expect(phrases).toHaveCount(2);
+ await expect(phrases.first()).toContainText('赴湯蹈火');
+ await expect(phrases.nth(1)).toContainText('想都不敢想');
+ const words=page.locator('#output .word').filter({hasText:'꾸다'});
+ await expect(words.nth(1)).not.toContainText('想都不敢想');
+ await words.first().click();
+ await expect(page.locator('#wordDetails')).toContainText('꿈도 못 꾸다');
+ await page.locator('#editGloss').fill('不敢做夢');
+ await page.locator('#saveEdit').click();
+ await expect(words.first()).toContainText('不敢做夢');
+ await expect(words.nth(1)).not.toContainText('不敢做夢');
+});

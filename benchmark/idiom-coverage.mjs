@@ -37,4 +37,4 @@ for(let i=0;i<cases.length;i+=80){
 console.log(report);
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/idioms.json',JSON.stringify(report,null,2));
-assert.ok(report.examples===1500&&report.detected>=1093&&report.shown>=170);
+assert.ok(report.examples===1500&&report.detected>=1122&&report.shown>=199&&report.other<=31);

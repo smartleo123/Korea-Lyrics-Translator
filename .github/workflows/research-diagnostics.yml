@@ -17,6 +17,8 @@ jobs:
         run: python3 .github/scripts/build_dict.py
       - name: Build verified dictionary and inflection index
         run: python3 scripts/build-krdict.py
+      - name: Build Korean definition graph
+        run: node scripts/build-topics.mjs
       - name: Copy Garu WASM model
         run: node scripts/copy-model.mjs
       - name: Evaluate live sentence translation (public test sentences only)
