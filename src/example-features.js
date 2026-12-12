@@ -1,3 +1,4 @@
+import weights from './context-weights.json' with {type:'json'};
 // Compare Korean usage without exposing the lemma identity or dictionary order
 // to the model. Within-word bigrams stop at punctuation.
 // Normalize case particles only as soft evidence. Never rewrite the surface
@@ -90,14 +91,23 @@ export function exampleFeatures(senses,lemma,source){
 // independent of the dictionary word, label, sense ID and dictionary order.
 export const exampleWeights=[0.18422,0.04065,-0.03083,-0.0513,0.08687,0.00753,0.10917,0.0984,0.08454,0.06025,0.09035,0.06443,0.06939,0.05536,0.05532,0.04837,0.08561,0.12093,0.0714,0.07634,-0.01314,0.0785,0.02657,0.05011,-0.02351,0.04065,0.02883,-0.02309,0.18525,0.0323,0.07229,0.13238,0.08516,0.14523,0.21549,0.04349,-0.02631,-0.02173,0.0276,-0.01095,0.06876,0.10616,0.14222,0.06442,0.11259,0.06475,0.08443,0.07232,0.03499,0.06489,0.11459,0.02001,0.07398,0.11334,-0.0058,0.01543,-0.0574,-0.10074,-0.10584,0.04349,0.02988,-0.01788,-0.05855,0.06361,0.06876,0.02001,0.01543,-0.05855,0.00298,0,-0.00056,-0.02525,0.30786,0.10142,0.33963,0.01226,0.01031,0,-0.00127,0.00094,-0.00138,0.00019,0.00191,0.17368,0.1045,0.20894,0,0.00041,-0.0001,0.24304,-0.01821,-0.12172,-0.01753,0,0.00033,0,0.08308,0.00479,0.10876,0.15281,0.13996,0.13712];
 
-export function exampleDecision(senses,lemma,source){
+// Two hidden layers score each candidate independently. They see only
+// overlap and cosine features, never labels, lemma IDs or dictionary order.
+const dot=(w,x)=>w.reduce((sum,value,i)=>sum+value*x[i],0);
+export function neuralScore(features){
+ const [w1,b1,w2,b2,w3,b3]=weights;
+ const h=w1.map((row,i)=>Math.tanh(dot(row,features)+b1[i]));
+ const z=w2.map((row,i)=>Math.tanh(dot(row,h)+b2[i]));
+ return dot(w3[0],z)+b3[0];
+}
+export function exampleDecision(senses,lemma,source,{linear=false}={}){
  if(senses.length<2||!source)return null;
  // A lone neighbouring word can trigger multiple correlated features.
  // On fragments require independent support from the definition as well.
  const fragment=(source.match(/[가-힣]+/gu)||[]).length<3;
  const ranked=exampleFeatures(senses,lemma,source).map(({features},index)=>({
   definitionHit:features.slice(2*features.length/3).some(Boolean),
-  score:features.reduce((sum,value,i)=>sum+value*exampleWeights[i],0),
+  score:linear?dot(exampleWeights,features):0.4*dot(exampleWeights,features)+0.6*neuralScore(features),
   sense:senses[index]
  })).sort((a,b)=>b.score-a.score);
  const best=ranked[0];
@@ -105,9 +115,12 @@ export function exampleDecision(senses,lemma,source){
  return {sense:best.sense,margin:best.score-ranked[1].score,definitionHit:best.definitionHit};
 }
 
-export function learnedExampleGloss(senses,lemma,source,prior){
- const best=exampleDecision(senses,lemma,source);
- if(!best||best.margin<0.90||best.sense.labels.includes(prior))return prior;
+export function learnedExampleGloss(senses,lemma,source,prior,fragment=false){
+ // The network was trained on complete sentences. Keep the calibrated
+ // linear model for split predicates and very short fragments.
+ const linear=fragment||(source?.match(/[가-힣]+/gu)||[]).length<3;
+ const best=exampleDecision(senses,lemma,source,{linear});
+ if(!best||best.margin<(linear?0.9:0.93)||best.sense.labels.includes(prior))return prior;
  // A shared label cannot uniquely identify the selected sense.
  const unique=best.sense.labels.find(label=>!senses.some(other=>other!==best.sense&&other.labels.includes(label)));
  return unique||prior;

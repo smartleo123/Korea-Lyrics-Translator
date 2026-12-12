@@ -1,3 +1,4 @@
+import {applyStanzaSenses} from './stanza-sense.js';
 import {annotateIdioms} from './idioms.js';
 // Rank *attested* Traditional Chinese dictionary senses using the existing
 // sentence translation. No AI alignment or song-specific answer tables.
@@ -56,12 +57,13 @@ export function selectSense(options,context="",songContext=""){
 }
 // Run on every produced annotation (including built-in entries), but leave
 // custom edits and verified Hanja spellings intact.
-export function selectLineGlosses(lines,translations=[],{joinLines=false}={}){
- return lines.map((parts,i)=>annotateIdioms(parts.map(part=>{
+export function selectLineGlosses(lines,translations=[],{joinLines=false,topics=null}={}){
+ const selectedLines=lines.map((parts,i)=>annotateIdioms(parts.map(part=>{
   if(part.source==="custom"||part.type==="hanja"||!part.gloss)return part;
   const original=part.rawGloss||part.gloss;
   const selected=selectSense([original],translations[i]?.text||"");
   return selected&&selected!==part.gloss
    ?{...part,gloss:selected,rawGloss:original,translationSource:part.translationSource}:part;
  }),translations[i]?.text||"",phraseEvidence,joinLines?lines[i-1]:undefined));
+ return applyStanzaSenses(selectedLines,translations,topics,joinLines,phraseEvidence);
 }

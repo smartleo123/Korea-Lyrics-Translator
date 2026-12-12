@@ -8,6 +8,7 @@
 
 - 搜尋歌曲／歌手（LRCLIB），或自行貼上韓文歌詞。
 - 依韓文詞形、詞典及中文語境選擇單一詞義。遇到跨行的名詞與動詞搭配，會參考上一行，保留原文與段落。
+- 同段前後行可協助區分字面義與比喻義。點詞可查看採用的詞典解釋與段落線索。
 - 辨識韓文慣用語。點擊動詞或形容詞可查看完整搭配與繁中解釋。
 - 支援自訂中文譯文、點擊修正詞義、全螢幕閱讀及字體調整。
 - 複製標註文字、下載 HTML 或 PDF。
@@ -26,6 +27,7 @@
 ```bash
 npm ci
 python3 scripts/build-krdict.py
+node scripts/build-topics.mjs
 python3 .github/scripts/build_dict.py
 node scripts/copy-model.mjs
 npm test
@@ -35,7 +37,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [跨行語境測試](benchmark/line-break-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
+推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [段落與比喻測試](benchmark/stanza-results.md) 和 [跨行語境測試](benchmark/line-break-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
 
 ## 注意事項
 

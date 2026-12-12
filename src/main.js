@@ -1,6 +1,6 @@
 import {Garu} from "garu-ko/browser";
 import {analyzeWithKiwi} from "./kiwi-client.js";
-let kiwiTokens=new Map();
+let kiwiTokens=new Map(),topics=null;
 const garuTokens=new Map();
 function tokensForLine(input){
  if(kiwiTokens.has(input))return kiwiTokens.get(input);
@@ -14,7 +14,8 @@ function tokensForLine(input){
 import {annotateLine} from "./engine.js";
 import {applyGaruLemmaGlosses} from "./lemma-lookup.js";
 import {applyGrammarGlosses} from "./grammar-gloss.js";
-import {fillDictionaryGlosses,restoreDictionaryAnnotations} from "./krdict.js";
+import {loadTopics} from "./topic-loader.js";
+import {fillDictionaryGlosses,restoreDictionaryAnnotations,LOCAL_DICTIONARY,DICTIONARY_REVISION} from "./krdict.js";
 import {recoverAttestedInflections} from "./inflection-recovery.js";
 import {selectLineGlosses} from "./sense-selection.js";
 import {rerankDictionaryLines} from "./dictionary-evidence.js";
@@ -157,8 +158,19 @@ function analyzeLine(input){
   return enhanceLine(annotateLine(input,[],hanja,overrides()),[],input);
  }
 }
+// A context-specific gloss is not an alternative Hanja spelling.
+function displayKind(w){
+ return w.type==="hanja"&&w.semantic&&w.semantic.gloss!==w.gloss?"ambiguous":w.type;
+}
+function senseExplanation(w){
+ const sense=w.semantic;
+ if(!sense)return "";
+ const clues=sense.cues.map(c=>"第 "+c.line+" 行「"+c.term+"」").join("、");
+ return (sense.figurative?"詞典比喻義":"段落語境推定")+(clues?" · 參考"+clues:"");
+}
 function wordTooltip(w){
  if(w.source==="custom")return "已儲存的自訂詞義，點擊可修改";
+ if(w.semantic)return senseExplanation(w)+"，點擊可查看詞典說明或修正";
  if(w.idiom)return (w.idiom.continued?"跨行":"")+(w.idiom.show?"慣用語「":"可能的慣用語「")+w.idiom.phrase+"」"+w.idiom.gloss+"（韓國語基礎詞典），點擊可修正";
  if(w.dictionaryEvidence?.frame?.continued)return "韓文搭配參考上一行的「"+w.dictionaryEvidence.frame.surface+"」，點擊可修正";
  if(w.translationSource==="KRDICT-ko")return "依韓文詞性、搭配或韓國語基礎詞典例句推定，點擊可修正";
@@ -205,7 +217,7 @@ output.addEventListener("keydown",event=>{
 });
 function draw(){
   applyOccurrenceEdits();
-  if(occurrenceEdits.size)lines=selectLineGlosses(lines,lineTranslations,{joinLines:true});
+  if(occurrenceEdits.size)lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
   const input=$("source").value.replace(/\r\n?/g,"\n");
   const fragment=document.createDocumentFragment();
   const stats={hanja:0,native:0,loan:0,unknown:0,ambiguous:0};
@@ -217,13 +229,14 @@ function draw(){
       const w=lines[i][j];
       if(w.type==="plain"){div.append(document.createTextNode(w.text));continue;}
       const element=document.createElement("span");
-      element.className="word "+(["ambiguous","unknown"].includes(w.type)?"native":w.type);
+      const kind=displayKind(w);
+      element.className="word "+(["ambiguous","unknown"].includes(kind)?"native":kind);
       element.tabIndex=0;
       element.dataset.line=String(i);
       element.dataset.word=String(j);
-      element.dataset.kind=w.type;
+      element.dataset.kind=kind;
       element.dataset.lexicalSource=w.source||"";
-      element.dataset.translationSource=w.idiom?.show?"KRDICT-idiom":w.translationSource||"";
+      element.dataset.translationSource=w.semantic?(w.semantic.figurative?"KRDICT-figurative":"KRDICT-stanza"):w.idiom?.show?"KRDICT-idiom":w.translationSource||"";
       element.dataset.hasUnverifiedGloss=String(Boolean(w.unverifiedGloss));
       element.title=wordTooltip(w);
       element.append(document.createTextNode(w.text));
@@ -233,10 +246,10 @@ function draw(){
         // Only display meanings that pass the current evidence filters.
         note.textContent="("+annotation+")";
         element.append(note);
-        if(w.idiom?.show||["KRDICT","KRDICT-ko","KRDICT-inflection","KRDICT-context","Wiktionary","Wiktionary-context"].includes(w.translationSource))sourced++;
+        if(w.semantic||w.idiom?.show||["KRDICT","KRDICT-ko","KRDICT-inflection","KRDICT-context","Wiktionary","Wiktionary-context"].includes(w.translationSource))sourced++;
       }
       div.append(element);
-      stats[w.type]=(stats[w.type]||0)+1;
+      stats[kind]=(stats[kind]||0)+1;
     }
     entry.append(div);
     if(showChinese&&lineTranslations[i]?.text){
@@ -298,6 +311,7 @@ async function render({translatorPromise=null}={}){
  let result,unsavedWordItems=0;
  try{
   const koreanLines=splitLyrics(source);
+  const graph=topics||loadTopics(LOCAL_DICTIONARY+"topics-v1.json",DICTIONARY_REVISION);
   const providedText=$("providedChinese").value;
   // Prefer browser-local translation, with MyMemory as automatic fallback.
   if(needsAutomaticKoreanTranslation(koreanLines,providedText)){
@@ -379,9 +393,12 @@ async function render({translatorPromise=null}={}){
   }
   if(controller.signal.aborted||serial!==renderSerial)return;
   applyTranslations(lines,translations,{contexts:koreanLines});
+  const resolvedGraph=await graph;
+  if(controller.signal.aborted||serial!==renderSerial)return;
+  topics=resolvedGraph;
   // Evidence can guide manual review, but sentence translation does not
   // align individual words; preserve complete lexical annotations.
-  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true});
+  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
   lines=validateAnnotationLines(lines,lineTranslations,{custom});
   if(controller.signal.aborted||serial!==renderSerial)return;
   draw();setLoading(false);
@@ -417,7 +434,7 @@ $("lineEditForm")?.addEventListener("submit",event=>{
  const nextText=$("lineEditText").value.trim();
  lineTranslations[editingLineIndex]=nextText?{text:nextText,source:"edited"}:null;
  lines=rerankDictionaryLines(lines,lineTranslations);
- lines=selectLineGlosses(lines,lineTranslations,{joinLines:true});
+ lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
  lines=validateAnnotationLines(lines,lineTranslations,{custom});
  draw();
  message("已更新第 "+(editingLineIndex+1)+" 行中文譯文。");
@@ -452,11 +469,11 @@ function edit(i,j){
   editPosition=[i,j];
   $("editScope").value="once";
   $("editWord").readOnly=true;
-  const definition=w.dictionaryEvidence?.options.find(item=>item.label===w.gloss)?.description;
+  const definition=w.semantic?w.semantic.description:w.dictionaryEvidence?.options?.find(item=>item.label===w.gloss)?.description;
   $("wordDetails").textContent=[w.lemma?"原形 "+w.lemma:w.lemmaCandidates?.length?"候選原形 "+w.lemmaCandidates.join("、"):"",w.lexicalPos&&"詞性 "+w.lexicalPos,
-    w.dictionaryEvidence?.frame?.continued&&"上一行搭配「"+w.dictionaryEvidence.frame.surface+"」",w.idiom&&(w.idiom.continued?"跨行詞典慣用語「":"詞典慣用語「")+w.idiom.phrase+"」"+w.idiom.gloss,w.dictionaryEvidence?.hanja&&"漢字候選 "+w.dictionaryEvidence.hanja,w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
+    w.dictionaryEvidence?.frame?.continued&&"上一行搭配「"+w.dictionaryEvidence.frame.surface+"」",w.idiom&&(w.idiom.continued?"跨行詞典慣用語「":"詞典慣用語「")+w.idiom.phrase+"」"+w.idiom.gloss,w.dictionaryEvidence?.hanja&&"漢字候選 "+w.dictionaryEvidence.hanja,senseExplanation(w)||w.translationSource&&"詞義來源 "+w.translationSource,definition].filter(Boolean).join(" · ");
   $("editWord").value=w.text;$("editGloss").value=displayAnnotation(w)||"";
-  $("editType").value=["hanja","native","loan","unknown"].includes(w.type)?w.type:"hanja";
+  $("editType").value=displayKind(w)==="ambiguous"?"unknown":w.type;
   if(w.choices?.length) {
     $("editGloss").placeholder="漢字候選："+w.choices.join("／");
   } else $("editGloss").placeholder="例如：容恕";
@@ -496,7 +513,7 @@ $("editForm").addEventListener("submit",e=>{
   lines=sourceLines.map(analyzeLine);
   restoreDictionaryAnnotations(lines,previousLines,custom);
   applyTranslations(lines,translations,{contexts:sourceLines});
-  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true});
+  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
   lines=validateAnnotationLines(lines,lineTranslations,{custom});
   draw();message("已儲存修正："+word);
 });
@@ -505,8 +522,8 @@ function exportMarkup(){
 const title=$("title").value.trim()||"韓語歌詞詞源對照";
 const body=lines.map((parts,index)=>'<div class="line">'+parts.map(p=>{
  if(p.type==="plain")return esc(p.text);
- const annotation=displayAnnotation(p);
- return '<span class="'+(["ambiguous","unknown"].includes(p.type)?"native":p.type)+'">'+esc(p.text)+(annotation?'<small>('+esc(annotation)+')</small>':"")+'</span>';
+ const annotation=displayAnnotation(p),kind=displayKind(p);
+ return '<span class="'+(["ambiguous","unknown"].includes(kind)?"native":kind)+'">'+esc(p.text)+(annotation?'<small>('+esc(annotation)+')</small>':"")+'</span>';
 }).join("")+'</div>'+(showChinese&&lineTranslations[index]?.text?'<div class="translation">'+esc(lineTranslations[index].text)+'</div>':"")).join("\n");
 return '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{background:#10151e;color:white;font:19px/2 system-ui,"Noto Sans KR","Noto Sans TC",sans-serif;max-width:820px;margin:35px auto;padding:0 20px}.hanja{color:#ff667e}.native{color:white}.loan{color:#c69bff}.unknown{color:#ffc77d}small{font-size:.74em;opacity:.8}.line{white-space:pre;min-height:1.6em;width:max-content;min-width:100%}small{white-space:nowrap}.translation{white-space:pre;color:#b7cced;font-size:.85em;border-left:2px solid #42658d;padding-left:12px;margin-bottom:10px}</style><h1>'+esc(title)+'</h1>'+body+'</html>';
 }

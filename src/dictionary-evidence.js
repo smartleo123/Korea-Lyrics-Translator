@@ -42,7 +42,7 @@ export function rankStoredDictionary(part,context=''){
  if(evidence.hanja)return resolveHomograph(part,evidence,context);
  const normalized=evidence.normalize(context);
  const baseline=pickDictionaryOption(evidence.options,normalized);
- const primary=evidence.senses?contextualGloss(evidence.senses,evidence.lemma,evidence.source,normalized,baseline):baseline;
+ const primary=evidence.senses?contextualGloss(evidence.senses,evidence.lemma,evidence.source,normalized,baseline,evidence.fragment):baseline;
  const prior=bestPriorLabel(evidence.prior,normalized,evidence.normalize);
  const {gloss:picked,provider}=preferKorean(supplementGloss(primary,normalized,evidence),evidence,normalized,prior);
  const gloss=prior&&provider!=='KRDICT-ko'&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(evidence.normalize(prior),normalized))?prior:picked;

@@ -7,6 +7,7 @@ export function readableGloss(value){
 }
 export function displayAnnotation(part){
  if(part.idiom?.show&&part.source!=='custom')return part.idiom.gloss;
+ if(part.semantic?.gloss&&part.source!=='custom')return part.semantic.gloss;
  const origin=part.unverifiedGloss?"":readableGloss(part.gloss);
  const meaning=readableGloss(part.contextGloss);
  return meaning&&meaning!==origin?[origin,meaning].filter(Boolean).join(" · "):origin;

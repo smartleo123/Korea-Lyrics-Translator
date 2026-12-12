@@ -16,6 +16,10 @@ export function matchingSense(core,translations,gloss,convert){
 }
 
 export async function dictionaryDetail(part){
+ if(part.semantic){
+  const sense=part.dictionaryEvidence?.senses?.find(s=>s.id===part.semantic.id);
+  return sense?{id:sense.id,pos:sense.pos,example:sense.examples?.[0]}:null;
+ }
  if(!['KRDICT','KRDICT-ko','KRDICT-inflection'].includes(part.translationSource))return null;
  const lemma=part.lemma||part.text,key=keyForLemma(lemma);
  if(!key)return null;

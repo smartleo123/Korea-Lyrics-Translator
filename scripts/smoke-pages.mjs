@@ -15,6 +15,7 @@ try{
   await new Promise(resolve=>setTimeout(resolve,5000));
  }
  assert.equal(revision,process.env.GITHUB_SHA);
+ await page.addInitScript(()=>Object.defineProperty(window,'Translator',{value:undefined,configurable:true}));
  await page.goto(base.href);
  await page.waitForFunction(()=>document.querySelector('#annotate')?.disabled===false);
  await page.locator('#source').fill('다람쥐');
@@ -23,5 +24,10 @@ try{
  await page.locator('#providedChinese').fill('松鼠');
  await page.locator('#annotate').click();
  await page.waitForFunction(()=>document.querySelector('#output')?.innerText.includes('松鼠'),{},{timeout:90000});
- console.log('Verified revision, analyzer, and dictionary on '+base.href);
+ await page.locator('#providedChinese').fill('');
+ await page.locator('#source').fill('무대에 선 가수\n사람들의 인기를 얻고\n그대는 나의 별\n위대한 업적을 남겼어\n\n밤하늘의 달\n저 멀리\n그대는 나의 별\n망원경으로 바라봐');
+ await page.locator('#annotate').click();
+ await page.locator('#output [data-translation-source="KRDICT-figurative"]').filter({hasText:'巨星'}).waitFor();
+ await page.locator('#output .word').filter({hasText:'별(星星)'}).waitFor();
+ console.log('Verified revision, analyzer, dictionary, and distinct stanza readings on '+base.href);
 }finally{await browser.close();}

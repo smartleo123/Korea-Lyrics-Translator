@@ -706,3 +706,27 @@ test('a split idiom uses only the preceding lyric and preserves stanza and punct
  await expect(verbs.first()).toContainText('令我傷心');
  await expect(verbs.nth(2)).not.toContainText('令我傷心');
 });
+
+test('stanza clues distinguish a star on stage from a star in the sky and remain editable',async({page})=>{
+ test.setTimeout(60000);
+ await page.addInitScript(()=>Object.defineProperty(window,'Translator',{value:undefined,configurable:true}));
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('무대에 선 가수\n사람들의 인기를 얻고\n그대는 나의 별\n위대한 업적을 남겼어\n\n밤하늘의 달\n저 멀리\n그대는 나의 별\n망원경으로 바라봐');
+ await page.locator('#annotate').click();
+ await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ const stars=page.locator('#output .word').filter({hasText:'별'});
+ await expect(stars).toHaveCount(2);
+ await expect(stars.first()).toHaveAttribute('data-translation-source','KRDICT-figurative');
+ await expect(stars.first()).toContainText('巨星');
+ await expect(stars.nth(1)).toContainText('星星');
+ await stars.first().click();
+ await expect(page.locator('#wordDetails')).toContainText('詞典比喻義');
+ await expect(page.locator('#wordDetails')).toContainText('第 2 行「인기」');
+ await expect(page.locator('#editGloss')).toHaveValue('巨星');
+ await page.locator('#editGloss').fill('我的偶像');
+ await page.locator('#saveEdit').click();
+ await expect(stars.first()).toContainText('我的偶像');
+ await expect(stars.nth(1)).toContainText('星星');
+});

@@ -5,12 +5,14 @@ import {applyGrammarGlosses} from '../src/grammar-gloss.js';
 import {completeUnannotatedKorean} from '../src/coverage.js';
 import {applyGaruLemmaGlosses} from '../src/lemma-lookup.js';
 import {COMMON_GLOSSARY} from '../src/glossary.js';
-import {fillDictionaryGlosses} from '../src/krdict.js';
+import {fillDictionaryGlosses,LOCAL_DICTIONARY} from '../src/krdict.js';
 import {selectLineGlosses} from '../src/sense-selection.js';
 import {recoverAttestedInflections} from '../src/inflection-recovery.js';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
+const graph='public/'+LOCAL_DICTIONARY+'topics-v1.json';
+const lexicon=existsSync(graph)?JSON.parse(readFileSync(graph,'utf8')).lexicon:null;
 const hanja=new Map(Object.entries(JSON.parse(readFileSync('public/hanja-dict.json','utf8'))));
-export async function runPanel(cases,contexts,{joinLines=false,fetcher=releasedShard,maxShards}={}){
+export async function runPanel(cases,contexts,{joinLines=false,topics=lexicon,fetcher=releasedShard,maxShards}={}){
  const tokens=cases.map(c=>c.tokens);
  const input=cases.map(({source},i)=>{
   const parts=completeUnannotatedKorean(applyGrammarGlosses(annotateLine(source,tokens[i],hanja),tokens[i],source));
@@ -25,5 +27,5 @@ export async function runPanel(cases,contexts,{joinLines=false,fetcher=releasedS
  await recoverAttestedInflections(input,contexts,{fetcher,maxShards});
  const metrics=await fillDictionaryGlosses(input,{fetcher,joinLines,contexts,morphologies:tokens});
  assert.equal(metrics.failed,0);
- return selectLineGlosses(input,contexts,{joinLines});
+ return selectLineGlosses(input,contexts,{joinLines,topics});
 }

@@ -251,13 +251,15 @@ export async function fillDictionaryGlosses(lines,{
    const frame=argumentFrame(word,part.lexicalPos,line,sources,morphologies,joinLines);
    const source=frame?.continued?frame.phrase+" "+sources[line]:sources[line];
    const anchor=frame?.continued?frame.anchor:predicateAnchor(word,part.lexicalPos,morphologies[line]);
-   const evidence={options,context,normalize:convert,senses,anchor,frame,pos:part.lexicalPos,lemma:word,source};
+   const first=morphologies[line]?.[0];
+   const fragment=Boolean(frame?.continued||(['VV','VA'].includes(first?.pos)&&first.text+'다'===word));
+   const evidence={options,context,normalize:convert,senses,anchor,frame,fragment,pos:part.lexicalPos,lemma:word,source};
    evidence.preference=koreanPreference(evidence,morphologies[line]);
    if(part.type==="hanja"){
     if(senses.length>1)Object.assign(part,resolveHomograph(part,{...evidence,hanja:part.gloss},context));
     break;
    }
-   gloss=contextualGloss(senses,word,source,normalized,gloss);
+   gloss=contextualGloss(senses,word,source,normalized,gloss,fragment);
    if(gloss&&koreanContext)gloss=rankDiscriminativeSenses(translations,cores.get(keyForLemma(word))?.[word],word,lines[line].map(p=>p.text).join(""),convert,normalized,gloss,phraseEvidence,senseOptions,{pos:part.lexicalPos,roots:(morphologies[line]||[]).filter(t=>/^(NNG|NNP|VV|VA|MAG)$/.test(t.pos)).map(t=>t.text)});
    if(!gloss)continue;
    const result=preferKorean(supplementGloss(gloss,normalized,evidence),evidence,normalized,bestPriorLabel(part.rawGloss||part.gloss,normalized,convert));

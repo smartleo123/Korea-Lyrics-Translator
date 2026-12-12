@@ -99,10 +99,10 @@ export function resolveHomograph(part,evidence,context){
   dictionaryEvidence:{...evidence,context}};
 }
 
-export function contextualGloss(senses,lemma,source,context,baseline){
+export function contextualGloss(senses,lemma,source,context,baseline,fragment=false){
  const prior=previousContextualGloss(senses,lemma,source,context,baseline);
  if(!prior||phraseEvidence(prior,context)>0)return prior;
- return learnedExampleGloss(senses,lemma,source,prior);
+ return learnedExampleGloss(senses,lemma,source,prior,fragment);
 }
 
 // Only override contradictory translations with a clear morphological
@@ -117,7 +117,7 @@ export function koreanPreference({senses=[],lemma,source,pos,anchor,frame},token
   return {sense:compatible[0],strong:true,reason:'pos'};
  }
  const pair=attestedFrame(compatible,frame,root);
- const top=exampleDecision(compatible,lemma,source);
+ const top=exampleDecision(compatible,lemma,source,{linear:true});
  // An exact case-marked example is useful even on two-word fragments.
  // Alone it cannot override an existing Chinese translation.
  const fallback=pair?{sense:pair,strong:false,reason:'frame'}:null;

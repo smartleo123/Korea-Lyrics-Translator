@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'src/**'
+      - 'scripts/build-topics.mjs'
       - 'benchmark/independent-*.mjs'
       - 'benchmark/prepare-short-panel.py'
       - 'benchmark/panel-runner.mjs'
@@ -31,6 +33,8 @@ jobs:
         run: python3 .github/scripts/build_dict.py
       - name: Build verified dictionary and inflection index
         run: python3 scripts/build-krdict.py
+      - name: Build Korean definition graph
+        run: node scripts/build-topics.mjs
       - name: Copy Garu WASM model
         run: node scripts/copy-model.mjs
       - name: Download pinned Kiwi model and run real analyzer comparison

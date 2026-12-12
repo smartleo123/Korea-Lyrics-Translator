@@ -16,6 +16,9 @@ const firstExample=process.argv.includes('--first');
 const refit=process.argv.includes('--refit');
 if(refit&&firstExample)throw Error('Training uses the last example only');
 const training=[];
+const exportRows=process.argv.includes('--export-train');
+if(exportRows&&(firstExample||refit))throw Error('Export uses last examples only and cannot refit');
+const rows=[];
 const heldOut={lemmas:0,total:0,previous:0,current:0,gains:0,losses:0};
 const position=firstExample?0:-1;
 const stats={total:0,lemmas:0,baseline:0,current:0,improved:0,regressed:0};
@@ -37,9 +40,16 @@ for(const file of readdirSync(base+'core').sort()){
   const first=train[0].labels[0];
   if(!owner.get(first))continue;
   const split=splitLemma(lemma);
+  if(exportRows&&split==='test')continue;
   if(split==='test')heldOut.lemmas++;
   stats.lemmas++;
   for(const {text,id} of tests){
+   if(exportRows){
+    const prior=previousContextualGloss(train,lemma,text,'',first);
+    rows.push({split,lemma,y:train.findIndex(s=>s.id===id),base:train.findIndex(s=>s.id===owner.get(prior)),
+     features:exampleFeatures(train,lemma,text).map(r=>r.features)});
+    continue;
+   }
    const label=contextualGloss(train,lemma,text,'',first);
    const before=owner.get(first)===id,after=owner.get(label)===id;
    if(refit&&split==='train'){
@@ -60,6 +70,12 @@ for(const file of readdirSync(base+'core').sort()){
    stats.regressed+=Number(before&&!after);
   }
  }
+}
+if(exportRows){
+ mkdirSync('benchmark/results',{recursive:true});
+ writeFileSync('benchmark/results/context-training.json',JSON.stringify({rows,weights:exampleWeights}));
+ console.log('Training and validation',rows.length);
+ process.exit(0);
 }
 if(refit){
  const weights=fit(training,{epochs:55,l2:0.002,rate:0.6});
