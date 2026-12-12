@@ -96,3 +96,9 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 外部服務、弱標籤模型和連續歌詞片段的研究測試可手動執行 Optional live corpus diagnostics。回退時，還原對應的程式與資料版本後推回 main，重新通過同一套發布驗收。
 
 人工盲測使用 `node benchmark/blind-evaluation.mjs gold.json predictions.json development.json`。三個檔案皆為 JSON 陣列。先凍結模型預測，再由獨立審核者提供金標。每筆金標需要唯一的出現位置 `id`、`artistGroup`、`songId`、`lemma`、來源 `source`、授權 `license`、審核者 `reviewer`、`review: "human-adjudicated"` 及 `senseId`（固定版本 KRDICT 詞條 ID 加上從 1 起算的義項序號，以連字號連接）。預測提供相同位置 ID 與義項 ID，漏答照計。開發曝光清單提供歌手群組、歌曲及詞根三欄，應包含所有訓練與調校資料。評分會拒絕任一欄重疊及重複 ID，輸出三份輸入的 SHA-256。審核身份、授權與曝光清單完整性仍需資料提供者確認。
+
+## 韓文例句留出驗證
+
+執行 `node benchmark/example-validation.mjs` 會從固定的 KRDICT 分片取每個合格義項的最後一句，加入 `--first` 則改取第一句。先排除 188 題已曝光的詞根、首選標籤無法唯一指向義項的詞條、相同測試句橫跨義項的詞條。每個詞根至少需有兩個各含兩個例句的義項。對同一詞根的所有候選義項一起移除測試句和正規化後的重複句，再比對剩餘例句與釋義。兩種抽樣共用詞根，各自報告結果。
+
+這項診斷給定原形，不供應中文譯文，以唯一中文標籤所屬的義項 ID 評分。語料來自詞典本身，不能推算歌曲翻譯準確率。發布要求兩種抽樣各淨增加至少 1,000 題，改對數至少為改錯數的五倍。結果存於 release-quality。一般中文譯文診斷另用 188 題檢查，保留 e8b2f68 已正確的個案及命中數下限。

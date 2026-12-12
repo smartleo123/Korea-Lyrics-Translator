@@ -1,3 +1,4 @@
+import {contextualGloss,resolveHomograph} from './context-ranker.js';
 import {senseOptions,phraseEvidence} from './sense-selection.js';
 import {validSense} from './korean-sense.js';
 // Converted labels are deduplicated by (label, definition), not label alone.
@@ -37,8 +38,10 @@ export function rankStoredDictionary(part,context=''){
  // If the context did not change, retain the exact original decision (including
  // any experimental ranker). Edited subtitles use the deterministic baseline.
  if(context===evidence.context)return part;
+ if(evidence.hanja)return resolveHomograph(part,evidence,context);
  const normalized=evidence.normalize(context);
- const picked=pickDictionaryOption(evidence.options,normalized);
+ const baseline=pickDictionaryOption(evidence.options,normalized);
+ const picked=evidence.senses?contextualGloss(evidence.senses,evidence.lemma,evidence.source,normalized,baseline):baseline;
  const prior=bestPriorLabel(evidence.prior,normalized,evidence.normalize);
  const gloss=prior&&!(phraseEvidence(picked,normalized)>=100&&phraseEvidence(picked,normalized)>phraseEvidence(evidence.normalize(prior),normalized))?prior:picked;
  if(!gloss)return part;
@@ -46,7 +49,7 @@ export function rankStoredDictionary(part,context=''){
 }
 
 export function rerankDictionaryLines(lines,translations=[]){
- return lines.map((parts,i)=>parts.map(part=>part.source==='custom'||part.type==='hanja'?part:rankStoredDictionary(part,translations[i]?.text||'')));
+ return lines.map((parts,i)=>parts.map(part=>part.source==='custom'||(part.type==='hanja'&&!part.dictionaryEvidence?.hanja)?part:rankStoredDictionary(part,translations[i]?.text||'')));
 }
 
  // A generic prior may contain several attested synonyms. Compare its best

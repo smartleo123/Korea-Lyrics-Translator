@@ -615,3 +615,19 @@ test('imports, exports and clears a personal glossary without changing unrelated
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('korean-lyrics-custom-v1')))).toEqual({});
  expect(await page.evaluate(()=>localStorage.getItem('unrelated'))).toBe('keep');
 });
+
+test('real KRDICT evidence distinguishes a street from distance and respects a subtitle edit',async({page})=>{
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('거리');
+ await page.locator('#providedChinese').fill('走在街上');
+ await page.locator('#annotate').click();
+ const word=page.locator('#output .word').first();
+ await expect(word).toContainText('大街',{timeout:45000});
+ await page.locator('#toggleChinese').click();
+ await page.locator('#output .line-translation').first().click();
+ await page.locator('#lineEditText').fill('距離很遠');
+ await page.locator('#saveLineEdit').click();
+ await expect(word).toContainText('距離');
+});

@@ -1,3 +1,4 @@
+import {contextSenses,contextualGloss} from '../src/context-ranker.js';
 import {releasedShard} from './release-dictionary.mjs';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {dictionaryShard,dictionaryGloss,legacyDictionaryGloss,previousDictionaryGloss,keyForLemma,getDictionaryConverter} from '../src/krdict.js';
@@ -24,6 +25,8 @@ for(const c of cases){
   gloss=dictionaryGloss(shard?.[c.lemma],convert,c.reference);
   boundaryPrevious=previousDictionaryGloss(shard?.[c.lemma],convert,c.reference);
   const core=await dictionaryShard(keyForLemma(c.lemma),{fetcher:releasedShard,baseUrl:DICTIONARY_BASE.replace('/tr/zh/','/core/')});
+  const senses=contextSenses(core?.[c.lemma],shard?.[c.lemma],convert);
+  gloss=contextualGloss(senses,c.lemma,c.source,convert(c.reference),gloss);
   const tokens=analyzer.analyze(c.source);
   const root=c.lemma.endsWith('다')?c.lemma.slice(0,-1):c.lemma;
   const pos=tokens.find(t=>t.text===root)?.pos;

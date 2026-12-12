@@ -1,0 +1,90 @@
+import {phraseEvidence,senseOptions} from './sense-selection.js';
+import {validSense} from './korean-sense.js';
+
+const words=text=>String(text||'').match(/[가-힣]+/gu)||[];
+const particles=/(?:으로|에서|에게|까지|부터|처럼|이|가|을|를|과|와|에|의|은|는|도|로|만)$/u;
+function terms(text,root){
+ const result=new Set();
+ for(const word of words(text)){
+  const stem=word.replace(particles,'');
+  if(word===root||stem===root)continue;
+  if(stem.length>=2)result.add(stem);
+  else if(word.length>=2)result.add(word);
+ }
+ return result;
+}
+
+export function contextSenses(core,tr,convert){
+ if(!Array.isArray(core)||!Array.isArray(tr)||core.length!==tr.length)return [];
+ const senses=[];
+ for(const [i,entry] of core.entries()){
+  if(!Array.isArray(entry?.s)||!Array.isArray(tr[i])||entry.s.length!==tr[i].length)return [];
+  for(const [j,sense] of entry.s.entries()){
+   const row=tr[i][j];
+   if(!Array.isArray(row)||typeof row[0]!=='string')continue;
+   const labels=senseOptions(row[0]).map(convert).filter(l=>validSense(l)&&l.length<=32&&/[㐀-鿿]/u.test(l));
+   if(labels.length)senses.push({id:entry.i+'-'+(j+1),labels,entryId:entry.i,pos:entry.p,definition:sense.d,examples:Array.isArray(sense.ex)?sense.ex:[]});
+  }
+ }
+ return senses;
+}
+
+export function contextualGloss(senses,lemma,source,context,baseline){
+ if(!baseline||senses.length<2||phraseEvidence(baseline,context)>=100)return baseline;
+ const root=lemma.endsWith('다')?lemma.slice(0,-1):lemma;
+ const query=terms(source,root);
+ // A single shared character is useful only when multiple synonyms
+ // corroborate it and no alternative sense contains that character.
+ const supported=synonymSupport(senses,context);
+ if(supported)return supported;
+ const ranked=senses.map(sense=>{
+  const samples=[sense.definition,...sense.examples];
+  const evidence=samples.map(sample=>terms(sample,root));
+  let score=0;
+  for(const term of query){
+   score+=evidence.filter(set=>set.has(term)).length;
+  }
+  return {sense,score};
+ }).sort((a,b)=>b.score-a.score);
+ const winner=ranked[0];
+ if(winner.score-ranked[1].score<2||winner.sense.labels.includes(baseline))return baseline;
+ if(context&&winner.sense.labels[0].length===1)return baseline;
+ return winner.sense.labels[0];
+}
+
+function synonymSupport(senses,context){
+ const matches=new Map();
+ for(const sense of senses){
+  for(const label of new Set(sense.labels)){
+   for(const char of new Set(label)){
+    if(!/[㐀-鿿]/u.test(char)||!context.includes(char))continue;
+    if(!matches.has(sense))matches.set(sense,new Map());
+    const support=matches.get(sense);
+    if(!support.has(char))support.set(char,[]);
+    support.get(char).push(label);
+   }
+  }
+ }
+ if(matches.size===1){
+  const [support]=matches.values();
+  for(const labels of support.values())if(labels.length>=2)return labels[0];
+ }
+ return '';
+}
+
+// A spelling can be attested for one noun but conflict with a homonym.
+// Preserve the original spelling for edits and mark disputed origin ambiguous.
+export function resolveHomograph(part,evidence,context){
+ const {hanja,senses,normalize}=evidence;
+ const normalized=normalize(context);
+ const nouns=senses.filter(s=>s.pos==='명사'&&s.entryId);
+ const original=nouns.filter(s=>s.labels.includes(hanja));
+ const alternatives=nouns.filter(s=>!original.some(o=>o.entryId===s.entryId));
+ const direct=nouns.flatMap(s=>s.labels.filter(l=>phraseEvidence(l,normalized)>=102));
+ const supported=direct.length?new Set(direct).size===1?direct[0]:'':synonymSupport(nouns,normalized);
+ const conflict=original.length&&alternatives.some(s=>s.labels.includes(supported))&&
+  !original.some(s=>s.labels.includes(supported))&&!phraseEvidence(hanja,normalized);
+ return {...part,type:conflict?'ambiguous':'hanja',gloss:conflict?supported:hanja,
+  choices:conflict?[hanja]:undefined,translationSource:conflict?'KRDICT':undefined,
+  dictionaryEvidence:{...evidence,context}};
+}
