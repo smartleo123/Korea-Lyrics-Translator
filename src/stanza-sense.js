@@ -173,6 +173,8 @@ function choose(part,line,index,topics,context,score,parts,semantics){
   const eligible=!anchored&&e.source&&!e.fragment&&!existing&&part.source!=='grammar-evidence';
   if(eligible&&semantics?.aliases&&context&&current.length>=2){
    const alias=synonymDecision(semantics.aliases,senses,e.lemma,context&&e.normalize?e.normalize(context):context);
+   // A paraphrase within the same entry cannot invalidate the spelling.
+   if(alias&&e.hanja===current&&matching.some(s=>s.entryId&&s.entryId===alias.sense.entryId))return existing;
    if(alias&&!figurative(alias.sense)&&!alias.sense.labels.includes(current)&&
       (category==='명사'||e.preference?.sense===alias.sense||context.trim()===alias.alias)){
     return {...info(alias.sense,alias.label),reason:'synonym',alias:alias.alias};

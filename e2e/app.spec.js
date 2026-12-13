@@ -126,7 +126,8 @@ test('Hanja spelling is preserved while contextual meaning stays in the sentence
  expect(queries[0]).toBe('당장 가고');
  expect(result).toContain('당장(當場)');
  expect(result).not.toContain('當場 ·');
- expect(result).toContain('가고');
+ expect(result).toContain('가고(走)');
+ expect(result).not.toContain('暈厥');
  await page.locator('#toggleChinese').click();
  await expect(page.locator('.line-translation')).toContainText('現在想走');
 });

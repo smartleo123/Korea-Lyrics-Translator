@@ -126,7 +126,17 @@ export function koreanPreference({senses=[],lemma,source,pos,anchor,frame},token
  if(!top)return fallback;
  const {sense,margin,definitionHit}=top;
  const containsAnchor=s=>s.examples.some(text=>words(text).some(w=>w.replace(particles,'')===anchor));
- const collocation=anchor&&anchor.length>=2&&containsAnchor(sense)&&compatible.filter(containsAnchor).length===1;
+ // A noun preceding a predicate in the input cannot establish a pair
+ // when the only example puts it after the predicate in a later clause.
+ const attestedOrder=anchor&&anchor.length>=2&&sense.examples.some(text=>{
+  const tokens=words(text);
+  const at=tokens.findIndex(w=>w.replace(particles,'')===anchor);
+  if(at<0)return false;
+  const predicate=tokens.findLastIndex(w=>w.startsWith(root));
+  return predicate<0||predicate>at;
+ });
+ if(anchor&&anchor.length>=2&&!attestedOrder&&containsAnchor(sense))return fallback;
+ const collocation=attestedOrder&&compatible.filter(containsAnchor).length===1;
  const query=terms(source,root);
  const matched=sense.examples.some(text=>[...terms(text,root)].some(term=>query.has(term)&&!term.startsWith(root)));
  const strong=(margin>=1.6&&matched)||(collocation&&margin>=0.35);

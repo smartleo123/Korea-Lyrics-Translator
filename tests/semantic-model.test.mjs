@@ -70,3 +70,12 @@ test('version, shape and vector magnitude errors fail closed, assets can load se
  assert.deepEqual(result.aliases,aliases);
  assert.deepEqual(await loadSemantics('/dict/',revision,async()=>{throw Error('offline');}),{vectors:null,aliases:null});
 });
+
+test('a Chinese paraphrase within one entry does not replace its verified Hanja spelling',()=>{
+ const original={...target,gloss:'導演',dictionaryEvidence:{...evidence,hanja:'導演',
+  senses:senses.map(s=>({...s,entryId:3}))}};
+ assert.equal(displayAnnotation(run(original,'那位教頭')),'導演');
+ const homograph={...original,dictionaryEvidence:{...original.dictionaryEvidence,
+  senses:senses.map((s,i)=>({...s,entryId:i+1}))}};
+ assert.equal(displayAnnotation(run(homograph,'那位教頭')),'教練');
+});
