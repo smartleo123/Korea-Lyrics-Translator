@@ -7,7 +7,7 @@
 ## 主要功能
 
 - 搜尋歌曲／歌手（LRCLIB），或自行貼上韓文歌詞。
-- 依韓文詞形、詞典及中文語境選擇單一詞義。遇到跨行的名詞與動詞搭配，會參考上一行，保留原文與段落。
+- 依韓文詞形、詞典、韓文詞向量與中文近義詞選擇單一詞義。遇到跨行的名詞與動詞搭配，會參考上一行，保留原文與段落。
 - 比對活用形、受詞和詞典句型。缺少線索的同音詞會參考學習級別，點詞可查看判斷依據。
 - 同段前後行可協助區分字面義與比喻義。點詞可查看採用的詞典解釋與段落線索。
 - 辨識韓文慣用語。點擊動詞或形容詞可查看完整搭配與繁中解釋。
@@ -29,6 +29,8 @@
 npm ci
 python3 scripts/build-krdict.py
 node scripts/build-topics.mjs
+python3 -m pip install numpy==2.3.5 scipy==1.17.0
+node scripts/build-semantics.mjs
 python3 .github/scripts/build_dict.py
 node scripts/copy-model.mjs
 npm test
@@ -38,7 +40,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [句型、同音詞與受詞搭配比較](benchmark/usage-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
+推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [韓文詞向量與中文近義詞比較](benchmark/semantic-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
 
 ## 注意事項
 

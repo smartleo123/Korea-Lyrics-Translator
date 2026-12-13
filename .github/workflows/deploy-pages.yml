@@ -30,6 +30,13 @@ jobs:
         run: python3 scripts/build-krdict.py
       - name: Build Korean definition graph
         run: node scripts/build-topics.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Train Korean word vectors and index Chinese synonyms
+        run: |
+          python3 -m pip install --disable-pip-version-check numpy==2.3.5 scipy==1.17.0
+          node scripts/build-semantics.mjs
       - name: Copy Garu WASM model
         run: node scripts/copy-model.mjs
       - name: Download pinned Kiwi model and run real analyzer comparison
@@ -69,6 +76,8 @@ jobs:
           node benchmark/fresh-predicates.mjs
           node benchmark/interior-usage.mjs
           node benchmark/interior-usage.mjs --predicates
+          node benchmark/interior-usage.mjs --third
+          node benchmark/alias-recovery.mjs
           node scripts/build-idioms.mjs
           git diff --exit-code --stat -- src/idioms.json
           node benchmark/idiom-coverage.mjs
@@ -93,6 +102,7 @@ jobs:
             benchmark/results/synonyms.json
             benchmark/results/predicates.json
             benchmark/results/interior-*.json
+            benchmark/results/alias-recovery-test.json
             benchmark/results/idioms.json
             benchmark/results/split-idioms.json
             benchmark/results/stanzas-test.json

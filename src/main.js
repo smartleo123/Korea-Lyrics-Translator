@@ -1,6 +1,6 @@
 import {Garu} from "garu-ko/browser";
 import {analyzeWithKiwi} from "./kiwi-client.js";
-let kiwiTokens=new Map(),topics=null;
+let kiwiTokens=new Map(),topics=null,semantics=null;
 const garuTokens=new Map();
 function tokensForLine(input){
  if(kiwiTokens.has(input))return kiwiTokens.get(input);
@@ -14,6 +14,7 @@ function tokensForLine(input){
 import {annotateLine} from "./engine.js";
 import {applyGaruLemmaGlosses} from "./lemma-lookup.js";
 import {applyGrammarGlosses} from "./grammar-gloss.js";
+import {loadSemantics} from "./semantic-model.js";
 import {loadTopics} from "./topic-loader.js";
 import {fillDictionaryGlosses,restoreDictionaryAnnotations,LOCAL_DICTIONARY,DICTIONARY_REVISION} from "./krdict.js";
 import {recoverAttestedInflections} from "./inflection-recovery.js";
@@ -165,6 +166,8 @@ function displayKind(w){
 function senseExplanation(w){
  const sense=w.semantic;
  if(!sense)return "";
+ if(sense.reason==="synonym")return "中文譯文「"+sense.alias+"」與詞典譯名近義";
+ if(sense.reason==="vector")return "韓文詞向量推定 · 參考「"+sense.cues[0].term+"」與詞典「"+sense.neighbor+"」";
  if(sense.reason==="grade")return "同音詞暫依詞典學習級別推定，請核對語境";
  if(sense.reason==="consensus")return "韓文例句與句型比對結果一致";
  if(sense.reason==="object")return (sense.figurative?"詞典比喻義 · ":"")+"參考受詞「"+sense.object+"」與詞典句型";
@@ -220,7 +223,7 @@ output.addEventListener("keydown",event=>{
 });
 function draw(){
   applyOccurrenceEdits();
-  if(occurrenceEdits.size)lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
+  if(occurrenceEdits.size)lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics,semantics});
   const input=$("source").value.replace(/\r\n?/g,"\n");
   const fragment=document.createDocumentFragment();
   const stats={hanja:0,native:0,loan:0,unknown:0,ambiguous:0};
@@ -314,6 +317,7 @@ async function render({translatorPromise=null}={}){
  let result,unsavedWordItems=0;
  try{
   const koreanLines=splitLyrics(source);
+  const models=semantics?.vectors&&semantics?.aliases?semantics:loadSemantics(LOCAL_DICTIONARY,DICTIONARY_REVISION);
   const graph=topics||loadTopics(LOCAL_DICTIONARY+"topics-v1.json",DICTIONARY_REVISION);
   const providedText=$("providedChinese").value;
   // Prefer browser-local translation, with MyMemory as automatic fallback.
@@ -396,12 +400,13 @@ async function render({translatorPromise=null}={}){
   }
   if(controller.signal.aborted||serial!==renderSerial)return;
   applyTranslations(lines,translations,{contexts:koreanLines});
-  const resolvedGraph=await graph;
+  const [resolvedGraph,resolvedModels]=await Promise.all([graph,models]);
   if(controller.signal.aborted||serial!==renderSerial)return;
   topics=resolvedGraph;
+  semantics=resolvedModels;
   // Evidence can guide manual review, but sentence translation does not
   // align individual words; preserve complete lexical annotations.
-  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
+  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics,semantics});
   lines=validateAnnotationLines(lines,lineTranslations,{custom});
   if(controller.signal.aborted||serial!==renderSerial)return;
   draw();setLoading(false);
@@ -437,7 +442,7 @@ $("lineEditForm")?.addEventListener("submit",event=>{
  const nextText=$("lineEditText").value.trim();
  lineTranslations[editingLineIndex]=nextText?{text:nextText,source:"edited"}:null;
  lines=rerankDictionaryLines(lines,lineTranslations);
- lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
+ lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics,semantics});
  lines=validateAnnotationLines(lines,lineTranslations,{custom});
  draw();
  message("已更新第 "+(editingLineIndex+1)+" 行中文譯文。");
@@ -516,7 +521,7 @@ $("editForm").addEventListener("submit",e=>{
   lines=sourceLines.map(analyzeLine);
   restoreDictionaryAnnotations(lines,previousLines,custom);
   applyTranslations(lines,translations,{contexts:sourceLines});
-  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics});
+  lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics,semantics});
   lines=validateAnnotationLines(lines,lineTranslations,{custom});
   draw();message("已儲存修正："+word);
 });

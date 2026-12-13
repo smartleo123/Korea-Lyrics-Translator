@@ -33,5 +33,12 @@ try{
  await page.locator('#annotate').click();
  await page.locator('#output [data-translation-source="KRDICT-grade"]').filter({hasText:'사랑(愛)'}).waitFor();
  await page.locator('#output [data-translation-source="KRDICT-object"]').filter({hasText:'쓰고(戴)'}).waitFor();
- console.log('Verified revision, analyzer, dictionary, stanza, homograph and object readings on '+base.href);
+ await page.locator('#source').fill('선수와 감독');
+ await page.locator('#annotate').click();
+ await page.locator('#output [data-translation-source="KRDICT-vector"]').filter({hasText:'教練'}).waitFor();
+ await page.locator('#source').fill('기상 예보');
+ await page.locator('#providedChinese').fill('天氣預報');
+ await page.locator('#annotate').click();
+ await page.locator('#output [data-translation-source="KRDICT-synonym"]').filter({hasText:'氣象'}).waitFor();
+ console.log('Verified revision, analyzer, dictionary, stanza, homograph, object, vector and synonym readings on '+base.href);
 }finally{await browser.close();}

@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/**'
       - 'scripts/build-topics.mjs'
+      - 'scripts/build-semantics.mjs'
+      - 'scripts/train-vectors.py'
       - 'benchmark/independent-*.mjs'
       - 'benchmark/prepare-short-panel.py'
       - 'benchmark/panel-runner.mjs'
@@ -35,6 +37,13 @@ jobs:
         run: python3 scripts/build-krdict.py
       - name: Build Korean definition graph
         run: node scripts/build-topics.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Train Korean word vectors and index Chinese synonyms
+        run: |
+          python3 -m pip install --disable-pip-version-check numpy==2.3.5 scipy==1.17.0
+          node scripts/build-semantics.mjs
       - name: Copy Garu WASM model
         run: node scripts/copy-model.mjs
       - name: Download pinned Kiwi model and run real analyzer comparison

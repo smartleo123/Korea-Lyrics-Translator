@@ -1,3 +1,4 @@
+import {vectorDecision,synonymDecision} from './semantic-model.js';
 import {topicTerms} from './topic-terms.js';
 import {exampleDecision,usageDecision} from './example-features.js';
 import {posMap} from './korean-sense.js';
@@ -124,7 +125,7 @@ function objectSense(e,senses,part,parts,topics){
  return linked.length===1?linked[0]:null;
 }
 
-function choose(part,line,index,topics,context,score,parts){
+function choose(part,line,index,topics,context,score,parts,semantics){
  const e=part.dictionaryEvidence;
  if(!e?.senses?.length||part.source==='custom'||part.idiom?.show||part.unverifiedGloss)return null;
  const category=posMap[e.pos]||(e.hanja?'명사':null);
@@ -169,10 +170,29 @@ function choose(part,line,index,topics,context,score,parts){
     if(label&&legacy?.sense===next.sense)return {...info(next.sense,label),reason:'consensus'};
    }
   }
+  const eligible=!anchored&&e.source&&!e.fragment&&!existing&&part.source!=='grammar-evidence';
+  if(eligible&&semantics?.aliases&&context&&current.length>=2){
+   const alias=synonymDecision(semantics.aliases,senses,e.lemma,context&&e.normalize?e.normalize(context):context);
+   if(alias&&!figurative(alias.sense)&&!alias.sense.labels.includes(current)&&
+      (category==='명사'||e.preference?.sense===alias.sense||context.trim()===alias.alias)){
+    return {...info(alias.sense,alias.label),reason:'synonym',alias:alias.alias};
+   }
+   if(alias)return existing;
+  }
   if(!anchored&&!existing&&(!direct.length||best<2)){
    const fallback=basicNoun(senses,part,current);
    const label=fallback&&specificLabel(fallback);
    if(label)return {...info(fallback,label),reason:'grade'};
+  }
+  if(eligible&&semantics?.vectors&&matching.length!==1){
+   const v=vectorDecision(semantics.vectors,senses,e.lemma,e.source);
+   // A shared label may be narrowed within its existing senses. Changing
+   // the reading requires unresolved Hanja or corroborating Korean evidence.
+   if(v&&v.score>=.55&&v.margin>=.15&&!figurative(v.sense)&&
+      v.sense.labels[0]!==current&&(untranslated||matching.includes(v.sense)||e.preference?.sense===v.sense)){
+    const label=specificLabel(v.sense);
+    if(label)return {...info(v.sense,label,[{term:v.term,at:line}]),reason:'vector',neighbor:v.neighbor};
+   }
   }
   // An explicit figurative tag alone does not prove a figurative use.
   // Ask the usage model to distinguish it from competing literal readings.
@@ -197,11 +217,11 @@ function choose(part,line,index,topics,context,score,parts){
  return info(sense,gloss,cues);
 }
 
-export function applyStanzaSenses(lines,translations,topics,joinLines,score){
+export function applyStanzaSenses(lines,translations,topics,joinLines,score,semantics){
  const indices=topics?indexStanzas(lines,topics,joinLines):[];
  return lines.map((parts,i)=>parts.map(part=>{
   const ctx=translations[i]?.text||'';
-  const semantic=choose(part,i,indices[i],topics,ctx,score,parts);
+  const semantic=choose(part,i,indices[i],topics,ctx,score,parts,semantics);
   if(semantic)return {...part,semantic};
   if(!part.semantic)return part;
   const clean={...part};

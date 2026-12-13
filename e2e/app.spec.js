@@ -777,3 +777,27 @@ test('learner-grade fallback and transitive patterns retain the adjacent Korean 
  await expect(word('국가').first()).toContainText('國家');
  await expect(word('국가').nth(1)).toContainText('國歌');
 });
+
+test('local Korean vectors and Chinese synonyms show their evidence and preserve user corrections',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>Object.defineProperty(window,'Translator',{value:undefined,configurable:true}));
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('선수와 감독');
+ await page.locator('#annotate').click();
+ const coach=page.locator('#output [data-translation-source="KRDICT-vector"]').filter({hasText:'감독'});
+ await expect(coach).toContainText('教練',{timeout:45000});
+ await coach.click();
+ await expect(page.locator('#wordDetails')).toContainText('韓文詞向量推定');
+ await page.locator('#editGloss').fill('總教練');
+ await page.locator('#saveEdit').click();
+ await expect(page.locator('#output')).toContainText('總教練');
+ await page.locator('#source').fill('기상 예보');
+ await page.locator('#providedChinese').fill('天氣預報');
+ await page.locator('#annotate').click();
+ const weather=page.locator('#output [data-translation-source="KRDICT-synonym"]').filter({hasText:'기상'});
+ await expect(weather).toContainText('氣象',{timeout:20000});
+ await weather.click();
+ await expect(page.locator('#wordDetails')).toContainText('中文譯文「天氣」與詞典譯名近義');
+});

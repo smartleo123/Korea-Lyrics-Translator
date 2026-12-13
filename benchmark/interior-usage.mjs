@@ -12,8 +12,9 @@ import {displayAnnotation} from '../src/contextual-meaning.js';
 import assert from 'node:assert/strict';
 const convert=await getDictionaryConverter(),analyzer=await loadBenchmarkAnalyzer();
 assert.equal(analyzer.name,'Kiwi');
+const third=process.argv.includes('--third');
 const predicates=process.argv.includes('--predicates');
-const kinds=predicates?{'동사':'VV','형용사':'VA'}:{'명사':'NNG'};
+const kinds=third?{'명사':'NNG','동사':'VV','형용사':'VA'}:predicates?{'동사':'VV','형용사':'VA'}:{'명사':'NNG'};
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const dir='public/krdict/'+DICTIONARY_REVISION+'/shards/';
 const norm=text=>text.normalize('NFKC').replace(/[^가-힣]/gu,'');
@@ -26,12 +27,12 @@ for(const file of readdirSync(dir+'tr/zh').sort()){
   if(!/^[가-힣]+$/u.test(lemma)||known.has(lemma)||splitLemma(lemma)!=='test')continue;
   const senses=contextSenses(core[lemma],groups,convert);
   if(senses.filter(s=>Object.hasOwn(kinds,s.pos)).length<2)continue;
-  const excluded=new Set(senses.flatMap(s=>s.examples.length?[s.examples[0],...s.examples.slice(-1)].map(norm):[]));
+  const excluded=new Set(senses.flatMap(s=>s.examples.length?(third?s.examples.slice(0,2):[s.examples[0],...s.examples.slice(-1)]).map(norm):[]));
   for(const sense of senses){
    if(!Object.hasOwn(kinds,sense.pos)||sense.examples.length<3)continue;
-   const source=sense.examples[1],key=norm(source);
+   const source=sense.examples[third?2:1],key=norm(source);
    if(excluded.has(key)||hidden.has(key)||!sense.labels.some(l=>senses.filter(s=>s.labels.includes(l)).length===1))continue;
-   const tokens=analyzer.analyze(source),matches=tokens.filter(t=>t.text===(predicates?lemma.slice(0,-1):lemma)&&t.pos===kinds[sense.pos]);
+   const tokens=analyzer.analyze(source),matches=tokens.filter(t=>t.text===(sense.pos==='명사'?lemma:lemma.slice(0,-1))&&t.pos===kinds[sense.pos]);
    if(matches.length!==1)continue;
    const start=matches[0].start;
    hidden.add(key);
@@ -51,24 +52,45 @@ async function fetcher(url){
 }
 const hash=digest.digest('hex');
 const hits=[];
+const comparison={baseline:0,gains:0,losses:0,changed:0,related:0,relatedGains:0,relatedLosses:0};
+function evaluate(parts,c){
+ let offset=0;
+ const part=parts.find(p=>(offset+=[...p.text].length)>c.start);
+ const gloss=part?displayAnnotation(part):'';
+ const owners=c.senses.filter(s=>s.labels.includes(gloss));
+ const related=part?.semantic?.reason==='vector'&&part.semantic.neighbor!==part.semantic.cues[0].term;
+ return {gloss,related,hit:Number(owners.length===1&&owners[0].id===c.id)};
+}
 for(let base=0;base<cases.length;base+=180){
- const batch=cases.slice(base,base+180),lines=await runPanel(batch,batch.map(()=>({text:''})),{fetcher,maxShards:Infinity});
+ const baseline=[],batch=cases.slice(base,base+180),lines=await runPanel(batch,batch.map(()=>({text:''})),{fetcher,maxShards:Infinity,baseline});
  for(const [i,c] of batch.entries()){
   assert.equal(lines[i].map(p=>p.text).join(''),c.source);
-  let offset=0;const p=lines[i].find(p=>(offset+=[...p.text].length)>c.start);
-  const owners=c.senses.filter(s=>s.labels.includes(p?displayAnnotation(p):''));
-  hits.push(owners.length===1&&owners[0].id===c.id?1:0);
+  const old=evaluate(baseline[i],c),now=evaluate(lines[i],c);
+  hits.push(now.hit);
+  comparison.baseline+=old.hit;
+  comparison.changed+=Number(old.gloss!==now.gloss);
+  comparison.gains+=Number(now.hit>old.hit);
+  comparison.losses+=Number(old.hit>now.hit);
+  if(now.related){
+   comparison.related++;
+   comparison.relatedGains+=Number(now.hit>old.hit);
+   comparison.relatedLosses+=Number(old.hit>now.hit);
+  }
  }
 }
-const name=predicates?'predicates':'nouns';
+const name=third?'third':predicates?'predicates':'nouns';
 const count=indices=>({total:indices.length,hits:indices.reduce((total,i)=>total+hits[i],0)});
 const indices=cases.map((_,i)=>i);
-const report={name,hash,lemmas:new Set(cases.map(c=>c.lemma)).size,...count(indices),
+const report={name,hash,comparison,lemmas:new Set(cases.map(c=>c.lemma)).size,...count(indices),
  byPos:Object.fromEntries(Object.values(kinds).map(pos=>[pos,count(indices.filter(i=>cases[i].pos===pos))]))};
 console.log(report);
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/interior-'+name+'.json',JSON.stringify(report,null,2));
-if(predicates){
+if(third){
+ assert.equal(hash,'c52d72073fb3702c750ea2d93fb39471bf0db0eb6764b76909fa32ab2e54f439');
+ assert.ok(report.hits>=comparison.baseline);
+ if(['ko','both'].includes(process.env.SEMANTIC_MODE||'both'))assert.ok(comparison.relatedGains>comparison.relatedLosses);
+}else if(predicates){
  assert.equal(hash,'05225ad5dbf0f8f0915fcf5d722a790f98997ffe54559acf7ac14da3f5ef425f');
  assert.ok(report.hits>=504&&report.byPos.VA.hits>=75&&report.byPos.VV.hits>=429);
 }else{

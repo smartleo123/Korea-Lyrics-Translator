@@ -1,6 +1,6 @@
 import data from '../src/idioms.json' with {type:'json'};
 import {loadBenchmarkAnalyzer} from './analyzer.mjs';
-import {runPanel} from './panel-runner.mjs';
+import {runPanel,semantics} from './panel-runner.mjs';
 import {displayAnnotation} from '../src/contextual-meaning.js';
 import {rerankDictionaryLines} from '../src/dictionary-evidence.js';
 import {selectLineGlosses} from '../src/sense-selection.js';
@@ -22,9 +22,9 @@ for(let i=0;i<probes.length;i+=25){
   return [pre,pred,'',pre+'!',pred,'',pre,'',pred,''].map(line);
  });
  const blank=group.map(()=>({text:''})),zh=group.map((_,i)=>({text:i%10===1?batch[Math.floor(i/10)][1]:''}));
- const lines=await runPanel(group,blank,{joinLines:true,topics});
- const edited=selectLineGlosses(rerankDictionaryLines(lines,zh),zh,{joinLines:true,topics});
- const restored=selectLineGlosses(rerankDictionaryLines(edited,blank),blank,{joinLines:true,topics});
+ const lines=await runPanel(group,blank,{joinLines:true,topics,semantics});
+ const edited=selectLineGlosses(rerankDictionaryLines(lines,zh),zh,{joinLines:true,topics,semantics});
+ const restored=selectLineGlosses(rerankDictionaryLines(edited,blank),blank,{joinLines:true,topics,semantics});
  for(const [j,parts] of lines.entries()){
   assert.equal(parts.map(p=>p.text).join(''),group[j].source);
   const key=j%10,idx=Math.floor(j/10);
