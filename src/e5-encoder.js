@@ -42,7 +42,8 @@ export async function createEncoder(read,dir){
  };
 }
 
-export async function scoreTasks(tasks,encode,progress=()=>{}){
+const cosine=q=>p=>q.reduce((s,x,i)=>s+x*p[i],0);
+export async function scoreTasks(tasks,encode,progress=()=>{},scorer=cosine){
  const cache=new Map(),scores=[];
  const embed=async text=>{
   if(!cache.has(text))cache.set(text,await encode(text));
@@ -50,10 +51,10 @@ export async function scoreTasks(tasks,encode,progress=()=>{}){
  };
  const total=new Set(tasks.flatMap(t=>[t.query,...t.passages])).size;
  for(const task of tasks){
-  const q=await embed(task.query),row=[];
+  const score=scorer(await embed(task.query)),row=[];
   for(const text of task.passages){
    const p=await embed(text);
-   row.push(q.reduce((s,x,i)=>s+x*p[i],0));
+   row.push(score(p));
   }
   scores.push(row);
   progress(cache.size,total);

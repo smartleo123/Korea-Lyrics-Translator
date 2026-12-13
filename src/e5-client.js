@@ -1,3 +1,4 @@
+import {validScoreRow} from './e5-projection.js';
 export function inferE5(tasks,signal,onProgress){
  return new Promise((resolve,reject)=>{
   if(signal.aborted)return reject(signal.reason);
@@ -22,8 +23,7 @@ export function inferE5(tasks,signal,onProgress){
    if(data.failed)return fail();
    if(data.scores){
     if(!Array.isArray(data.scores)||data.scores.length!==tasks.length||
-       data.scores.some((row,i)=>!Array.isArray(row)||row.length!==tasks[i].passages.length||
-          !row.every(x=>Number.isFinite(x)&&Math.abs(x)<=1.00001)))return fail();
+       data.scores.some((row,i)=>!validScoreRow(row,tasks[i].passages.length)))return fail();
     return finish(null,data.scores);
    }
    watchdog();

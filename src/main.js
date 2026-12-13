@@ -167,7 +167,7 @@ function displayKind(w){
 function senseExplanation(w){
  const sense=w.semantic;
  if(!sense)return "";
- if(sense.reason==="e5")return (sense.figurative?"詞典比喻義 · ":"")+"E5 韓文整句與詞典釋義比對 · 原標註「"+w.gloss+"」";
+ if(sense.reason==="e5")return (sense.figurative?"詞典比喻義 · ":"")+"E5 韓文整句與詞典釋義比對"+(sense.adapted?"（例句微調）":"")+" · 原標註「"+w.gloss+"」";
  if(sense.reason==="synonym")return "中文譯文「"+sense.alias+"」與詞典譯名近義";
  if(sense.reason==="vector")return "韓文詞向量推定 · 參考「"+sense.cues[0].term+"」與詞典「"+sense.neighbor+"」";
  if(sense.reason==="grade")return "同音詞暫依詞典學習級別推定，請核對語境";

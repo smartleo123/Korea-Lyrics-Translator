@@ -7,7 +7,7 @@ async function basic(page){
  await page.goto('/');
  await page.locator('.optional-translation summary').click();
  await page.locator('#localTranslation').check();
- await page.locator('#source').fill('어느새 십 년이 흘렀어');
+ await page.locator('#source').fill('어느새 십 년이 흘렀어\n\n빈 병 속에 편지를 넣어');
  await page.locator('#annotate').click();
  await expect(page.locator('#e5Run')).toBeVisible({timeout:45000});
  await expect(page.locator('#output')).toContainText('흘렀어(流)');
@@ -25,11 +25,15 @@ test('E5 downloads only on demand, runs locally and preserves edits when toggled
  await expect(button).toHaveText('還原一般選義',{timeout:65000});
  console.log('E5 local first pass ms',Date.now()-start);
  await expect(changed).toContainText('流逝');
+ const bottle=page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'병(瓶子)'});
+ await expect(bottle).toBeVisible();
  expect(requests).toHaveLength(5);
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:4173/e5/')&&!url.includes('?'))).toBe(true);
  await button.click();
  await expect(page.locator('#output')).toContainText('흘렀어(流)');
+ await expect(page.locator('#output')).toContainText('병(病)');
  await button.click();
+ await expect(bottle).toBeVisible();
  expect(requests).toHaveLength(5);
  await changed.click();
  await expect(page.locator('#wordDetails')).toContainText('E5 韓文整句');

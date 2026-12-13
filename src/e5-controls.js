@@ -1,4 +1,4 @@
-import {e5Candidate,e5Decision} from './e5-sense.js';
+import {e5Candidate,tunedDecision} from './e5-sense.js';
 import {inferE5} from './e5-client.js';
 
 export function bindE5Controls(redraw){
@@ -33,7 +33,7 @@ export function bindE5Controls(redraw){
    const key=JSON.stringify(c.task);
    tasks.set(key,c.task);
    if(!enabled||!cache?.has(key))return part;
-   const decision=e5Decision(c,cache.get(key));
+   const decision=tunedDecision(c,cache.get(key));
    if(!decision)return part;
    changed++;
    return {...part,semantic:decision};

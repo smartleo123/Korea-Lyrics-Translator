@@ -40,12 +40,13 @@ try{
  await page.locator('#providedChinese').fill('天氣預報');
  await page.locator('#annotate').click();
  await page.locator('#output [data-translation-source="KRDICT-synonym"]').filter({hasText:'氣象'}).waitFor();
- await page.locator('#source').fill('어느새 십 년이 흘렀어');
+ await page.locator('#source').fill('어느새 십 년이 흘렀어\n\n빈 병 속에 편지를 넣어');
  await page.locator('#providedChinese').fill('');
  await page.locator('#annotate').click();
  await page.locator('#e5Run').click();
  const start=Date.now();
  await page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'流逝'}).waitFor({timeout:120000});
+ await page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'병(瓶子)'}).waitFor();
  console.log('E5 deployed first pass ms',Date.now()-start);
  await page.locator('#e5Run').click();
  await page.locator('#output .word').filter({hasText:'흘렀어(流)'}).waitFor();

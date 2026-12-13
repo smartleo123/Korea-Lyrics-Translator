@@ -14,10 +14,11 @@ import assert from 'node:assert/strict';
 const convert=await getDictionaryConverter(),analyzer=await loadBenchmarkAnalyzer();
 assert.equal(analyzer.name,'Kiwi');
 const validation=process.argv.includes('--validation');
+const sparse=process.argv.includes('--sparse');
 const third=process.argv.includes('--third');
 const predicates=process.argv.includes('--predicates');
-assert.ok([validation,third,predicates].filter(Boolean).length<=1,'Select one usage panel');
-const kinds=(validation||third)?{'명사':'NNG','동사':'VV','형용사':'VA'}:predicates?{'동사':'VV','형용사':'VA'}:{'명사':'NNG'};
+assert.ok([validation,third,predicates,sparse].filter(Boolean).length<=1,'Select one usage panel');
+const kinds=(validation||third||sparse)?{'명사':'NNG','동사':'VV','형용사':'VA'}:predicates?{'동사':'VV','형용사':'VA'}:{'명사':'NNG'};
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const dir='public/krdict/'+DICTIONARY_REVISION+'/shards/';
 const norm=text=>text.normalize('NFKC').replace(/[^가-힣]/gu,'');
@@ -30,9 +31,12 @@ for(const file of readdirSync(dir+'tr/zh').sort()){
   if(!/^[가-힣]+$/u.test(lemma)||known.has(lemma)||splitLemma(lemma)!==(validation?'validation':'test'))continue;
   const senses=contextSenses(core[lemma],groups,convert);
   if(senses.filter(s=>Object.hasOwn(kinds,s.pos)).length<2)continue;
-  const excluded=new Set(senses.flatMap(s=>s.examples.length?(third?s.examples.slice(0,2):[s.examples[0],...s.examples.slice(-1)]).map(norm):[]));
+  // New panel with no lemma in either of the regular dictionary panels.
+  // Only the definition and at most one other usage survive per sense.
+  if(sparse&&senses.some(s=>s.examples.length>=3))continue;
+  const excluded=new Set(senses.flatMap(s=>s.examples.length?(sparse?[s.examples[0]]:third?s.examples.slice(0,2):[s.examples[0],...s.examples.slice(-1)]).map(norm):[]));
   for(const sense of senses){
-   if(!Object.hasOwn(kinds,sense.pos)||sense.examples.length<3)continue;
+   if(!Object.hasOwn(kinds,sense.pos)||sense.examples.length<(sparse?2:3))continue;
    const source=sense.examples[third?2:1],key=norm(source);
    if(excluded.has(key)||hidden.has(key)||!sense.labels.some(l=>senses.filter(s=>s.labels.includes(l)).length===1))continue;
    const tokens=analyzer.analyze(source),matches=tokens.filter(t=>t.text===(sense.pos==='명사'?lemma:lemma.slice(0,-1))&&t.pos===kinds[sense.pos]);
@@ -85,7 +89,7 @@ for(let base=0;base<cases.length;base+=180){
   }
  }
 }
-const name=validation?'validation':third?'third':predicates?'predicates':'nouns';
+const name=sparse?'sparse':validation?'validation':third?'third':predicates?'predicates':'nouns';
 const count=indices=>({total:indices.length,hits:indices.reduce((total,i)=>total+hits[i],0)});
 const indices=cases.map((_,i)=>i);
 const report={name,hash,comparison,lemmas:new Set(cases.map(c=>c.lemma)).size,...count(indices),
@@ -95,6 +99,8 @@ mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/interior-'+name+'.json',JSON.stringify(report,null,2));
 if(validation){
  assert.equal(cases.length,2859);
+}else if(sparse){
+ assert.equal(hash,'d4cc5050de65d3b3198728148e10446c5891002ef3248b239e146ace1f0fa6c1');
 }else if(third){
  assert.equal(hash,'c52d72073fb3702c750ea2d93fb39471bf0db0eb6764b76909fa32ab2e54f439');
  assert.ok(report.hits>=comparison.baseline);
@@ -107,4 +113,8 @@ if(validation){
  assert.ok(report.hits>=842);
 }
 
-if(e5)await e5.compare('interior-'+name);
+if(e5){
+ const {groups}=await e5.compare('interior-'+name);
+ const net=Object.values(groups).reduce((sum,g)=>sum+g.e5-g.previous,0);
+ assert.ok(net>=0,'E5 regressed against the previous release on '+name);
+}

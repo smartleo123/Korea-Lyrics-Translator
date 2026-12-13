@@ -1,3 +1,4 @@
+import {scoreProjection} from './e5-projection.js';
 import {createEncoder,scoreTasks,modelDirectory} from './e5-encoder.js';
 
 // A short-lived worker owns all lyric text, embeddings and WASM memory.
@@ -14,7 +15,7 @@ self.onmessage=async({data:{base,tasks}})=>{
    self.postMessage({loaded});
    return bytes;
   },dir);
-  const scores=await scoreTasks(tasks,encode,(done,total)=>self.postMessage({done,total}));
+  const scores=await scoreTasks(tasks,encode,(done,total)=>self.postMessage({done,total}),scoreProjection);
   self.postMessage({scores});
  }catch{
   self.postMessage({failed:true});

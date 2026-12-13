@@ -99,7 +99,7 @@ for(const mode of modes){
   for(const t of selected[i].targets){
    let offset=0;
    const word=line.find(p=>(offset+=[...p.text].length)>t.start);
-   e5?.sample(mode,word,contexts[i].text,g=>classify(t.senses,t.id,g)==='hit');
+   e5?.sample(mode,word,contexts[i].text,g=>classify(t.senses,t.id,g)==='hit',splitLemma(t.lemma)==='test');
    t[mode]=classify(t.senses,t.id,word?displayAnnotation(word):'');
   }
  }

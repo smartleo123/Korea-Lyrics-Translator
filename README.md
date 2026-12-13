@@ -21,7 +21,7 @@
 
 - 形態分析：[Garu](https://github.com/ongjin/garu)、[Kiwi](https://github.com/bab2min/Kiwi)（通過品質檢查才啟用，否則回退 Garu）。
 - 詞典：[HanjaHanja](https://github.com/ongocompany/hanjahanja-dict)、[韓國語基礎詞典](https://github.com/basickorean/basickorean-vocab)（衍生詞典資料採 [CC BY-SA 2.0 KR](https://creativecommons.org/licenses/by-sa/2.0/kr/)）。
-- 進階選義使用 [multilingual-E5-small](https://huggingface.co/intfloat/multilingual-e5-small) 的 [ONNX 量化版](https://huggingface.co/Xenova/multilingual-e5-small)。[模型及執行環境授權](https://smartleo123.github.io/Korea-Lyrics-Translator/e5/761b726d/NOTICE.txt)。
+- 進階選義以 29,997 筆韓文例句訓練選義層，使用 [multilingual-E5-small](https://huggingface.co/intfloat/multilingual-e5-small) 的 [ONNX 量化版](https://huggingface.co/Xenova/multilingual-e5-small)。[模型及執行環境授權](https://smartleo123.github.io/Korea-Lyrics-Translator/e5/761b726d/NOTICE.txt)。
 - 翻譯：優先使用自訂譯文、瀏覽器 Translator，不支援時回退 [MyMemory](https://mymemory.translated.net/)；使用 OpenCC 轉換繁體中文。
 - 歌詞：[LRCLIB](https://lrclib.net/)。本專案不內建歌詞全文。
 
@@ -43,7 +43,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [E5 句向量比較](benchmark/e5-results.md) 與 [韓文詞向量及中文近義詞比較](benchmark/semantic-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
+推送 main 後由 GitHub Actions 測試及部署至 GitHub Pages。最新數據見 [E5 例句微調比較](benchmark/e5-tuning.md) 與 [韓文詞向量及中文近義詞比較](benchmark/semantic-results.md)，詳細方法與實驗見 [Benchmark](benchmark/README.md)，舊版開發紀錄見 [歷史紀錄](benchmark/history.md)。
 
 ## 注意事項
 

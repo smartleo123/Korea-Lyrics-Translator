@@ -70,7 +70,9 @@ jobs:
         run: |
           node benchmark/annotation.mjs
           node benchmark/pipeline-coverage.mjs
+          node benchmark/e5-training.mjs --check
           node benchmark/lyric-contrasts.mjs --e5
+          node benchmark/interior-usage.mjs --sparse --e5
           node benchmark/score-synonyms.mjs
           node benchmark/line-breaks.mjs
           node benchmark/example-validation.mjs --refit
@@ -101,6 +103,7 @@ jobs:
             benchmark/results/pipeline-coverage.json
             benchmark/results/contrasts.json
             benchmark/results/e5-contrasts.json
+            benchmark/results/e5-interior-sparse.json
             benchmark/results/line-breaks.json
             benchmark/results/synonyms.json
             benchmark/results/predicates.json

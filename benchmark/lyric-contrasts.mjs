@@ -64,5 +64,6 @@ if(e5){
  for(const key of ['ko','zh']){
   assert.equal(groups[key].baseline,report.summary[key].hits);
   assert.ok(groups[key].e5>=groups[key].baseline);
+  assert.ok(groups[key].e5>=groups[key].previous);
  }
 }
