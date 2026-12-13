@@ -1,5 +1,6 @@
 // Original synthetic Korean minimal contrasts, never used in training.
 // Grade the displayed word at a predeclared offset, not anywhere in the line.
+const e5=process.argv.includes('--e5')?await import('./e5-comparison.mjs'):null;
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -37,6 +38,7 @@ for(const mode of ['ko','zh','swapped']){
    const start=offset;offset+=[...p.text].length;
    return start<=c.start&&offset>=c.end;
   });
+  e5?.sample(mode,part,translations[i].text,g=>c.accepted.includes(g));
   const gloss=part?displayAnnotation(part):'';
   report.rows[i][mode]={gloss,hit:c.accepted.includes(gloss)};
  }
@@ -56,3 +58,11 @@ assert.ok(report.summary.ko.hits>=35);
 assert.ok(report.summary.zh.missing<=2);
 assert.ok(report.summary.ko.both>=7);
 assert.ok(report.summary.swapped.hits>=10);
+
+if(e5){
+ const {groups}=await e5.compare('contrasts');
+ for(const key of ['ko','zh']){
+  assert.equal(groups[key].baseline,report.summary[key].hits);
+  assert.ok(groups[key].e5>=groups[key].baseline);
+ }
+}

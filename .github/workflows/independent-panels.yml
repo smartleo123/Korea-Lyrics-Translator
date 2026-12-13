@@ -8,6 +8,8 @@ on:
       - 'scripts/build-topics.mjs'
       - 'scripts/build-semantics.mjs'
       - 'scripts/train-vectors.py'
+      - 'scripts/prepare-e5.mjs'
+      - 'benchmark/e5-comparison.mjs'
       - 'benchmark/independent-*.mjs'
       - 'benchmark/prepare-short-panel.py'
       - 'benchmark/panel-runner.mjs'
@@ -44,6 +46,8 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check numpy==2.3.5 scipy==1.17.0
           node scripts/build-semantics.mjs
+      - name: Prepare and verify pinned E5 model for local inference
+        run: node scripts/prepare-e5.mjs
       - name: Copy Garu WASM model
         run: node scripts/copy-model.mjs
       - name: Download pinned Kiwi model and run real analyzer comparison
@@ -72,12 +76,12 @@ jobs:
           path: external/ntrex
           persist-credentials: false
       - name: Evaluate multilingual news with independent language votes
-        run: node benchmark/independent-panel.mjs
+        run: node benchmark/independent-panel.mjs --e5
       - name: Prepare and evaluate disjoint Tatoeba short sentences
         run: |
           TATOEBA_EXPANDED=1 python3 benchmark/fetch-tatoeba.py
           python3 benchmark/prepare-short-panel.py
-          node benchmark/independent-panel.mjs --short
+          node benchmark/independent-panel.mjs --e5 --short
       - name: Check Korean line breaks without passing the reference to the app
         run: node benchmark/external-line-breaks.mjs
       - uses: actions/upload-artifact@v4
@@ -86,6 +90,7 @@ jobs:
           name: multilingual-metrics
           path: |
             benchmark/results/ntrex-diagnostic.json
+            benchmark/results/e5-*.json
             benchmark/results/short-diagnostic.json
             benchmark/results/external-line-breaks.json
           if-no-files-found: error

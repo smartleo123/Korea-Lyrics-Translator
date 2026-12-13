@@ -1,5 +1,6 @@
 // Frozen, reference-separated multisource sense diagnostic. No production imports
 // from this file. Only anonymous per-occurrence outcomes and aggregates are saved.
+const e5=process.argv.includes('--e5')?await import('./e5-comparison.mjs'):null;
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
@@ -98,6 +99,7 @@ for(const mode of modes){
   for(const t of selected[i].targets){
    let offset=0;
    const word=line.find(p=>(offset+=[...p.text].length)>t.start);
+   e5?.sample(mode,word,contexts[i].text,g=>classify(t.senses,t.id,g)==='hit');
    t[mode]=classify(t.senses,t.id,word?displayAnnotation(word):'');
   }
  }
@@ -114,3 +116,5 @@ const report={name,revision:gitId('.'),dictionary:DICTIONARY_REVISION,
 mkdirSync('benchmark/results',{recursive:true});
 writeFileSync('benchmark/results/'+name+'-diagnostic.json',JSON.stringify({...report,rows},null,2));
 console.log(JSON.stringify(report));
+
+if(e5)await e5.compare(name);

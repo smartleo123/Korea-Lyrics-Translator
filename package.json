@@ -9,9 +9,11 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@huggingface/tokenizers": "0.2.0",
     "garu-ko": "0.14.0",
     "html2pdf.js": "0.14.0",
     "kiwi-nlp": "0.24.1",
+    "onnxruntime-web": "1.22.0",
     "opencc-js": "^1.4.2"
   },
   "devDependencies": {

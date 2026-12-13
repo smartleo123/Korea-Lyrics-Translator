@@ -14,6 +14,7 @@ function tokensForLine(input){
 import {annotateLine} from "./engine.js";
 import {applyGaruLemmaGlosses} from "./lemma-lookup.js";
 import {applyGrammarGlosses} from "./grammar-gloss.js";
+import {bindE5Controls} from "./e5-controls.js";
 import {loadSemantics} from "./semantic-model.js";
 import {loadTopics} from "./topic-loader.js";
 import {fillDictionaryGlosses,restoreDictionaryAnnotations,LOCAL_DICTIONARY,DICTIONARY_REVISION} from "./krdict.js";
@@ -166,6 +167,7 @@ function displayKind(w){
 function senseExplanation(w){
  const sense=w.semantic;
  if(!sense)return "";
+ if(sense.reason==="e5")return (sense.figurative?"詞典比喻義 · ":"")+"E5 韓文整句與詞典釋義比對 · 原標註「"+w.gloss+"」";
  if(sense.reason==="synonym")return "中文譯文「"+sense.alias+"」與詞典譯名近義";
  if(sense.reason==="vector")return "韓文詞向量推定 · 參考「"+sense.cues[0].term+"」與詞典「"+sense.neighbor+"」";
  if(sense.reason==="grade")return "同音詞暫依詞典學習級別推定，請核對語境";
@@ -221,9 +223,11 @@ output.addEventListener("keydown",event=>{
  const lineEl=event.target.closest(".line-translation[data-line]");
  if(lineEl&&output.contains(lineEl)){event.preventDefault();editLineTranslation(Number(lineEl.dataset.line));}
 });
+const e5=bindE5Controls(draw);
 function draw(){
   applyOccurrenceEdits();
   if(occurrenceEdits.size)lines=selectLineGlosses(lines,lineTranslations,{joinLines:true,topics,semantics});
+  lines=e5.update(lines,lineTranslations);
   const input=$("source").value.replace(/\r\n?/g,"\n");
   const fragment=document.createDocumentFragment();
   const stats={hanja:0,native:0,loan:0,unknown:0,ambiguous:0};
@@ -298,6 +302,7 @@ function setLoading(isLoading,detail="正在分析詞彙與取得中文註解…
  if(isLoading&&readerDialog.open)readerDialog.close();
 }
 async function render({translatorPromise=null}={}){
+ e5.reset();
  syncOutputTitle();
  if(!initialized){message("分析器尚未就緒。");return;}
  if(translationController)translationController.abort();
@@ -439,6 +444,7 @@ function editLineTranslation(index){
 }
 $("lineEditForm")?.addEventListener("submit",event=>{
  if(event.submitter?.value!=="save"||editingLineIndex<0||!lines[editingLineIndex])return;
+ e5.reset();
  const nextText=$("lineEditText").value.trim();
  lineTranslations[editingLineIndex]=nextText?{text:nextText,source:"edited"}:null;
  lines=rerankDictionaryLines(lines,lineTranslations);
@@ -633,6 +639,7 @@ $("toggleChinese").onclick=()=>{
 };
 
 function invalidateOutput(){
+ e5.reset();
  syncOutputTitle();
  if(translationController)translationController.abort();
  renderSerial++;

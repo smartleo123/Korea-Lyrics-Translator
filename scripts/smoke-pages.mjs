@@ -40,5 +40,14 @@ try{
  await page.locator('#providedChinese').fill('天氣預報');
  await page.locator('#annotate').click();
  await page.locator('#output [data-translation-source="KRDICT-synonym"]').filter({hasText:'氣象'}).waitFor();
- console.log('Verified revision, analyzer, dictionary, stanza, homograph, object, vector and synonym readings on '+base.href);
+ await page.locator('#source').fill('어느새 십 년이 흘렀어');
+ await page.locator('#providedChinese').fill('');
+ await page.locator('#annotate').click();
+ await page.locator('#e5Run').click();
+ const start=Date.now();
+ await page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'流逝'}).waitFor({timeout:120000});
+ console.log('E5 deployed first pass ms',Date.now()-start);
+ await page.locator('#e5Run').click();
+ await page.locator('#output .word').filter({hasText:'흘렀어(流)'}).waitFor();
+ console.log('Verified revision, analyzer, dictionary, stanza, homograph, object, vector, synonym and E5 readings on '+base.href);
 }finally{await browser.close();}

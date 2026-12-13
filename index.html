@@ -46,6 +46,10 @@ dialog{background:#1b2740;border:1px solid #7590b6;border-radius:16px;color:whit
 .reader-lyrics .word:hover,.reader-lyrics .line-translation:hover{background:none}
 @media(max-width:480px){.reader-toolbar{gap:9px}.reader-toolbar h2{flex-basis:100%}.reader-controls{width:100%;justify-content:space-between;gap:5px}.reader-controls button{padding:8px}.output-controls{width:100%}}
 input[type=checkbox]{width:auto;margin-right:.4em}.optional-translation input[type=file]{max-width:100%}
+#e5Tools:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 12px;margin:0 0 14px;border-radius:11px;background:#101b32;border:1px solid #324972}
+#e5Run{padding:7px 11px;font-size:14px;color:#deebff;background:#243e69}
+#e5Status{flex:1 1 180px;line-height:1.55;color:#becfea;font-size:13px}
+.word[data-translation-source="KRDICT-e5"] .gloss{text-decoration:underline dotted #9dc4ff;text-underline-offset:4px}
 </style></head><body><main><header class="site-header"><div class="header-title"><div class="eyebrow">KOREA LYRICS TRANSLATOR</div><h1>韓語歌詞詞源標註器</h1></div><button type="button" id="helpOpen" class="help-button" aria-haspopup="dialog" aria-controls="helpDialog">使用說明</button></header>
 <div class="layout">
 <section class="panel"><h2>01　貼上韓文歌詞</h2><label for="title">歌曲名稱</label><input id="title" placeholder="It′s Me" maxlength="120">
@@ -61,7 +65,7 @@ input[type=checkbox]{width:auto;margin-right:.4em}.optional-translation input[ty
 <div class="actions"><button id="saveGlossary">匯出詞表</button><button id="clearGlossary">清除自訂詞義</button><button id="clearMtCache">清除翻譯快取</button></div></details>
 <div class="actions"><button class="primary" id="annotate">自動標註歌詞</button><button id="sample">載入短句範例</button><button id="clear">清空</button></div><div id="notice" role="status"></div>
 </section>
-<section class="panel"><div class="output-heading"><h2 id="outputTitle">02　歌詞標註結果</h2><div class="output-controls"><button id="toggleChinese" type="button" aria-pressed="false">顯示逐行中文翻譯</button><button id="openReader" type="button" disabled aria-haspopup="dialog" aria-controls="readerDialog">⛶ 全螢幕閱讀</button></div></div><div class="legend"><span class="hanja">● 漢字詞・紅</span><span class="native">● 固有詞・白</span><span class="loan">● 外來語・紫</span></div><div id="loading" class="loading-state" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><strong>歌詞翻譯中</strong><small id="loadingDetail">正在分析詞彙與取得中文註解…</small></div><div id="output" class="results"><p class="hint">輸入歌詞後按「自動標註歌詞」，結果會出現在這裡。</p></div><div id="stats" class="status" aria-live="polite"></div>
+<section class="panel"><div class="output-heading"><h2 id="outputTitle">02　歌詞標註結果</h2><div class="output-controls"><button id="toggleChinese" type="button" aria-pressed="false">顯示逐行中文翻譯</button><button id="openReader" type="button" disabled aria-haspopup="dialog" aria-controls="readerDialog">⛶ 全螢幕閱讀</button></div></div><div class="legend"><span class="hanja">● 漢字詞・紅</span><span class="native">● 固有詞・白</span><span class="loan">● 外來語・紫</span></div><div id="e5Tools" hidden><button type="button" id="e5Run" aria-describedby="e5Status">啟用 E5 選義</button><span id="e5Status" role="status">用整句韓文重選多義詞。首次下載約 147 MB，在本機運算。</span></div><div id="loading" class="loading-state" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><strong>歌詞翻譯中</strong><small id="loadingDetail">正在分析詞彙與取得中文註解…</small></div><div id="output" class="results"><p class="hint">輸入歌詞後按「自動標註歌詞」，結果會出現在這裡。</p></div><div id="stats" class="status" aria-live="polite"></div>
 <div class="actions"><button id="download" disabled>下載標註 HTML</button><button id="downloadPdf" type="button" disabled>下載 PDF</button><button id="copy" disabled>複製標註文字</button></div>
 </section>
 </div></main>
