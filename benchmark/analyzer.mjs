@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {Garu} from 'garu-ko';
-import {MODEL_FILES,normalizeKiwiTokens} from '../src/kiwi-adapter.js';
+import {MODEL_FILES,analyzeKiwiLine} from '../src/kiwi-adapter.js';
 export async function loadBenchmarkAnalyzer(){
  const garu=await Garu.load();
  try{
@@ -10,6 +10,6 @@ export async function loadBenchmarkAnalyzer(){
   const {KiwiBuilder}=await import('kiwi-nlp');
   const builder=await KiwiBuilder.create(resolve('node_modules/kiwi-nlp/dist/kiwi-wasm.wasm'));
   const kiwi=await builder.build({modelType:'cong',modelFiles:Object.fromEntries(MODEL_FILES.map(name=>[name,readFileSync('public/kiwi-model/'+name)]))});
-  return {name:'Kiwi',analyze:s=>normalizeKiwiTokens(s,kiwi.tokenize(s))};
+  return {name:'Kiwi',analyze:s=>analyzeKiwiLine(kiwi,s)};
  }catch(e){console.warn('Benchmark using Garu:',String(e));return {name:'Garu',analyze:s=>garu.analyze(s).tokens};}
 }

@@ -123,3 +123,28 @@ Chinese literal matches and bigrams cannot cross punctuation or newline boundari
 ## 陌生語料驗證
 
 [完整結果、限制與重跑方法](independent-results.md)涵蓋 NTREX 多語新聞、Tatoeba 短句，以及按詞彙位置計分的歌詞風格對照題。
+
+### Grammar and segmentation regressions
+
+Run `node benchmark/grammar-panel.mjs` with the same packaged Kiwi model,
+Hanja map, semantic assets and KRDICT shards as the pipeline benchmark.
+The 19 authored Korean lines check 30 displayed targets without Chinese
+subtitles. Each source must survive reconstruction exactly. A missing target
+includes changes to the expected span. This diagnostic checks for an accepted
+substring and does not grade every gloss or certify etymology.
+
+| Diagnostic | e3328b0 | Updated |
+| --- | ---: | ---: |
+| Grammar targets | 11/30 | 30/30 |
+| Grammar targets with no matching visible span or label | 3 | 0 |
+| Existing contrast panel, Korean only | 40/60 | 42/60 |
+| Existing contrast panel, reference subtitle | 54/60 | 56/60 |
+| Contrast targets with no visible label | 2 | 0 |
+| Pipeline with reference subtitle | 179/188 | 179/188 |
+
+The contrast scores above use standard selection. Optional E5 selection
+reached 44/60 and 57/60 respectively on this revision. The contrast panel
+was inspected during development, including the prefix and multiword name
+errors. These are regression checks, not blind estimates for unseen songs.
+The Kiwi alternative analysis is limited to close candidates and retains
+surrounding tokens. Names and titles without quotation marks remain ambiguous.

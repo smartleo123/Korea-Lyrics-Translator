@@ -81,13 +81,17 @@ function rank(senses,lemma,topics,index,line){
 function basicNoun(senses,part,current){
  const e=part.dictionaryEvidence;
  const spelling=e.hanja&&e.hanja===current&&!senses.some(s=>s.labels.includes(current));
- if(e.preference||(!spelling&&(e.pos!=='NNG'||part.translationSource!=='KRDICT'||!senses[0]?.labels.includes(current))))return null;
+ // The dictionary's first label may belong to another part of speech.
+ const incompatible=e.senses.some(s=>s.pos&&s.pos!=='명사'&&s.labels.includes(current))&&
+  !senses.some(s=>s.labels.includes(current));
+ if(e.preference||(!spelling&&(e.pos!=='NNG'||part.translationSource!=='KRDICT'||
+    (!incompatible&&!senses[0]?.labels.includes(current)))))return null;
  const grade=s=>/^[123]급$/u.test(s.level)?Number(s.level[0]):Infinity;
  const min=Math.min(...senses.map(grade));
  if(!Number.isFinite(min))return null;
  const basic=senses.filter(s=>grade(s)===min);
  const ids=new Set(basic.map(s=>s.entryId));
- if(ids.size!==1||!basic[0].entryId||ids.has(senses[0].entryId)||figurative(basic[0]))return null;
+ if(ids.size!==1||!basic[0].entryId||(!incompatible&&ids.has(senses[0].entryId))||figurative(basic[0]))return null;
  // Protect an attested adjacent pair even on very short lines.
  const tokens=e.source?.split(/\s+/u)||[];
  const index=tokens.findIndex(w=>w.startsWith(e.lemma));

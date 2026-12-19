@@ -25,6 +25,13 @@ export function lemmaFromMorphs(surface,morphs,glossary){
   const lemma=root.endsWith("다")?root:root+"다";
   return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-lemma"};
  }
+ // An attested prefix belongs to the noun. Keep particles outside the
+ // lookup key and require an exact surface prefix, never a guessed stem.
+ if(morphs[0]?.pos==="XPN"&&morphs[1]?.pos==="NNG"&&
+    morphs.slice(2).every(m=>/^J/.test(m.pos))){
+  const lemma=morphs[0].text+morphs[1].text;
+  if(surface.startsWith(lemma))return {lemma,gloss:glossaryValue(glossary,lemma),source:"garu-compound"};
+ }
  // Compound nominal roots, optionally followed by a case particle:
  // e.g. 손+끝+으로 -> dictionary headword 손끝.
  // Only use contiguous Garu-attested nouns, never reconstruct syllables.
@@ -58,7 +65,7 @@ export function applyGaruLemmaGlosses(parts,tokens,glossary){
  for(const part of parts){
   const start=offset,end=start+[...part.text].length;
   offset=end;
-  if(part.source==="custom"||part.source==="grammar-evidence"||part.source==="grammar"||!["native","unknown","ambiguous"].includes(part.type)){
+  if(part.derivedLemma||part.source==="custom"||part.source==="grammar-evidence"||part.source==="grammar"||!["native","unknown","ambiguous"].includes(part.type)){
    out.push(part);continue;
   }
   // Garu offsets count Unicode code points; use the unmodified surface positions.

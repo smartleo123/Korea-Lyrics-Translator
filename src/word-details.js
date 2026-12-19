@@ -27,5 +27,5 @@ export async function dictionaryDetail(part){
   dictionaryShard(key,{baseUrl:DICTIONARY_BASE.replace('/tr/zh/','/core/')}),
   dictionaryShard(key),getDictionaryConverter()
  ]);
- return matchingSense(core?.[lemma],translations?.[lemma],part.gloss,convert);
+ return matchingSense(core?.[lemma],translations?.[lemma],part.contextGloss||part.gloss,convert);
 }

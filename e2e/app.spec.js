@@ -802,3 +802,20 @@ test('local Korean vectors and Chinese synonyms show their evidence and preserve
  await weather.click();
  await expect(page.locator('#wordDetails')).toContainText('中文譯文「天氣」與詞典譯名近義');
 });
+
+test('derived words, auxiliaries and counters keep their roles without Chinese hints',async({page})=>{
+ test.setTimeout(60000);
+ await page.addInitScript(()=>Object.defineProperty(window,'Translator',{value:undefined,configurable:true}));
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('날 사랑하지 마\n널 보고 싶어\n네 시\n해가 뜨는 날\n미안해\n차가운 모래에 맨발을 묻어\n네 손을 잡고 싶어');
+ await page.locator('#annotate').click();
+ const lines=page.locator('#output .lyric-line');
+ await expect(lines).toHaveCount(7,{timeout:45000});
+ for(const [i,labels] of [['我','愛','不要'],['你','想要'],['四','點'],['太陽','日子'],['抱歉'],['光腳'],['你的','想要']].entries()){
+  for(const label of labels)await expect(lines.nth(i)).toContainText(label);
+ }
+ await expect(lines.first()).not.toContainText(/舍廊|夏至/);
+ await expect(lines.nth(4)).not.toContainText('太陽');
+});

@@ -170,7 +170,10 @@ export function restoreDictionaryAnnotations(nextLines,previousLines=[],custom={
    if(part.source==="custom"||hasOwn(custom,part.text))continue;
    const prev=prevByPos.get(key);
    if(!prev||!prev.gloss)continue;
-   if(prev.dictionaryEvidence?.hanja&&part.type==="hanja"){
+   if(part.derivedLemma&&part.derivedLemma===prev.lemma){
+    const {type,gloss,choices,contextGloss,lemma,translationSource,derivedEvidence}=prev;
+    Object.assign(part,{type,gloss,choices,contextGloss,lemma,translationSource,derivedEvidence});
+   }else if(prev.dictionaryEvidence?.hanja&&part.type==="hanja"){
     Object.assign(part,resolveHomograph(part,prev.dictionaryEvidence,prev.dictionaryEvidence.context));
    }else if(prev.translationSource==="KRDICT-inflection"){
     part.type=prev.type;
@@ -193,6 +196,10 @@ export async function fillDictionaryGlosses(lines,{
 }={}){
  const candidates=[];
  for(let i=0;i<lines.length;i++)for(const part of lines[i]){
+  if(part.derivedLemma&&part.source!=="custom"){
+   candidates.push({part,line:i,lookups:[part.derivedLemma,part.text]});
+   continue;
+  }
   if(part.type==="hanja"&&part.source==="dictionary"&&baseUrl===DICTIONARY_BASE&&HANGUL.test(part.text)){
    candidates.push({part,line:i,lookups:[part.text]});
    continue;
@@ -207,6 +214,7 @@ export async function fillDictionaryGlosses(lines,{
  const limit=Number.isFinite(maxShards)?Math.max(0,Math.trunc(maxShards)):allKeys.length;
  const keys=allKeys.slice(0,limit),skippedShards=allKeys.length-keys.length;
  const sources=lines.map(parts=>parts.map(p=>p.text).join(""));
+ const derivedKeys=new Set(candidates.filter(c=>c.part.derivedLemma).map(c=>keyForLemma(c.part.derivedLemma)));
  const lookupsByKey=new Map();
  for(const {lookups} of candidates)for(const word of lookups){
   const key=keyForLemma(word);
@@ -218,7 +226,7 @@ export async function fillDictionaryGlosses(lines,{
   while(next<keys.length&&!signal?.aborted){
    const key=keys[next++];
    try{shards.set(key,await dictionaryShard(key,{fetcher,signal,baseUrl}));
-    const ambiguous=[...lookupsByKey.get(key)].some(word=>{
+    const ambiguous=derivedKeys.has(key)||[...lookupsByKey.get(key)].some(word=>{
      const groups=shards.get(key)?.[word];
      return Array.isArray(groups)&&(groups.length>1||groups[0]?.length>1);
     });
@@ -240,7 +248,7 @@ export async function fillDictionaryGlosses(lines,{
    const translations=shards.get(keyForLemma(word))?.[word];
    const context=contexts[line]?.text||"";
    const normalized=convert(context);
-   const options=collectDictionaryOptions(translations,convert);
+   let options=collectDictionaryOptions(translations,convert);
    let gloss=pickDictionaryOption(options,normalized);
    const senses=contextSenses(cores.get(keyForLemma(word))?.[word],translations,convert);
    // Single-sense words do not request a Korean core shard. Keep their
@@ -255,6 +263,29 @@ export async function fillDictionaryGlosses(lines,{
    const fragment=Boolean(frame?.continued||(['VV','VA'].includes(first?.pos)&&first.text+'다'===word));
    const evidence={options,context,normalize:convert,senses,anchor,frame,fragment,pos:part.lexicalPos,lemma:word,source};
    evidence.preference=koreanPreference(evidence,morphologies[line]);
+   if(word===part.derivedLemma){
+    if(senses.some(s=>s.pos)){
+     const pos=part.lexicalPos==="VA"?"형용사":"동사";
+     const allowed=new Set(senses.filter(s=>s.pos===pos).flatMap(s=>s.labels));
+     options=options.filter(o=>allowed.has(o.label));
+     gloss=pickDictionaryOption(options,normalized);
+    }
+    if(!gloss)continue;
+    part.lemma=word;
+    part.derivedEvidence={options,normalize:convert};
+    // A noun homograph is weak evidence for the origin of a derived verb.
+    const entries=cores.get(keyForLemma(word))?.[part.text];
+    const nouns=Array.isArray(entries)?entries.filter(e=>e?.p==="명사"):[];
+    if(part.type==="hanja"&&nouns.length===1){
+     part.contextGloss=gloss;
+    }else{
+     if(part.type==="hanja")part.choices=[part.gloss];
+     part.type="ambiguous";
+     part.gloss=gloss;
+    }
+    part.translationSource="KRDICT";
+    matched++;break;
+   }
    if(part.type==="hanja"){
     if(senses.length>1)Object.assign(part,resolveHomograph(part,{...evidence,hanja:part.gloss},context));
     break;

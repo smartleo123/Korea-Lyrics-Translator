@@ -52,7 +52,16 @@ export function rankStoredDictionary(part,context=''){
 }
 
 export function rerankDictionaryLines(lines,translations=[]){
- return lines.map((parts,i)=>parts.map(part=>part.source==='custom'||(part.type==='hanja'&&!part.dictionaryEvidence?.hanja)?part:rankStoredDictionary(part,translations[i]?.text||'')));
+ return lines.map((parts,i)=>parts.map(part=>{
+  if(part.source==='custom')return part;
+  const context=translations[i]?.text||'';
+  if(part.derivedEvidence){
+   const {options,normalize}=part.derivedEvidence;
+   const gloss=pickDictionaryOption(options,normalize(context));
+   return part.type==='hanja'?{...part,contextGloss:gloss}:{...part,gloss};
+  }
+  return part.type==='hanja'&&!part.dictionaryEvidence?.hanja?part:rankStoredDictionary(part,context);
+ }));
 }
 
  // A generic prior may contain several attested synonyms. Compare its best

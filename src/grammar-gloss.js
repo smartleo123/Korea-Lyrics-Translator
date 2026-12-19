@@ -1,7 +1,13 @@
+import {predicateGlosses} from "./predicate-gloss.js";
 // Apply Korean grammatical evidence *before* generic noun dictionary lookup.
 // Rules are about productive grammatical constructions, not song-specific translations.
 const HANGUL=/^[가-힣]+$/u;
 const PREDICATE=/^(?:VV|VA|VX|VCP|VCN)$/;
+// Only interpret these units after a numeric determiner and an NNB tag.
+const COUNTERS=new Map(Object.entries({
+ 개:"個",명:"名",번:"次",시:"點",달:"個月",살:"歲",마리:"隻",장:"張",잔:"杯",
+ 권:"本",대:"台",시간:"小時",가지:"種",송이:"朵",줄:"行",채:"棟",벌:"套",곡:"首",편:"部"
+}));
 const SURFACES=new Map([
  ["난",{gloss:"我",lemma:"나",type:"NP"}],
  ["넌",{gloss:"你",lemma:"너",type:"NP"}],
@@ -36,12 +42,25 @@ function partTokens(sorted,start,end){
 function grammarMatch(part,sortedTokens,spanStart,spanEnd,sourceChars){
  const rule=SURFACES.get(part.text)||
    (/^수[가은는을를]$/u.test(part.text)?SURFACES.get("수"):null);
- if(!rule)return null;
+
  const local=partTokens(sortedTokens,spanStart,spanEnd);
  const previous=nearby(sortedTokens,spanStart,spanEnd,-1);
  const next=nearby(sortedTokens,spanStart,spanEnd,1);
  const pos=local.map(t=>t.pos||"");
  const before=sourceChars.slice(0,spanStart).join("");
+ if(previous?.pos==="MM"&&/^(한|두|세|네|몇|여러|다섯|여섯|일곱|여덟|아홉|열|스무)$/.test(previous.text)&&
+    local.length===1&&local[0].pos==="NNB"&&local[0].text===part.text&&COUNTERS.has(part.text)&&
+    /^\s*$/u.test(sourceChars.slice(previous.end,spanStart).join(""))){
+  return {lemma:part.text,gloss:COUNTERS.get(part.text)};
+ }
+ if((part.text==="날"||part.text==="널")&&local.some(t=>t.pos==="JKO")){
+  const root=local.find(t=>t.pos==="NP");
+  if(root?.text==="나"||root?.text==="너")return {lemma:root.text,gloss:root.text==="나"?"我":"你"};
+ }
+ if(part.text==="네"&&pos.includes("MM")&&next?.pos==="NNB"&&
+    COUNTERS.has(next.text)&&
+    /^\s*$/u.test(sourceChars.slice(spanEnd,next.start).join("")))return {lemma:"넷",gloss:"四"};
+ if(!rule)return null;
  if(rule.type==="DEMONSTRATIVE"){
   if(pos.includes("MM")||(next&&/^(NNG|NNP|MAG)$/.test(next.pos||"")&&/^\s/u.test(sourceChars.slice(spanEnd).join(""))&&!pos.includes("NP")))return rule;
  }
@@ -57,6 +76,7 @@ function grammarMatch(part,sortedTokens,spanStart,spanEnd,sourceChars){
     (pos.some(x=>PREDICATE.test(x))||!pos.length))return rule;
  }
  if(rule.type==="POSSESSIVE"){
+  if(pos.includes("IC"))return null;
   // Possessive determiners before an attested noun are not the pronoun "I".
   if(next&&/^(?:NNG|NNP|NNB|XR)$/.test(next.pos||""))return rule;
  }
@@ -86,9 +106,9 @@ export function applyGrammarGlosses(parts,tokens=[],source=parts.map(p=>p.text).
  const sortedTokens=validSortedTokens(tokens);
  const sourceChars=[...source];
  let position=0;
- return parts.map(part=>{
+ return predicateGlosses(parts,sortedTokens,sourceChars).map(part=>{
   const start=position,end=start+[...part.text].length;position=end;
-  if(!HANGUL.test(part.text)||part.source==="custom"||part.source==="grammar")return part;
+  if(!HANGUL.test(part.text)||part.source==="custom"||part.source==="grammar"||part.source==="grammar-evidence"||part.derivedLemma)return part;
   const rule=grammarMatch(part,sortedTokens,start,end,sourceChars);
   if(!rule)return part;
   // Strong morphosyntactic evidence beats a dictionary homograph, even Hanja.

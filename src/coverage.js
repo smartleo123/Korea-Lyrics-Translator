@@ -25,7 +25,7 @@ export function completeUnannotatedKorean(parts, surfaceGlossary={}){
   pending=[];
  };
  for(const part of parts){
-  if(/^[가-힣]+$/.test(part.text)&&["native","unknown"].includes(part.type)&&!part.gloss){
+  if(!part.derivedEnding&&!part.derivedLemma&&part.source!=="custom"&&/^[가-힣]+$/.test(part.text)&&["native","unknown"].includes(part.type)&&!part.gloss){
    pending.push(part);
   }else{
    flush();result.push(part);
@@ -39,7 +39,7 @@ export function countKoreanCoverage(lines,{displayGloss=part=>part.gloss||""}={}
  for(const parts of lines)for(const part of parts){
   if(!/[가-힣]/.test(part.text)||!(/^[가-힣]+$/.test(part.text)))continue;
   // Only count meaningful words. Particles may be intentionally unglossed.
-  if(part.source==="grammar"&&part.text.length===1)continue;
+  if(part.source==="grammar"&&(part.derivedEnding||part.text.length===1))continue;
   words++;
   if(displayGloss(part))glossed++;
  }

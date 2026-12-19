@@ -103,3 +103,9 @@ test("derived predicates use the resulting part of speech when consulting a seco
   assert.equal(word.lexicalPos,expected);
  }
 });
+
+test('a recorded nominal prefix can recover a compound without swallowing a particle',()=>{
+ const morphs=[{text:'맨',pos:'XPN'},{text:'발',pos:'NNG'},{text:'을',pos:'JKO'}];
+ assert.equal(lemmaFromMorphs('맨발을',morphs,{}).lemma,'맨발');
+ assert.equal(lemmaFromMorphs('발을',morphs,{}),null);
+});
