@@ -53,3 +53,17 @@ test('four, your and yes are distinguished with local grammatical evidence',()=>
  assert.deepEqual(pair('MM','NNG'),['你的','','']);
  assert.deepEqual(pair('IC','NNG'),['','','']);
 });
+
+import {selectLineGlosses} from '../src/sense-selection.js';
+test('a negative auxiliary retains its POS for full idiom matching',()=>{
+ const parts=[native('눈에 넣어도 아프지 '),native('않'),native('아')];
+ const offset=parts[0].text.length;
+ const tokens=[token('지','EC',offset-2,offset-1),token('않','VX',offset,offset+1),token('아','EF',offset+1,offset+2)];
+ const line=applyGrammarGlosses(parts,tokens);
+ assert.equal(line[1].lexicalPos,'VX');
+ assert.equal(line[1].gloss,'不');
+ const last=selectLineGlosses([line])[0].at(-1);
+ assert.equal(last.idiom.phrase,'눈에 넣어도 아프지 않다');
+ assert.equal(last.idiom.show,true);
+ assert.equal(analyze()[0].nominalRoot,'약속');
+});

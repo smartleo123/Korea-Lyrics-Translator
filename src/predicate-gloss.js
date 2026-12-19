@@ -43,11 +43,11 @@ export function predicateGlosses(parts,tokens,chars){
   if(derived){
    const root=out.at(-1);
    if(root.source!=='custom'){
-    out[out.length-1]={...root,derivedLemma:prev.text+'하다',lexicalPos:t.pos==='XSA'?'VA':'VV'};
+    out[out.length-1]={...root,nominalRoot:prev.pos==='NNG'?prev.text:undefined,derivedLemma:prev.text+'하다',lexicalPos:t.pos==='XSA'?'VA':'VV'};
    }
    out.push({text,type:'native',source:'grammar',derivedEnding:true,gloss:''});
   }else{
-   out.push({text,type:'native',source:'grammar-evidence',translationSource:'grammar-evidence',lemma,gloss});
+   out.push({text,type:'native',source:'grammar-evidence',translationSource:'grammar-evidence',lexicalPos:t.pos==='VX'?'VX':'VV',lemma,gloss});
   }
   cursor=stop;
  }

@@ -22,7 +22,10 @@ function indexStanzas(lines,topics,joinLines){
   }
   if(!joinLines||!index)index=new Map();
   const words=terms(text,topics);
-  for(const p of parts)if(p.lexicalPos==='NNG'&&topics[p.lemma])words.add(p.lemma);
+  for(const p of parts){
+   const noun=p.nominalRoot||(p.lexicalPos==='NNG'?p.lemma:null);
+   if(noun&&topics[noun])words.add(noun);
+  }
   for(const token of words){
    if(!index.has(token))index.set(token,[]);
    index.get(token).push(i);
