@@ -10,6 +10,7 @@ import {loadBenchmarkAnalyzer} from './analyzer.mjs';
 import {releasedShard} from './release-dictionary.mjs';
 import {runPanel} from './panel-runner.mjs';
 import {splitLemma} from './rank-training.mjs';
+const e5=process.argv.includes('--e5')?await import('./e5-comparison.mjs'):null;
 const split=process.argv.includes('--dev')?'validation':'test';
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const dir='public/krdict/'+DICTIONARY_REVISION+'/shards/';
@@ -66,6 +67,10 @@ for(const mode of ['isolated','withTopics']){
   assert.equal(lines[i].map(p=>p.text).join(''),c.source);
   let offset=0;
   const p=lines[i].find(p=>(offset+=[...p.text].length)>c.start);
+  if(e5&&mode==='withTopics')e5.sample(c.figurative?'figurative':'literal',p,'',label=>{
+   const matches=c.senses.filter(s=>s.labels.includes(label));
+   return matches.length===1&&matches[0].id===c.id;
+  });
   const owners=c.senses.filter(s=>s.labels.includes(p?displayAnnotation(p):''));
   return {hit:owners.length===1&&owners[0].id===c.id,flag:Boolean(p?.semantic?.figurative)};
  });
@@ -83,3 +88,5 @@ if(split==='test'){
  assert.ok(report.withTopics.figurative>=25&&report.withTopics.literal>=37);
  assert.ok(report.withTopics.both>=18&&report.withTopics.falseAlarms<=9);
 }
+
+if(e5)await e5.compare('figurative-'+split);

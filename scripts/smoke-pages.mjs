@@ -45,10 +45,11 @@ try{
  await page.locator('#annotate').click();
  await page.locator('#e5Run').click();
  const start=Date.now();
- await page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'流逝'}).waitFor({timeout:120000});
+ await page.locator('#output [data-translation-source="KRDICT-predicate"]').filter({hasText:'流逝'}).waitFor({timeout:120000});
  await page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'병(瓶子)'}).waitFor();
  console.log('E5 deployed first pass ms',Date.now()-start);
  await page.locator('#e5Run').click();
- await page.locator('#output .word').filter({hasText:'흘렀어(流)'}).waitFor();
+ await page.locator('#output .word').filter({hasText:'흘렀어(流逝)'}).waitFor();
+ await page.locator('#output .word').filter({hasText:'병(病)'}).waitFor();
  console.log('Verified revision, analyzer, dictionary, stanza, homograph, object, vector, synonym and E5 readings on '+base.href);
 }finally{await browser.close();}

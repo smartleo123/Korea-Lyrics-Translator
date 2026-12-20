@@ -213,7 +213,15 @@ export async function fillDictionaryGlosses(lines,{
  // Never silently drop the 33rd+ distinct initial syllable of a long song.
  const limit=Number.isFinite(maxShards)?Math.max(0,Math.trunc(maxShards)):allKeys.length;
  const keys=allKeys.slice(0,limit),skippedShards=allKeys.length-keys.length;
- const sources=lines.map(parts=>parts.map(p=>p.text).join(""));
+ const starts=new Map();
+ const sources=lines.map(parts=>{
+  let offset=0;
+  return parts.map(p=>{
+   starts.set(p,offset);
+   offset+=[...p.text].length;
+   return p.text;
+  }).join("");
+ });
  const derivedKeys=new Set(candidates.filter(c=>c.part.derivedLemma).map(c=>keyForLemma(c.part.derivedLemma)));
  const lookupsByKey=new Map();
  for(const {lookups} of candidates)for(const word of lookups){
@@ -256,7 +264,7 @@ export async function fillDictionaryGlosses(lines,{
    if(!senses.length&&Array.isArray(translations)&&translations.length===1&&translations[0]?.length===1&&options.length){
     senses.push({labels:options.map(o=>o.label),description:options[0].description,examples:[]});
    }
-   const frame=argumentFrame(word,part.lexicalPos,line,sources,morphologies,joinLines);
+   const frame=argumentFrame(word,part.lexicalPos,line,sources,morphologies,joinLines,starts.get(part));
    const source=frame?.continued?frame.phrase+" "+sources[line]:sources[line];
    const anchor=frame?.continued?frame.anchor:predicateAnchor(word,part.lexicalPos,morphologies[line]);
    const first=morphologies[line]?.[0];

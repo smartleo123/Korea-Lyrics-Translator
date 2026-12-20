@@ -148,3 +148,28 @@ was inspected during development, including the prefix and multiword name
 errors. These are regression checks, not blind estimates for unseen songs.
 The Kiwi alternative analysis is limited to close candidates and retains
 surrounding tokens. Names and titles without quotation marks remain ambiguous.
+
+### Predicate and metaphor comparison with 0ee2bfd
+
+Run `node benchmark/lyric-contrasts.mjs --e5` and
+`node benchmark/figurative.mjs --e5` after preparing the pinned assets.
+The latter uses the same hidden examples, offsets and unique Chinese label
+ownership in both modes. The encoder receives Korean dictionary data and the
+query, never the correct sense IDs. Its output file compares the standard,
+cosine-only and tuned modes within the current revision. For a version-to-version
+comparison, run this evaluator on each revision with identical assets.
+
+| Displayed targets | 0ee2bfd | Updated |
+| --- | ---: | ---: |
+| Korean contrast sentences | 42/60 | 45/60 |
+| Korean contrast sentences with optional E5 | 44/60 | 46/60 |
+| Reference subtitles with optional E5 | 57/60 | 57/60 |
+| Figurative, standard | 25/53 | 26/53 |
+| Literal, standard | 38/53 | 38/53 |
+| Figurative, E5 | 32/53 | 34/53 |
+| Literal, E5 | 40/53 | 41/53 |
+
+These diagnostics have been inspected during development. The Korean contrasts
+are authored examples. The paired figurative and literal examples come from
+KRDICT and may still resemble other examples for the same headword. Scores
+measure the selected target only. They cannot establish accuracy on new songs.

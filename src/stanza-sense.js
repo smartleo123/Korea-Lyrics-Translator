@@ -1,3 +1,4 @@
+import {specificPredicate} from './predicate-context.js';
 import {vectorDecision,synonymDecision} from './semantic-model.js';
 import {topicTerms} from './topic-terms.js';
 import {exampleDecision,usageDecision} from './example-features.js';
@@ -147,6 +148,14 @@ function choose(part,line,index,topics,context,score,parts,semantics){
  if(!index||senses.length<2||!current||part.type==='loan'||e.frame?.continued)return existing;
  if(score(current,context)>0||part.translationSource?.startsWith('Wiktionary'))return existing;
  const anchored=context&&senses.some(s=>s.labels.some(l=>score(l,context)>=102));
+ if(!context.trim()&&part.source!=='grammar-evidence'){
+  const resolved=specificPredicate(e,senses,current);
+  if(resolved){
+   const object=/[을를]$/u.test(e.frame?.surface||'');
+   return {...info(resolved.sense,resolved.label),reason:object?'object':'predicate',
+    object:object?e.frame.surface:undefined,argument:e.frame?.surface};
+  }
+ }
  if(!anchored&&e.frame){
   const verb=objectSense(e,senses,part,parts,topics);
   if(verb&&(!e.preference?.strong||e.preference.sense===verb)&&!verb.labels.includes(current)){
@@ -169,9 +178,12 @@ function choose(part,line,index,topics,context,score,parts,semantics){
  if(!reliable){
   const specificLabel=sense=>sense.labels.find(l=>/^[㐀-鿿]{1,10}$/u.test(l)&&!senses.some(s=>s!==sense&&s.labels.includes(l)));
   const untranslated=e.hanja&&current===e.hanja&&matching.length!==1;
-  if(!anchored&&e.source&&!e.fragment&&(untranslated||existing)){
+  // Require agreement from both usage and example models before
+  // suggesting a metaphor with no subtitle or decisive stanza evidence.
+  const checkMetaphor=!context.trim()&&!existing&&senses.some(figurative);
+  if(!anchored&&e.source&&!e.fragment&&(untranslated||existing||checkMetaphor)){
    const next=usageDecision(senses,e.lemma,e.source,current);
-   if(next&&next.margin>=.9&&!figurative(next.sense)){
+   if(next&&next.margin>=.9&&(figurative(next.sense)?checkMetaphor:(untranslated||existing))){
     const legacy=exampleDecision(senses,e.lemma,e.source);
     const label=specificLabel(next.sense);
     if(label&&legacy?.sense===next.sense)return {...info(next.sense,label),reason:'consensus'};

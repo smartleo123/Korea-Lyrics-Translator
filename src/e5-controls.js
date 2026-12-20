@@ -26,7 +26,8 @@ export function bindE5Controls(redraw){
    // Only remove this layer. Existing dictionary, idiom and custom readings survive.
    if(part.semantic?.reason==='e5'){
     part={...part};
-    delete part.semantic;
+    if(part.semantic.previous)part.semantic=part.semantic.previous;
+    else delete part.semantic;
    }
    const c=e5Candidate(part,translations[i]?.text);
    if(!c)return part;
@@ -36,7 +37,7 @@ export function bindE5Controls(redraw){
    const decision=tunedDecision(c,cache.get(key));
    if(!decision)return part;
    changed++;
-   return {...part,semantic:decision};
+   return {...part,semantic:part.semantic?{...decision,previous:part.semantic}:decision};
   }));
   panel.hidden=!pending&&!tasks.size;
   if(cache&&!pending){

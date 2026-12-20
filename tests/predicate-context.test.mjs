@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {argumentFrame,attestedFrame} from '../src/predicate-context.js';
+import {argumentFrame,attestedFrame,specificPredicate} from '../src/predicate-context.js';
 import {selectLineGlosses} from '../src/sense-selection.js';
 import {displayAnnotation} from '../src/contextual-meaning.js';
 import {exampleFeatures,exampleWeights} from '../src/example-features.js';
@@ -77,4 +77,45 @@ test('a split connective needs the complete idiom prefix and never crosses indep
  assert.equal(run(prev,[pred,{text:' '},{...pred}]).idiom,undefined);
  assert.equal(run([{text:'가슴에 와',source:'custom'}]).idiom,undefined);
  assert.equal(run(prev,[{...pred,source:'custom'}]).idiom,undefined);
+});
+
+test('marked arguments of repeated verbs stay local, including after emoji',()=>{
+ const source='🎵 끈을 풀고 문제를 풀어';
+ const tokens=[
+  ['끈','NNG',2,3],['을','JKO',3,4],['풀','VV',5,6],['고','EC',6,7],
+  ['문제','NNG',8,10],['를','JKO',10,11],['풀','VV',12,13]
+ ].map(([text,pos,start,end])=>({text,pos,start,end}));
+ const at=offset=>argumentFrame('풀다','VV',0,[source],[tokens],false,offset);
+ assert.equal(at(5).surface,'끈을');
+ assert.equal(at(12).surface,'문제를');
+ assert.equal(at(11),null);
+ assert.equal(at(undefined),null);
+ const senses=[
+  {labels:['解開','鬆綁'],examples:['매듭의 끈을 풀었다.']},
+  {labels:['解開','解答'],examples:['그 문제를 풀고 있다.']}
+ ];
+ const pick=offset=>specificPredicate({frame:at(offset),pos:'VV',lemma:'풀다'},senses,'解開');
+ assert.equal(pick(5).label,'鬆綁');
+ assert.equal(pick(12).label,'解答');
+});
+
+test('past contractions need a unique attested pair and must not cross punctuation',()=>{
+ const e={lemma:'가다',pos:'VV',frame:{surface:'금이'}};
+ const travel={labels:['去'],examples:['학교에 갔다.']};
+ const crack={labels:['有','出現'],examples:['유리에 금이 갔다.']};
+ const sound={labels:['有','能聽到'],examples:['신호가 간다.']};
+ const pick=(other,extra={})=>specificPredicate({...e,...extra},[travel,other,sound],'去');
+ assert.equal(pick(crack).label,'出現');
+ assert.equal(pick(crack,{preference:{strong:true,sense:travel}}),null);
+ assert.equal(pick(crack,{frame:{surface:'금이',continued:true}}),null);
+ for(const text of ['금이, 갔다.','금이. 갔다.','갔다 금이','소금이 갔다.','금이 잘 갔다.','금이 가짜다.'])
+  assert.equal(pick({...crack,examples:[text]}),null);
+ assert.equal(specificPredicate(e,[travel,crack,{...sound,examples:crack.examples}],'去'),null);
+});
+
+test('a meaning shared by multiple senses is narrowed only with sufficient independent evidence',()=>{
+ const literal={labels:['流','流淌']},time={labels:['流','流逝']};
+ const pick=margin=>specificPredicate({lemma:'흐르다',pos:'VV',preference:{sense:time,margin}},[literal,time],'流');
+ assert.equal(pick(.1),null);
+ assert.equal(pick(1.2).label,'流逝');
 });

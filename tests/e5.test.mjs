@@ -99,3 +99,13 @@ test('an overt object protects a transitive verb against an incompatible learned
  assert.equal(tunedDecision(verb('오늘 문을 열다'),row),null);
  assert.equal(tunedDecision(verb('이제 열매가 열다'),row)?.gloss,'結實');
 });
+
+test('E5 may revisit a bare figurative label but never an evidenced or edited reading',()=>{
+ const semantic={id:'1',gloss:'船',figurative:true,cues:[]};
+ const word={...part,semantic};
+ assert.ok(e5Candidate(word));
+ assert.equal(e5Candidate(word,'自訂譯文'),null);
+ for(const change of [{reason:'consensus'},{figurative:false},{gloss:'輪船'},{cues:[{term:'바다'}]}]){
+  assert.equal(e5Candidate({...word,semantic:{...semantic,...change}}),null);
+ }
+});

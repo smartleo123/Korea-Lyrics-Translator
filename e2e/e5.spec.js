@@ -10,7 +10,7 @@ async function basic(page){
  await page.locator('#source').fill('어느새 십 년이 흘렀어\n\n빈 병 속에 편지를 넣어');
  await page.locator('#annotate').click();
  await expect(page.locator('#e5Run')).toBeVisible({timeout:45000});
- await expect(page.locator('#output')).toContainText('흘렀어(流)');
+ await expect(page.locator('#output')).toContainText('흘렀어(流逝)');
 }
 
 test('E5 downloads only on demand, runs locally and preserves edits when toggled',async({page})=>{
@@ -21,28 +21,28 @@ test('E5 downloads only on demand, runs locally and preserves edits when toggled
  expect(requests).toHaveLength(0);
  const start=Date.now(),button=page.locator('#e5Run');
  await button.click();
- const changed=page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'흘렀어'});
+ const time=page.locator('#output [data-translation-source="KRDICT-predicate"]').filter({hasText:'흘렀어'});
  await expect(button).toHaveText('還原一般選義',{timeout:65000});
  console.log('E5 local first pass ms',Date.now()-start);
- await expect(changed).toContainText('流逝');
+ await expect(time).toContainText('流逝');
  const bottle=page.locator('#output [data-translation-source="KRDICT-e5"]').filter({hasText:'병(瓶子)'});
  await expect(bottle).toBeVisible();
  expect(requests).toHaveLength(5);
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:4173/e5/')&&!url.includes('?'))).toBe(true);
  await button.click();
- await expect(page.locator('#output')).toContainText('흘렀어(流)');
+ await expect(page.locator('#output')).toContainText('흘렀어(流逝)');
  await expect(page.locator('#output')).toContainText('병(病)');
  await button.click();
  await expect(bottle).toBeVisible();
  expect(requests).toHaveLength(5);
- await changed.click();
+ await bottle.click();
  await expect(page.locator('#wordDetails')).toContainText('E5 韓文整句');
- await page.locator('#editGloss').fill('度過');
+ await page.locator('#editGloss').fill('玻璃瓶');
  await page.locator('#saveEdit').click();
- await expect(page.locator('#output')).toContainText('흘렀어(度過)');
+ await expect(page.locator('#output')).toContainText('병(玻璃瓶)');
  if(await button.isVisible()){
   await button.click();
-  await expect(page.locator('#output')).toContainText('흘렀어(度過)');
+  await expect(page.locator('#output')).toContainText('병(玻璃瓶)');
  }
 });
 test('failed model, cancellation and new input leave no stale E5 results',async({page})=>{
@@ -52,7 +52,7 @@ test('failed model, cancellation and new input leave no stale E5 results',async(
  const button=page.locator('#e5Run');
  await button.click();
  await expect(page.locator('#e5Status')).toContainText('失敗',{timeout:15000});
- await expect(page.locator('#output')).toContainText('흘렀어(流)');
+ await expect(page.locator('#output')).toContainText('흘렀어(流逝)');
  await page.unroute('**/e5/**');
  let release;
  const gate=new Promise(resolve=>{release=resolve;});
@@ -61,7 +61,7 @@ test('failed model, cancellation and new input leave no stale E5 results',async(
  await expect(button).toHaveText('取消 E5 分析');
  await button.click();
  await expect(page.locator('#e5Status')).toContainText('已取消');
- await expect(page.locator('#output')).toContainText('흘렀어(流)');
+ await expect(page.locator('#output')).toContainText('흘렀어(流逝)');
  await button.click();
  await page.locator('#source').fill('사랑의 노래');
  release();

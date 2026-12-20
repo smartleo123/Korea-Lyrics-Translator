@@ -11,8 +11,13 @@ export function e5Task(lemma,source,senses){
 
 export function e5Candidate(part,context=''){
  const e=part?.dictionaryEvidence;
+ // A dictionary flag describes the current sense. Without independent
+ // contextual cues it does not establish that this occurrence is figurative.
+ const tag=part?.semantic;
+ const tentative=!context?.trim()&&tag?.figurative&&!tag.reason&&
+  tag.cues?.length===0&&tag.gloss===part.gloss;
  if(!e?.source||!Array.isArray(e.senses)||!e.lemma||!part.gloss||part.source==='custom'||part.source==='grammar-evidence'||
-    part.unverifiedGloss||part.idiom?.show||part.semantic||part.type==='loan'||e.frame?.continued||
+    part.unverifiedGloss||part.idiom?.show||(tag&&!tentative)||part.type==='loan'||e.frame?.continued||
     e.preference?.strong||e.fragment||part.translationSource?.startsWith('Wiktionary'))return null;
  const pos=posMap[e.pos]||(e.hanja?'명사':null);
  if(!['명사','동사','형용사'].includes(pos))return null;

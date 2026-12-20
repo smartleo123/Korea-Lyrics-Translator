@@ -171,7 +171,8 @@ function senseExplanation(w){
  if(sense.reason==="synonym")return "中文譯文「"+sense.alias+"」與詞典譯名近義";
  if(sense.reason==="vector")return "韓文詞向量推定 · 參考「"+sense.cues[0].term+"」與詞典「"+sense.neighbor+"」";
  if(sense.reason==="grade")return "同音詞暫依詞典學習級別推定，請核對語境";
- if(sense.reason==="consensus")return "韓文例句與句型比對結果一致";
+ if(sense.reason==="consensus")return (sense.figurative?"詞典比喻義 · ":"")+"韓文例句與句型比對結果一致";
+ if(sense.reason==="predicate")return (sense.figurative?"詞典比喻義 · ":"")+(sense.argument?"參考「"+sense.argument+"」的韓文搭配與詞典例句":"依韓文例句區分同一譯名的不同用法");
  if(sense.reason==="object")return (sense.figurative?"詞典比喻義 · ":"")+"參考受詞「"+sense.object+"」與詞典句型";
  const clues=sense.cues.map(c=>"第 "+c.line+" 行「"+c.term+"」").join("、");
  return (sense.figurative?"詞典比喻義":"段落語境推定")+(clues?" · 參考"+clues:"");
