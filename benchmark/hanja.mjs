@@ -1,0 +1,99 @@
+// Exact displayed Hanja, not a match against a Chinese gloss. No Chinese hints.
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {loadBenchmarkAnalyzer} from './analyzer.mjs';
+import {runPanel} from './panel-runner.mjs';
+import {displayAnnotation} from '../src/contextual-meaning.js';
+import {decodeOrigins,annotateOrigins,presentation} from '../src/hanja-origin.js';
+import {DICTIONARY_REVISION,LOCAL_DICTIONARY} from '../src/krdict.js';
+const db=decodeOrigins(JSON.parse(readFileSync('public/'+LOCAL_DICTIONARY+'origins-v1.json')),DICTIONARY_REVISION);
+const old=new Map(Object.entries(JSON.parse(readFileSync('public/hanja-dict.json'))));
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const split=(process.argv[2]||'--dev').replace(/^--/,'');
+const panels={
+ dev:'e05abb0b4e4f4210414bd11a972684f0cf90d191ceca4afd657468906a0e4a42',
+ test:'fe0f8916d499220bbb33f3b64823b3c94bb16de8bb43af14d5592b7095fb2cb2',
+ fresh:'46b5687bc64bdc09acaa72bb4b794c3b5f6a2facaba766c497a2f81e75c55d10',
+ final:'3a5ab9f084b8962fabf51e4802e8437fe0f5903b6fbb60ddf09e1e3e21981262',
+ lines:'986d2e15a23f601c8cc2d3223e077729f6385320ac141b6ab090d6497ca4a6ed',
+ 'lines-final':'24d206c24e217b1642939b0c01716986f980301bd9c5def48099afa219b5ef14',
+ 'lines-fresh':'830df5ed7fa1b169946527deccbe36bd6d635ff297be3ff3255c3ccbab989786'
+};
+assert.ok(Object.hasOwn(panels,split));
+const raw=readFileSync(split.startsWith('lines')?'benchmark/hanja-'+split+'.tsv':'benchmark/results/hanja-'+split+'.json');
+assert.equal(hash(raw),panels[split]);
+const cases=split.startsWith('lines')?raw.toString().trimEnd().split('\n').slice(1).map(line=>{
+ const [word,expected,source]=line.split('\t');
+ assert.equal(source.split(word).length,2);
+ const gold=expected==='-'?'':expected;
+ assert.ok(!gold||gold.length===word.length);
+ return {word,gold,source,start:[...source.slice(0,source.indexOf(word))].length};
+}):JSON.parse(raw);
+assert.equal(new Set(cases.map(c=>c.source)).size,cases.length);
+function original(part){
+ const visible=part.type==='hanja'&&(!part.semantic||part.semantic.gloss===part.gloss);
+ return visible?displayAnnotation(part).split(' · ')[0]:'';
+}
+function assess(c,parts,render){
+ let offset=0,claim='',exact=true,wrong=false;
+ for(const p of parts){
+  const start=offset;offset+=[...p.text].length;
+  if(start>=c.start+c.word.length||offset<=c.start)continue;
+  const spelling=render(p);
+  if(!spelling)continue;
+  claim+=spelling;
+  const local=start-c.start;
+  if(local<0||c.gold.slice(local,local+spelling.length)!==spelling.normalize('NFC'))wrong=true;
+  if(start<c.start||start+spelling.length>c.start+c.word.length||
+     start!==c.start+claim.length-spelling.length)exact=false;
+ }
+ const correct=!!claim&&exact&&claim.normalize('NFC')===c.gold;
+ return {claim,correct,wrong};
+}
+function report(rows){
+ const gold=rows.filter(r=>r.gold).length,claims=rows.filter(r=>r.claim).length;
+ const hits=rows.filter(r=>r.correct).length;
+ const falsePositive=rows.filter(r=>!r.gold&&r.claim).length;
+ const wrongSpelling=rows.filter(r=>r.gold&&r.wrong).length;
+ return {count:rows.length,gold,claims,hits,falsePositive,wrongSpelling,
+  partial:claims-hits-falsePositive-wrongSpelling,
+  missing:gold-claims+falsePositive,precision:hits/claims,recall:hits/gold,f1:2*hits/(claims+gold)};
+}
+const analyzer=await loadBenchmarkAnalyzer();
+assert.equal(analyzer.name,'Kiwi');
+const before=[],after=[];
+for(let i=0;i<cases.length;i+=96){
+ const batch=cases.slice(i,i+96).map(c=>({...c,tokens:analyzer.analyze(c.source)}));
+ const lines=await runPanel(batch,batch.map(()=>({text:''})),{maxShards:Infinity});
+ for(const [j,parts] of lines.entries()){
+  const c=batch[j];
+  assert.equal(parts.map(p=>p.text).join(''),c.source);
+  const prior=assess(c,parts,original);
+  before.push({...prior,gold:c.gold});
+  annotateOrigins(parts,c.tokens,db,old);
+  const result=assess(c,parts,p=>{
+   const {kind,suffix,annotation}=presentation(p);
+   if(kind!=='hanja')return '';
+   const shown=suffix?suffix.slice(1,-1):annotation;
+   assert.equal(shown,p.origin.spelling);
+   return shown;
+  });
+  after.push({...result,gold:c.gold});
+ }
+}
+function comparison(filter){
+ const select=rows=>rows.filter((_,i)=>filter(cases[i]));
+ const a=select(before),b=select(after);
+ return {before:report(a),after:report(b),
+  gained:b.filter((r,i)=>r.correct&&!a[i].correct).length,
+  lost:b.filter((r,i)=>!r.correct&&a[i].correct).length};
+}
+const summary={split,sha256:hash(raw),headwords:new Set(cases.map(c=>c.word)).size,
+ all:comparison(()=>true),
+ existing:comparison(c=>old.has(c.word)),
+ outsideOriginalLexicon:comparison(c=>!old.has(c.word)),
+ shortLines:comparison(c=>c.source.trim().split(/\s+/).length<=6),
+ long:comparison(c=>c.word.length>=3)};
+writeFileSync('benchmark/results/hanja-'+split+'-metrics.json',JSON.stringify(summary,null,2)+'\n');
+console.log(JSON.stringify(summary,null,2));

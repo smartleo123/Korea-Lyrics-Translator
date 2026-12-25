@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+test('Hanja roots survive HTML export and do not overwrite a local correction',async({page})=>{
+ test.setTimeout(90000);
+ await page.addInitScript(()=>Object.defineProperty(window,'Translator',{value:undefined,configurable:true}));
+ await page.goto('/');
+ await page.locator('.optional-translation summary').click();
+ await page.locator('#localTranslation').check();
+ await page.locator('#source').fill('🌙 소중한 추억\n사랑의 노래\n매일 행복해');
+ await page.locator('#annotate').click();
+ const root=page.locator('#output [data-hanja="所重"]');
+ await expect(root).toBeVisible({timeout:45000});
+ await expect(root).toContainText('所重');
+ await expect(root.locator('.native')).toHaveText('한');
+ await expect(page.locator('#output .lyric-line').nth(1).locator('[data-hanja]')).toHaveCount(0);
+ await expect(page.locator('#output [data-hanja="每日"]')).toBeVisible();
+ await expect(page.locator('#output [data-hanja="幸福"]')).toBeVisible();
+ const download=page.waitForEvent('download');
+ await page.locator('#download').click();
+ const html=await readFile(await (await download).path(),'utf8');
+ expect(html).toContain('所重');
+ expect(html).not.toContain('舍廊');
+ await root.click();
+ await expect(page.locator('#wordDetails')).toContainText('소중 → 所重');
+ await page.locator('#editType').selectOption('native');
+ await page.locator('#editGloss').fill('珍視');
+ await page.locator('#saveEdit').click();
+ await expect(root).toHaveCount(0);
+ await expect(page.locator('#output')).toContainText('珍視');
+ await expect(page.locator('#output [data-hanja="幸福"]')).toBeVisible();
+});

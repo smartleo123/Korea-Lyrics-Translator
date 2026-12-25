@@ -50,6 +50,13 @@ try{
  console.log('E5 deployed first pass ms',Date.now()-start);
  await page.locator('#e5Run').click();
  await page.locator('#output .word').filter({hasText:'흘렀어(流逝)'}).waitFor();
- await page.locator('#output .word').filter({hasText:'병(病)'}).waitFor();
+ await page.locator('#output [data-hanja="甁"]').filter({hasText:'병(瓶子)〔甁〕'}).waitFor();
+ assert.equal(await page.locator('#output [data-translation-source="KRDICT-e5"]').count(),0);
+ await page.locator('#source').fill('소중한 추억\n사랑의 노래\n매일 행복해');
+ await page.locator('#annotate').click();
+ await page.locator('#output [data-hanja="所重"]').filter({hasText:'所重'}).waitFor();
+ await page.locator('#output [data-hanja="每日"]').waitFor();
+ assert.equal(await page.locator('#output .lyric-line').nth(1).locator('[data-hanja]').count(),0);
+ console.log('Verified Hanja roots, adverb and native veto');
  console.log('Verified revision, analyzer, dictionary, stanza, homograph, object, vector, synonym and E5 readings on '+base.href);
 }finally{await browser.close();}

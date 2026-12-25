@@ -41,3 +41,6 @@ for surface, lemmas in sorted(forms.items()):
 for key, index in shards.items():
     (out / "forms" / (key + ".json")).write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
 print(f"Indexed {len(forms)} attested forms in {len(shards)} shards")
+
+from build_origins import build as build_origins
+build_origins(out, *sys.argv[2:])

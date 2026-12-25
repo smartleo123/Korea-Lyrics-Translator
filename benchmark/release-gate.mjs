@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 
@@ -29,7 +30,15 @@ for(let k=1;k<=Math.min(gains.length,regressions.length);k++){
  term*= (discordant-k+1)/k;
  tail+=term;
 }
-const report={revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
+// A small fixed regression panel for every deployment. The fresh XML
+// evaluations are run separately and never fed into the released index.
+execFileSync(process.execPath,['benchmark/hanja.mjs','--lines'],{stdio:'inherit'});
+const hanja=json('benchmark/results/hanja-lines-metrics.json');
+const h=hanja.all.after;
+assert.equal(h.count,80);
+assert.equal(h.gold,54);
+assert.ok(h.hits>=40&&h.precision===1&&h.falsePositive===0,'Hanja spelling or native controls regressed');
+const report={hanja,revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
  exposure:baseline.exposure,passed:summary.passed,total:n,wilson95:[center-margin,center+margin],
  gains,regressions,mcnemarP:Math.min(1,2*tail),annotation,morphology,
  misses:rows.filter(row=>!row.pass).map(row=>({id:row.id,category:row.oracle?'ranking':row.definitionOracle?'definition-only':'label-absent'}))};

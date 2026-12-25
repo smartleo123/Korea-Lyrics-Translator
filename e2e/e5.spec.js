@@ -19,6 +19,8 @@ test('E5 downloads only on demand, runs locally and preserves edits when toggled
  page.on('request',r=>{if(r.url().includes('/e5/'))requests.push(r.url());});
  await basic(page);
  expect(requests).toHaveLength(0);
+ const original=page.locator('#output [data-hanja="甁"]').filter({hasText:'병(瓶子)〔甁〕'});
+ await expect(original).toBeVisible();
  const start=Date.now(),button=page.locator('#e5Run');
  await button.click();
  const time=page.locator('#output [data-translation-source="KRDICT-predicate"]').filter({hasText:'흘렀어'});
@@ -31,7 +33,8 @@ test('E5 downloads only on demand, runs locally and preserves edits when toggled
  expect(requests.every(url=>url.startsWith('http://127.0.0.1:4173/e5/')&&!url.includes('?'))).toBe(true);
  await button.click();
  await expect(page.locator('#output')).toContainText('흘렀어(流逝)');
- await expect(page.locator('#output')).toContainText('병(病)');
+ await expect(bottle).toHaveCount(0);
+ await expect(original).toBeVisible();
  await button.click();
  await expect(bottle).toBeVisible();
  expect(requests).toHaveLength(5);

@@ -1,4 +1,4 @@
-import {displayAnnotation} from "./contextual-meaning.js";
+import {presentation} from "./hanja-origin.js";
 // A real PDF download (rather than a print dialog). html2pdf renders the
 // existing annotations in the browser; no lyrics are sent to a PDF server.
 function pdfName(title){
@@ -20,14 +20,24 @@ export function buildPdfContent(document,lines,{title="韓語歌詞詞源對照"
   for(const part of lines[i]){
    if(part.type==="plain"){line.append(document.createTextNode(part.text));continue;}
    const word=document.createElement("span");
-   word.style.color=part.type==="hanja"?"#ff667e":part.type==="loan"?"#c69bff":"#f7f9ff";
-   word.textContent=part.text;
-   const annotation=displayAnnotation(part);
+   const {kind,annotation,head,tail,suffix}=presentation(part);
+   word.style.color=kind==="hanja"?"#ff667e":kind==="loan"?"#c69bff":"#f7f9ff";
+   word.textContent=head;
+   if(tail){
+    const ending=document.createElement("span");
+    ending.style.color="#f7f9ff";ending.textContent=tail;word.append(ending);
+   }
    if(annotation){
     const gloss=document.createElement("small");
     gloss.style.cssText="font-size:.76em;opacity:.88;";
     gloss.textContent="("+annotation+")";
+    if(suffix)gloss.style.color="#cfdbed";
     word.append(gloss);
+    if(suffix){
+     const origin=document.createElement("small");
+     origin.style.cssText="font-size:.76em;opacity:.88;";
+     origin.textContent=suffix;word.append(origin);
+    }
    }
    line.append(word);
   }
