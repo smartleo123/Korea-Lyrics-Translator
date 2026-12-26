@@ -144,3 +144,20 @@ test('a rare homophone is a candidate in the details until supported by usage',(
  assert.equal(presentation(p).kind,'hanja');
  assert.equal(presentation(p).annotation,'時間');
 });
+
+test('a Korean cue cannot resurrect a homograph rejected by a supplied subtitle',()=>{
+ const p={...part('거리','街道','ambiguous'),dictionaryEvidence:{lemma:'거리',context:'走在街道上',hanja:'距離',
+  senses:[{entryId:31,pos:'명사',labels:['大街']},{entryId:32,pos:'명사',labels:['距離']}]}};
+ const [view]=render([p,part(' ','','plain'),part('멀어')],[['거리','NNG'],[' ','SP'],['멀','VA'],['어','EF']]);
+ assert.equal(view.kind,'ambiguous');
+ assert.equal(view.annotation,'街道');
+});
+
+test('a grade prior cannot replace an established competing translation',()=>{
+ const database={...db,nouns:{국가:[[1,'國家',2],[2,'國歌',0]]}};
+ const p={...part('국가','國歌','ambiguous'),dictionaryEvidence:{lemma:'국가',senses:[
+  {entryId:1,pos:'명사',labels:['國家']},{entryId:2,pos:'명사',labels:['國歌']}]}};
+ annotateOrigins([p],[{text:'국가',pos:'NNG',start:0,end:2}],database,old);
+ assert.equal(presentation(p).annotation,'國歌');
+ assert.equal(presentation(p).kind,'ambiguous');
+});

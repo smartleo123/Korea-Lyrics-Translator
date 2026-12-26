@@ -58,13 +58,17 @@ function resolve(word,part,db,legacy,pos,tokens){
     e.preference?.strong||e.preference?.reason==='example'?e.preference.sense:null;
    // A literal translation may select a documented sense ID. It must
    // never supply the spelling itself or overturn stronger Korean evidence.
-   if(!sense&&part.gloss?.length>=2&&e.context?.includes(part.gloss)){
+   // A refined translation can be a synonym absent from the raw labels.
+   // Respect the explicit rejection of a homograph on subtitle reranking.
+   if(!semantic&&e.hanja&&part.type==='ambiguous'&&part.gloss!==e.hanja&&e.context)return null;
+   if(!semantic&&part.gloss?.length>=2&&e.context?.includes(part.gloss)){
     const ids=new Set(e.senses?.filter(s=>s.pos==='명사'&&s.labels.includes(part.gloss)).map(s=>s.entryId));
     const aligned=rows.find(r=>ids.has(r[0]));
     if(ids.size===1&&aligned){
-     if(cue&&cue!==aligned[0])return null;
+     if((cue&&cue!==aligned[0])||(sense&&sense.entryId!==aligned[0]))return null;
      return {spelling:aligned[1],source:'sense',entry:aligned[0]};
     }
+    return null;
    }
    const row=rows.find(r=>r[0]===sense?.entryId);
    if(row){
@@ -81,7 +85,10 @@ function resolve(word,part,db,legacy,pos,tokens){
   }
   // A level prior alone cannot choose between native and Hanja senses.
   const common=rows.filter(r=>r[2]>0&&r[2]<=3);
-  if(!part.semantic&&common.length===1&&word.length>=2&&!values.has('')&&rows.filter(r=>r[2]).length===1)
+  // A frequency prior must not rewrite an already selected word meaning.
+  const different=e?.lemma===word&&e.senses?.some(s=>s.pos==='명사'&&s.entryId!==common[0]?.[0]&&
+    s.labels?.includes(part.gloss));
+  if(!different&&!part.semantic&&common.length===1&&word.length>=2&&!values.has('')&&rows.filter(r=>r[2]).length===1)
    return {spelling:common[0][1],source:'grade',entry:common[0][0]};
   return null;
  }
