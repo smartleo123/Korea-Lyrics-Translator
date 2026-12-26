@@ -1,4 +1,4 @@
-"""Prepare a noun spelling panel from a separate dictionary. No text is shipped."""
+"""Prepare held-out example panels. The standard dictionary also supplies lexical data in v2."""
 from collections import Counter
 from hashlib import sha256
 from pathlib import Path
@@ -29,24 +29,36 @@ for panel in ["cases","holdout","unseen"]:
 for row in Path("benchmark/lyric-contrasts.tsv").read_text().splitlines()[1:]:
     seen.add(normalize(row.split("\t")[1]))
 ending = r"(?:들)?(?:은|는|이|가|을|를|과|와|의|에|도|만|으로|로|에서|에게|까지|처럼|에는|에서만|에도|부터|이다|였다|이었다)?(?![가-힣])"
-final = "--final" in sys.argv
-followup = "final" if final else "fresh" if "--fresh" in sys.argv else None
+stages = ["fresh", "final", "browser", "transfer", "reserve"]
+followup = next((k for k in stages if "--" + k in sys.argv), None)
 pools = {followup: []} if followup else {"dev": [], "test": []}
 excluded = set()
 if followup:
-    for key in (["dev", "test", "fresh"] if final else ["dev", "test"]):
+    for key in ["dev", "test"] + stages[:stages.index(followup)]:
         for row in json.loads((ROOT / f"hanja-{key}.json").read_bytes()):
             excluded.add(row["word"])
             seen.add(normalize(row["source"]))
+    if followup == "reserve":
+        for row in json.loads((ROOT / "hanja-wiki.json").read_bytes()):
+            excluded.add(row["word"])
+            seen.add(normalize(row["source"]))
     examples = Path("benchmark/hanja-lines.tsv").read_text().splitlines()[1:]
-    if final:
+    if followup in ("browser", "transfer", "reserve"):
+        examples += Path("benchmark/hanja-lines-final.tsv").read_text().splitlines()[1:]
+    if followup != "fresh":
         examples += Path("benchmark/hanja-lines-fresh.tsv").read_text().splitlines()[1:]
+    if followup == "reserve":
+        examples += Path("benchmark/hanja-lines-transfer.tsv").read_text().splitlines()[1:]
     for line in examples:
         word, _, sentence = line.split("\t")
         excluded.add(word)
         seen.add(normalize(sentence))
 checksum = sha256()
-for number in range(15000 if final else 10000 if followup else 5000, 436579, 20000):
+first = {None: 5000, "fresh": 10000, "final": 15000, "browser": 20000, "transfer": 5000, "reserve": 5000}
+numbers = list(range(first[followup], 436579, 5000 if followup in ("transfer", "reserve") else 20000))
+if followup in ("browser", "transfer", "reserve"):
+    numbers.append(436578)
+for number in numbers:
     name = f"{number:06d}.xml"
     path = CACHE / name
     if not path.exists():
@@ -78,6 +90,8 @@ for number in range(15000 if final else 10000 if followup else 5000, 436579, 200
                 continue
         for ex in w.findall("pos_info[pos='명사']/comm_pattern_info/sense_info/example_info"):
             source = (ex.findtext("example") or "").strip()
+            if followup == "browser" and len(source.split()) > 6:
+                continue
             if ex.find("source") is not None or len(source)>85 or len(source.split())<3 or re.search("[㐀-鿿]",source):
                 continue
             matches = list(re.finditer(r"(?<![가-힣])"+word+ending,source))
@@ -90,14 +104,18 @@ for number in range(15000 if final else 10000 if followup else 5000, 436579, 200
             split = "dev" if int(digest("origin:v1:"+word)[:8],16)%3==0 else "test"
             pools[followup or split].append(dict(source=source,word=word,gold=gold,start=matches[0].start(),id=item.findtext("target_code")))
             break
-expected = ('33e442b427a2930507ce9d0605bfa7b305f63e4afd0627357f39be05cbf19d2b' if final else
+expected = ('18db8741d78dfb40fefee86c0d6c6192ebabc496dcb162065fde60c4fa21325e' if followup in ('transfer', 'reserve') else
+            'd70be43a6abc1361a5965e62bbdbfb38e36cd05b1683952ce13fc7338ac62be4' if followup == 'browser' else
+            '33e442b427a2930507ce9d0605bfa7b305f63e4afd0627357f39be05cbf19d2b' if followup == 'final' else
             '7785421fb99f1c2c3741c17052705755e8c51e8d9aee1b2b79f0ab47f854733b' if followup else
             '1da384f2a18c2b168799ec17191b67cca79b9150fcce66d73cc321dd6233a6ce')
 if checksum.hexdigest() != expected:
     raise ValueError('Unexpected XML snapshot')
 for split, rows in pools.items():
     rows.sort(key=lambda r:digest("panel:v1:"+r["id"]))
-    rows=rows[:1200 if split=="dev" else 3000]
+    if split in ("transfer", "browser", "reserve"):
+        rows = list({r["word"]: r for r in rows}.values())
+    rows = rows[:{"dev": 1200, "transfer": 5000, "reserve": 5000}.get(split, 3000)]
     data=json.dumps(rows,ensure_ascii=False,separators=(",",":"))
     (ROOT/f"hanja-{split}.json").write_text(data)
     print(split,len(rows),len(set(r["word"] for r in rows)),digest(data),Counter(bool(r["gold"]) for r in rows))

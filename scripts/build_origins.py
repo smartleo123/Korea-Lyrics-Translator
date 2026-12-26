@@ -1,4 +1,5 @@
 """Build a separate, ID-aligned Korean orthography index. Never infer it from zh."""
+from standard_origins import ARCHIVE, NOTICE, build_standard
 from collections import defaultdict, Counter
 from hashlib import sha256
 from io import BytesIO
@@ -38,10 +39,43 @@ def verified(source, local):
     return data
 
 
+def neighbors(word, entry):
+    # Keep only one adjacent word in a short dictionary phrase. The side
+    # and grammatical particle are significant. Never learn from sentences.
+    for phrase in re.findall(r'att="type" val="구"\s*/>\s*<feat att="example" val="([^"]+)"', entry):
+        terms = phrase.rstrip('. ').split()
+        if len(terms) != 2:
+            continue
+        left, right = terms
+        if right == word and re.fullmatch('[가-힣]{2,6}', left):
+            yield '<' + left
+        if left.startswith(word) and re.fullmatch('[가-힣]{2,7}', right):
+            suffix = left[len(word):]
+            if suffix not in ('', '가', '이', '을', '를', '에', '의', '에서', '으로', '로'):
+                continue
+            if right in ('있다', '없다', '되다', '하다', '좋다', '크다', '나다', '가다', '보다'):
+                continue
+            stem = right[:-1] if right.endswith('다') else right
+            yield suffix + '>' + stem
+
+
+def phrase_index(nouns, phrases, collisions):
+    packed = {}
+    for word, rows in nouns.items():
+        if len(word) < 2 or (len(rows) == 1 and word not in collisions):
+            continue
+        choices = defaultdict(set)
+        for code, _, _ in rows:
+            for cue in phrases.get(code, ()):
+                choices[cue].add(code)
+        retained = {cue: next(iter(ids)) for cue, ids in choices.items() if len(ids) == 1}
+        if retained:
+            packed[word] = retained
+    return packed
+
+
 def origins(archive):
-    # Some XML examples contain invalid control characters. Read only entry
-    # headers, never examples, translations, pronunciations or media links.
-    result = {}
+    result, phrases = {}, {}
     with tarfile.open(fileobj=BytesIO(archive), mode='r:gz') as tar:
         for f in tar:
             if not f.name.endswith('.xml'):
@@ -54,9 +88,11 @@ def origins(archive):
                 if lemma and attrs.get('lexicalUnit') == '단어':
                     key = (lemma[1], attrs.get('partOfSpeech'), int(header.partition('"')[0]))
                     result[key] = attrs.get('origin', '')
+                    if key[1] == '명사':
+                        phrases[key[2]] = set(neighbors(key[0], entry))
     if len(result) != 50031:
         raise ValueError('Incomplete KRDICT headers')
-    return result
+    return result, phrases
 
 
 def canonical(form):
@@ -64,8 +100,8 @@ def canonical(form):
     return form if re.fullmatch('[㐀-鿿]+', form) else ''
 
 
-def build(out, xml=None, txt=None):
-    source = origins(verified(XML, xml))
+def build(out, xml=None, txt=None, standard=None):
+    source, phrases = origins(verified(XML, xml))
     text = verified(TXT, txt).decode()
     # Preserve Korean orthography. Standardize only graphic variants, not
     # semantic pairs such as 記/紀 or 機/器.
@@ -160,18 +196,25 @@ def build(out, xml=None, txt=None):
             if cues:
                 context[code] = ''.join(cues)
     modifiers = {w: next(iter(s)) for w, s in other.items() if len(s) == 1 and '' not in s}
-    index = dict(version=1, revision=out.name, nouns=nouns, predicates=only,
+    index = dict(version=2, revision=out.name, nouns=nouns, predicates=only,
                  extra=extra, collisions=collisions, common=common, modifiers=modifiers, context=context, unaligned=unaligned)
-    path = out / 'origins-v1.json'
+    index["phrases"] = phrase_index(nouns, phrases, collisions)
+    build_standard(verified(ARCHIVE, standard), index)
+    for word in missing:
+        spelling = index['standard'].get(word)
+        if spelling:
+            nouns[word][0][1] = spelling
+    path = out / 'origins-v2.json'
     path.write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
-    notice = f"""Korean orthography index · origins-v1.json
-Nouns and predicates (selected and aligned by lemma, part of speech and entry ID)
+    notice = f"""Korean orthography index · origins-v2.json
+Nouns, predicates and adjacent phrase terms (selected and aligned by lemma, part of speech and entry ID)
 국립국어원 한국어기초사전 https://krdict.korean.go.kr/
 https://github.com/spellcheck-ko/korean-dict-nikl-krdict/tree/{KR}
 https://github.com/basickorean/basickorean-vocab/tree/{out.name}
 Adapted KRDICT data is licensed under CC BY-SA 2.0 KR
 https://creativecommons.org/licenses/by-sa/2.0/kr/
 
+{NOTICE}
 Supplementary conversions and collision flags (filtered and NFC normalized)
 {TXT[0]}
 """

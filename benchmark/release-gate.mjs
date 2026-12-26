@@ -37,8 +37,16 @@ const hanja=json('benchmark/results/hanja-lines-metrics.json');
 const h=hanja.all.after;
 assert.equal(h.count,80);
 assert.equal(h.gold,54);
-assert.ok(h.hits>=40&&h.precision===1&&h.falsePositive===0,'Hanja spelling or native controls regressed');
-const report={hanja,revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
+assert.ok(h.hits>=43&&h.precision===1&&h.falsePositive===0,'Hanja spelling or native controls regressed');
+// The transfer lines are now regression cases. Future evaluations must
+// use a different frozen panel when estimating generalization.
+execFileSync(process.execPath,['benchmark/hanja.mjs','--lines-transfer'],{stdio:'inherit'});
+const transfer=json('benchmark/results/hanja-lines-transfer-metrics.json');
+const t=transfer.all.after;
+assert.equal(t.count,76);
+assert.equal(t.gold,48);
+assert.ok(t.hits>=41&&t.claims-t.hits<=1&&t.falsePositive===0,'Transfer lines regressed');
+const report={hanja,transfer,revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
  exposure:baseline.exposure,passed:summary.passed,total:n,wilson95:[center-margin,center+margin],
  gains,regressions,mcnemarP:Math.min(1,2*tail),annotation,morphology,
  misses:rows.filter(row=>!row.pass).map(row=>({id:row.id,category:row.oracle?'ranking':row.definitionOracle?'definition-only':'label-absent'}))};

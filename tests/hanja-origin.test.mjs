@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {annotateOrigins,decodeOrigins,displayKind,presentation,originDescription} from '../src/hanja-origin.js';
 
 const db=decodeOrigins({
- version:1,revision:'r',collisions:{시간:4},context:{31:'산책',32:'멀어'},
+ version:2,verifiedLong:{},phrases:{},standard:{},contrast:{},revision:'r',collisions:{시간:4},context:{31:'산책',32:'멀어'},
  nouns:{시간:[[10,'時間',1]],기적:[[11,'奇跡',3]],노래:[[12,'',1]],운명:[[20,'運命',3],[21,'殞命',0]],
   거리:[[31,'',1],[32,'距離',1]],사랑:[[41,'',1],[42,'舍廊',0]],밤:[[51,'',1],[52,'',0]]},
  predicates:{사랑하다:'',소중하다:'所重',변하다:'變'},modifiers:{MAG영원히:'永遠'},
@@ -160,4 +160,90 @@ test('a grade prior cannot replace an established competing translation',()=>{
  annotateOrigins([p],[{text:'국가',pos:'NNG',start:0,end:2}],database,old);
  assert.equal(presentation(p).annotation,'國歌');
  assert.equal(presentation(p).kind,'ambiguous');
+});
+
+test('a local collocation selects each occurrence by side and case particle',()=>{
+ const database={...db,nouns:{사과:[[1,'謝過',3],[2,'沙果',1]]},
+  phrases:{사과:{'<빨간':2,'를>받':1}}};
+ const tokens=[
+  ['빨간','VA',0],['사과','NNG',3],['와','JC',5],['사과','NNG',7],['를','JKO',9],['받','VV',11]
+ ].map(([text,pos,start])=>({text,pos,start,end:start+text.length}));
+ const parts=[part('빨간 ','','plain'),part('사과와'),part(' ','','plain'),part('사과를'),part(' ','','plain'),part('받아')];
+ annotateOrigins(parts,tokens,database,old);
+ assert.equal(parts[1].origin.spelling,'沙果');
+ assert.equal(parts[3].origin.spelling,'謝過');
+ assert.equal(presentation(parts[3]).tail,'를');
+ tokens[4].text='가';
+ annotateOrigins(parts,tokens,database,old);
+ assert.ok(!parts[3].origin?.spelling);
+ parts[1].dictionaryEvidence={lemma:'사과',context:'道歉',senses:[{pos:'명사',entryId:1,labels:['道歉']}]};
+ parts[1].gloss='道歉';
+ annotateOrigins(parts,tokens,database,old);
+ assert.equal(parts[1].origin.spelling,'謝過');
+});
+
+test('recover an attested compound split at an internal particle but never consume a trailing particle',()=>{
+ const database={...db,standard:{위로연:'慰勞宴',위로연을:'慰勞宴乙'}};
+ const tokens=[['위','NNG'],['로','JKB'],['연','NNG'],['을','JKO']]
+  .map(([text,pos],start)=>({text,pos,start,end:start+1}));
+ const parts=[part('위로'),part('연을')];
+ annotateOrigins(parts,tokens,database,old);
+ assert.equal(parts[0].origin.spelling,'慰勞');
+ assert.equal(parts[1].origin.spelling,'宴');
+ assert.equal(presentation(parts[1]).tail,'을');
+ parts[1].source='custom';
+ annotateOrigins(parts,tokens,database,old);
+ assert.ok(!parts[0].origin?.spelling);
+ assert.equal(parts[1].origin,undefined);
+});
+
+test('unique standard forms respect names and explicit native entries',()=>{
+ const database={...db,standard:{노래:'老來',서광:'曙光'}};
+ for(const [text,pos,expected] of [['노래','NNG',''],['서광','NNP',''],['서광','NNG','曙光']]){
+  const p=part(text);
+  annotateOrigins([p],[{text,pos,start:0,end:2}],database,old);
+  assert.equal(p.origin?.spelling||'',expected);
+ }
+ assert.throws(()=>decodeOrigins({...database,version:1},'r'));
+ assert.throws(()=>decodeOrigins({...database,contrast:null},'r'));
+});
+
+test('definition evidence requires aligned pairs, one reading and a nearby cue',()=>{
+ const database={...db,contrast:{선수:[['選手','경기운동',1],['船首','선박',1]]}};
+ for(const [terms,start,expected] of [[['경기'],3,'選手'],[['선박'],3,'船首'],[['기운'],3,''],
+    [['경기','선박'],3,''],[['경기'],30,''],[['선수','경기'],3,'']]){
+  const p=part('선수');
+  const tokens=[{text:'선수',start:0,end:2,pos:'NNG'},
+   ...terms.map((text,i)=>({text,start:start+i*3,end:start+i*3+2,pos:'NNG'}))];
+  annotateOrigins([p],tokens,database,old);
+  assert.equal(p.origin?.spelling||'',expected);
+ }
+});
+
+test('a name cluster needs evidence beyond a common spelling prior',()=>{
+ const database={...db,common:{시간:1},contrast:{시간:[['時間','',1],['時艱','',1]]},context:{10:'시계'}};
+ const p=part('시간');
+ const tokens=['민수','유나','시간'].map((text,i)=>({text,pos:i===2?'NNG':'NNP',start:i*3,end:i*3+2}));
+ const parts=[part('민수 유나 ','','plain'),p];
+ annotateOrigins(parts,tokens,database,old);
+ assert.equal(p.origin.candidate,'時間');
+ assert.equal(p.origin.spelling,'');
+ tokens.push({text:'시계',pos:'NNG',start:9,end:11});
+ parts.push(part(' 시계','','plain'));
+ annotateOrigins(parts,tokens,database,old);
+ assert.equal(p.origin.spelling,'時間');
+});
+
+test('proper place needs agreement plus an adjacent locative particle',()=>{
+ const database={...db,standard:{한라산:'漢拏山'},verifiedLong:{한라산:'place'}};
+ const p=part('한라산에');
+ const tokens=[{text:'한라산',pos:'NNP',start:0,end:3}];
+ annotateOrigins([p],tokens,database,old);
+ assert.ok(!p.origin?.spelling);
+ tokens.push({text:'에',pos:'JKB',start:3,end:4});
+ annotateOrigins([p],tokens,database,old);
+ assert.equal(p.origin.spelling,'漢拏山');
+ assert.equal(presentation(p).tail,'에');
+ annotateOrigins([p],tokens,{...database,verifiedLong:{}},old);
+ assert.ok(!p.origin?.spelling);
 });
