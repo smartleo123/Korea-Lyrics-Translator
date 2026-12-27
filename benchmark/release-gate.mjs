@@ -45,8 +45,14 @@ const transfer=json('benchmark/results/hanja-lines-transfer-metrics.json');
 const t=transfer.all.after;
 assert.equal(t.count,76);
 assert.equal(t.gold,48);
-assert.ok(t.hits>=41&&t.claims-t.hits<=1&&t.falsePositive===0,'Transfer lines regressed');
-const report={hanja,transfer,revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
+assert.ok(t.hits>=42&&t.claims===t.hits&&t.falsePositive===0,'Transfer lines regressed');
+execFileSync(process.execPath,['benchmark/hanja.mjs','--lines-contrast'],{stdio:'inherit'});
+const contrast=json('benchmark/results/hanja-lines-contrast-metrics.json');
+const c=contrast.all.after;
+assert.equal(c.count,72);
+assert.equal(c.gold,49);
+assert.ok(c.hits>=41&&c.claims-c.hits<=1&&c.falsePositive===0,'Contrast lines regressed');
+const report={hanja,transfer,contrast,revision:process.env.GITHUB_SHA||null,baseline:baseline.revision,
  exposure:baseline.exposure,passed:summary.passed,total:n,wilson95:[center-margin,center+margin],
  gains,regressions,mcnemarP:Math.min(1,2*tail),annotation,morphology,
  misses:rows.filter(row=>!row.pass).map(row=>({id:row.id,category:row.oracle?'ranking':row.definitionOracle?'definition-only':'label-absent'}))};

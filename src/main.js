@@ -127,7 +127,7 @@ async function loadOrigins(){
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),15000);
  try{
-  const response=await fetch(LOCAL_DICTIONARY+"origins-v2.json",{signal:controller.signal});
+  const response=await fetch(LOCAL_DICTIONARY+"origins-v3.json",{signal:controller.signal});
   if(!response.ok)throw Error("詞源索引 HTTP "+response.status);
   return decodeOrigins(await response.json(),DICTIONARY_REVISION);
  }catch(error){

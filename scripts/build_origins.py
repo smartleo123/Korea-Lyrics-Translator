@@ -96,7 +96,7 @@ def origins(archive):
 
 
 def canonical(form):
-    form = unicodedata.normalize('NFC', form)
+    form = unicodedata.normalize('NFC', form.replace('▽', ''))
     return form if re.fullmatch('[㐀-鿿]+', form) else ''
 
 
@@ -196,7 +196,7 @@ def build(out, xml=None, txt=None, standard=None):
             if cues:
                 context[code] = ''.join(cues)
     modifiers = {w: next(iter(s)) for w, s in other.items() if len(s) == 1 and '' not in s}
-    index = dict(version=2, revision=out.name, nouns=nouns, predicates=only,
+    index = dict(version=3, revision=out.name, nouns=nouns, predicates=only,
                  extra=extra, collisions=collisions, common=common, modifiers=modifiers, context=context, unaligned=unaligned)
     index["phrases"] = phrase_index(nouns, phrases, collisions)
     build_standard(verified(ARCHIVE, standard), index)
@@ -204,9 +204,9 @@ def build(out, xml=None, txt=None, standard=None):
         spelling = index['standard'].get(word)
         if spelling:
             nouns[word][0][1] = spelling
-    path = out / 'origins-v2.json'
+    path = out / 'origins-v3.json'
     path.write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':'), sort_keys=True))
-    notice = f"""Korean orthography index · origins-v2.json
+    notice = f"""Korean orthography index · origins-v3.json
 Nouns, predicates and adjacent phrase terms (selected and aligned by lemma, part of speech and entry ID)
 국립국어원 한국어기초사전 https://krdict.korean.go.kr/
 https://github.com/spellcheck-ko/korean-dict-nikl-krdict/tree/{KR}

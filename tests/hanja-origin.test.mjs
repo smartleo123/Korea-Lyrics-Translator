@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {annotateOrigins,decodeOrigins,displayKind,presentation,originDescription} from '../src/hanja-origin.js';
 
 const db=decodeOrigins({
- version:2,verifiedLong:{},phrases:{},standard:{},contrast:{},revision:'r',collisions:{시간:4},context:{31:'산책',32:'멀어'},
+ version:3,derived:{},verifiedLong:{},phrases:{},standard:{},contrast:{},revision:'r',collisions:{시간:4},context:{31:'산책',32:'멀어'},
  nouns:{시간:[[10,'時間',1]],기적:[[11,'奇跡',3]],노래:[[12,'',1]],운명:[[20,'運命',3],[21,'殞命',0]],
   거리:[[31,'',1],[32,'距離',1]],사랑:[[41,'',1],[42,'舍廊',0]],밤:[[51,'',1],[52,'',0]]},
  predicates:{사랑하다:'',소중하다:'所重',변하다:'變'},modifiers:{MAG영원히:'永遠'},
@@ -246,4 +246,84 @@ test('proper place needs agreement plus an adjacent locative particle',()=>{
  assert.equal(presentation(p).tail,'에');
  annotateOrigins([p],tokens,{...database,verifiedLong:{}},old);
  assert.ok(!p.origin?.spelling);
+});
+
+test('a typed adjective outranks the bare noun and hides its unrelated meaning',()=>{
+ const database={...db,derived:{VA초범하다:'超凡'},standard:{초범:'初犯'},nouns:{초범:[[73,'初犯',0]]}};
+ const p={...part('초범한','初犯'),dictionaryEvidence:{lemma:'초범'}};
+ const tokens=[{text:'초범',pos:'NNG',start:0,end:2},{text:'하',pos:'XSA',start:2,end:3}];
+ annotateOrigins([p],tokens,database,old);
+ assert.equal(presentation(p).annotation,'超凡');
+ assert.equal(presentation(p).suffix,'');
+ assert.equal(presentation(p).tail,'한');
+ assert.match(originDescription(p),/標準國語大辭典/);
+ assert.equal(p.gloss,'初犯');
+ const q=part('초범');
+ annotateOrigins([q],tokens.slice(0,1),database,old);
+ assert.equal(q.origin.spelling,'初犯');
+});
+
+test('registered inflections survive splitting, merged predicates and an unknown full form',()=>{
+ const database={...db,derived:{VV추단되다:'推斷',VA자연스럽다:'自然',MAG확실히:'確實',VV회모하다:'懷慕'}};
+ for(const [surface,rows,expected,tail] of [
+  ['추단된다',[['추단','NNG',0,2],['되','XSV',2,3]],'推斷','된다'],
+  ['자연스러운',[['자연스럽','VA',0,4]],'自然','스러운'],
+  ['확실히',[['확실','XR',0,2],['히','XSM',2,3]],'確實','히'],
+  ['회모하며',[['회모하며','NNG',0,4]],'懷慕','하며']
+ ]){
+  const p=part(surface);
+  const tokens=rows.map(([text,pos,start,end])=>({text,pos,start,end}));
+  annotateOrigins([p],tokens,database,old);
+  assert.equal(presentation(p).annotation,expected);
+  assert.equal(presentation(p).tail,tail);
+  p.source='custom';
+  annotateOrigins([p],tokens,database,old);
+  assert.equal(p.origin,undefined);
+ }
+});
+
+test('an undecided or native verb must not fall through to a similarly written noun',()=>{
+ const database={...db,derived:{VV정류하다:[['停留','정차'],['整流','전류']],VV가축하다:''},
+  standard:{정류:'整流',가축:'家畜'}};
+ for(const [word,cue,expected] of [['정류','',''],['정류','전류','整流'],['가축','','']]){
+  const p=part(word+'하다');
+  const tokens=[{text:word,pos:'NNG',start:0,end:2},{text:'하',pos:'XSV',start:2,end:3}];
+  if(cue)tokens.push({text:cue,pos:'NNG',start:5,end:7});
+  annotateOrigins([p,part(' '+cue,'','plain')],tokens,database,old);
+  assert.equal(p.origin?.spelling||'',expected);
+ }
+});
+
+test('a compound spaced as two nouns requires a registered full spelling',()=>{
+ const database={...db,nouns:{일기:[[7,'日氣',0],[8,'日記',0]]},extra:{일기예보:'日氣豫報'},
+  contrast:{일기:[['日氣','',1],['日記','',1]]}};
+ const p=part('일기');
+ const tokens=[{text:'일기',pos:'NNG',start:0,end:2},{text:'예보',pos:'NNG',start:3,end:5}];
+ for(const gap of [' ','.']){
+  annotateOrigins([p,part(gap,'','plain'),part('예보')],tokens,database,old);
+  assert.equal(p.origin?.spelling||'',gap===' '?'日氣':'');
+ }
+});
+
+test('a shared two-character term needs a distinct Hanja link at each end',()=>{
+ const database={...db,nouns:{열차:[[1,'列車',2]],기차:[[2,'汽車',1]],기적:[[3,'奇跡',3]]},
+  contrast:{열차:[['列車','기차',1],['列次','',1]],기적:[['汽笛','기차',1],['奇跡','',1]]}};
+ const p=part('기적');
+ const tokens=[{text:'열차',pos:'NNG',start:0,end:2},{text:'기적',pos:'NNG',start:3,end:5}];
+ for(const [link,expected] of [['汽車','汽笛'],['其次','奇跡']]){
+  database.nouns.기차[0][1]=link;
+  annotateOrigins([part('열차'),part(' ','','plain'),p],tokens,database,old);
+  assert.equal(p.origin.spelling,expected);
+ }
+});
+
+test('a split homograph uses an external clue, never its own fragments or a repeated target',()=>{
+ const database={...db,contrast:{선수:[['選手','경기',1],['船首','선박',1]]}};
+ const p=part('선수');
+ const tokens=[{text:'선',pos:'NNG',start:0,end:1},{text:'수',pos:'NNG',start:1,end:2},
+  {text:'경기',pos:'NNG',start:3,end:5}];
+ annotateOrigins([p,part(' 경기','', 'plain')],tokens,database,old);
+ assert.equal(p.origin.spelling,'選手');
+ annotateOrigins([p,part(' 경기 선수','', 'plain')],[...tokens,{text:'선수',pos:'NNG',start:6,end:8}],database,old);
+ assert.equal(p.origin,undefined);
 });

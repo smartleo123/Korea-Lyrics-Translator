@@ -1,7 +1,7 @@
 import {displayAnnotation,readableGloss} from './contextual-meaning.js';
 
 export function decodeOrigins(data,revision){
- if(data?.version!==2||data.revision!==revision||!data.verifiedLong||!data.phrases||!data.standard||!data.contrast||
+ if(data?.version!==3||!data.derived||data.revision!==revision||!data.verifiedLong||!data.phrases||!data.standard||!data.contrast||
     !data.nouns||!data.predicates||!data.extra||
     !data.collisions||!data.context||!data.modifiers)throw Error('詞源索引版本不符');
  return data;
@@ -66,8 +66,88 @@ function phraseSense(patterns,word,tokens,i,chars){
  return votes.size===1?[...votes][0]:null;
 }
 
+// A visibly split Korean noun can still carry the same contextual cues.
+// Anchor at the complete surface, skip internal fragments and never share
+// evidence across two occurrences of that surface.
+function localReading(options,word,tokens,i,chars,db){
+ const start=tokens[i].start,end=start+word.length;
+ if(!options||word.length<2||tokens.some(t=>t.start!==start&&(t.text===word||
+     (chars[t.start]===word[0]&&chars.slice(t.start,t.start+word.length).join('')===word))))return null;
+ const context=new Set();
+ for(const t of tokens){
+  if(t.start>=start&&t.start<end)continue;
+  if(Math.abs(t.start-start)>18||!/^(NNG|NNP|VV|VA|XR|MAG)$/.test(t.pos))continue;
+  if(t.text.length>=2)context.add(t.text.slice(0,2));
+  if(t.start===0||!/[가-힣]/.test(chars[t.start-1])){
+   const surface=chars.slice(t.start,t.start+2).join('');
+   if(/^[가-힣]{2}$/.test(surface))context.add(surface);
+  }
+ }
+ const votes=new Set();
+ for(const [spelling,cues] of options){
+  if([...context].some(term=>matches(cues,term)))votes.add(spelling);
+ }
+ for(const [entry,spelling] of db.nouns[word]||[]){
+  const cues=db.context[entry];
+  if(cues&&[...context].some(term=>matches(cues,term)))votes.add(spelling);
+ }
+ return votes.size===1?[...votes][0]:null;
+}
+
+// The spelling of a documented longer compound can identify a homograph
+// even when the user inserts a space between the nouns.
+function neighboringCompound(options,word,tokens,i,chars,db){
+ const t=tokens[i];
+ if(t.text!==word)return null;
+ const votes=new Set();
+ for(const side of [-1,1]){
+  const neighbor=tokens[i+side];
+  if(neighbor?.pos!=='NNG'||neighbor.text.length<2||neighbor.text===word)continue;
+  const left=side<0?neighbor:t,right=side<0?t:neighbor;
+  if(right.start<=left.end||!/^ +$/.test(chars.slice(left.end,right.start).join('')))continue;
+  const joined=left.text+right.text;
+  const full=db.standard[joined]??db.extra[joined];
+  if(!full||full.length!==joined.length)continue;
+  const form=side<0?full.slice(-word.length):full.slice(0,word.length);
+  if(options.some(r=>r[0]===form))votes.add(form);
+ }
+ return votes.size===1?[...votes][0]:null;
+}
+
+// A two-character bridge must both occur in the two definitions and
+// share a DIFFERENT Hanja with each endpoint. Mere topic overlap is weak.
+function familyReading(options,word,tokens,i,db){
+ if(tokens[i].text!==word||tokens.filter(t=>t.text===word).length!==1)return null;
+ const votes=new Set();
+ for(let j=Math.max(0,i-3);j<=Math.min(tokens.length-1,i+3);j++){
+  const neighbor=tokens[j];
+  if(neighbor.pos!=='NNG'||neighbor.text.length!==2||neighbor.text===word)continue;
+  const known=db.nouns[neighbor.text];
+  if(known?.length!==1||!known[0][1])continue;
+  const right=known[0][1];
+  const terms=db.contrast[neighbor.text]?.find(row=>row[0]===right)?.[1];
+  if(!terms)continue;
+  for(let k=0;k<terms.length;k+=2){
+   const link=terms.slice(k,k+2);
+   const entries=db.nouns[link];
+   if(link===word||link===neighbor.text||entries?.length!==1||!entries[0][1])continue;
+   const [a,b]=entries[0][1];
+   if(a===b||right.includes(a)===right.includes(b))continue;
+   const other=right.includes(a)?b:a;
+   for(const [form,cues] of options){
+    if(form.includes(other)&&matches(cues,link))votes.add(form);
+   }
+  }
+ }
+ return votes.size===1?[...votes][0]:null;
+}
+
 function resolve(word,part,db,legacy,pos,tokens,i,chars){
- const primary=resolvePrimary(word,part,db,legacy,pos,tokens);
+ // Count visible occurrences too. Kiwi may split just one of two
+ // homographs, leaving a single full token that would leak line-wide cues.
+ const repeated=word.length>=2&&chars.some((ch,k)=>ch===word[0]&&k!==tokens[i].start&&
+  chars.slice(k,k+word.length).join('')===word);
+ const primary=resolvePrimary(word,part,db,legacy,pos,repeated?[]:tokens);
  if(word.length<2||part.type==='loan')return primary;
  if(pos==='NNP'){
   const verified=db.verifiedLong[word],next=tokens[i+1];
@@ -80,7 +160,7 @@ function resolve(word,part,db,legacy,pos,tokens,i,chars){
  const rows=db.nouns[word];
  const evidence=part.dictionaryEvidence;
  const selected=part.semantic&&part.semantic.reason!=='grade';
- if(rows&&!evidence?.context&&!selected){
+ if(rows&&!evidence?.context&&(!selected||rows.length===1)){
   const code=phraseSense(db.phrases[word],word,tokens,i,chars);
   const row=code&&rows.find(r=>r[0]===code);
   if(row)return {spelling:row[1],source:'phrase',entry:code};
@@ -95,20 +175,39 @@ function resolve(word,part,db,legacy,pos,tokens,i,chars){
   }
   return standard?{spelling:standard,source:'standard'}:null;
  }
- if(!options)return primary;
+ if(!options||repeated)return primary;
  // Strong semantic and manual subtitle evidence has priority. Never turn
  // a native sense into Hanja just because another reference has a reading.
- if(part.semantic||evidence?.context||primary?.entry)return primary;
- const cue=definitionReading(options,tokens,word,i);
+ if(evidence?.context)return primary;
+ if(primary?.entry){
+  if(primary.spelling&&!part.semantic&&options.length>1){
+   const rival=definitionReading(options,tokens,word,i);
+   if(rival!==null&&rival!==primary.spelling)return null;
+  }
+  return primary;
+ }
+ if(part.semantic&&(!primary?.candidate||rows?.length!==1)){
+  if(primary?.source==='graded'){
+   const rival=definitionReading(options,tokens,word,i);
+   if(rival!==null&&rival!==primary.spelling)return {candidate:primary.spelling};
+  }
+  return primary;
+ }
+ const joined=rows?.length>1&&!rows.some(r=>!r[1])&&neighboringCompound(options,word,tokens,i,chars,db);
+ const aligned=joined&&rows.find(r=>r[1]===joined);
+ if(aligned)return {spelling:joined,source:'joined',entry:aligned[0]};
+ const direct=definitionReading(options,tokens,word,i)??localReading(options,word,tokens,i,chars,db);
+ const cue=direct??familyReading(options,word,tokens,i,db);
  if(cue!==null){
   if(!cue)return null;
+  if(part.semantic&&primary?.candidate!==cue)return primary;
   const entry=rows?.find(r=>r[1]===cue)?.[0];
   if(rows&&!entry&&rows.some(r=>!r[1]))return primary;
   // A single definition term cannot resolve a conflict with multiple
   // known learner senses when the new spelling belongs to none of them.
   if(rows?.length>1&&!entry)return null;
   if(primary?.source==='cue'&&primary.spelling!==cue)return null;
-  return {spelling:cue,source:'definition',entry};
+  return {spelling:cue,source:direct?'definition':'family',entry};
  }
  if(!rows)return primary?.source==='both'?primary:null;
  // In a cluster of names, a common-word prior often selects an unrelated
@@ -225,6 +324,77 @@ function compound(chars,tokens,i,db){
  return match;
 }
 
+function typedRoot(word,lemma,tag,tokens,i,chars,db){
+ const record=db.derived[tag+lemma];
+ const primary=tag==='MAG'?db.modifiers[tag+lemma]:db.predicates[tag+lemma]??db.predicates[lemma];
+ if(primary!==undefined)return {word,spelling:primary,source:tag==='MAG'?'modifier':'predicate'};
+ if(record===undefined)return null;
+ if(typeof record==='string')return {word,spelling:record,source:'derived'};
+ // Evidence from a related noun is useful only if that same spelling
+ // exists for this specific verb or adjective.
+ const direct=localReading(record,word,tokens,i,chars,db);
+ const options=db.contrast[word];
+ const noun=options&&localReading(options,word,tokens,i,chars,db);
+ const cue=direct??noun;
+ const matched=cue&&record.some(([form])=>form===cue);
+ const conflict=direct&&noun&&direct!==noun;
+ return {word,spelling:matched&&!conflict?cue:'',source:'derivedContext'};
+}
+
+// Only a complete Korean lemma can license an inflected root. Kiwi may
+// emit a single predicate, a derivational suffix or a separate final verb.
+function derivedRoot(chars,tokens,i,db){
+ const start=tokens[i].start;
+ for(let k=i;k<tokens.length;k++){
+  const t=tokens[k];
+  if(t.end-start>9||(k>i&&tokens[k-1].end!==t.start))break;
+  if(t.pos==='MAG'&&k===i&&t.text.endsWith('히')){
+   if(db.modifiers['MAG'+t.text]||chars.slice(start,t.end).join('')!==t.text)return null;
+   return typedRoot(t.text.slice(0,-1),t.text,'MAG',tokens,i,chars,db);
+  }
+  if(/^(VV|VA|XSA|XSV)$/.test(t.pos)){
+   const tag=t.pos==='XSA'||t.pos==='VA'?'VA':'VV';
+   const suffix=['스럽','하','되'].find(s=>t.text.endsWith(s));
+   if(!suffix)return null;
+   const word=chars.slice(start,t.start).join('')+t.text.slice(0,-suffix.length);
+   const lemma=word+suffix+'다';
+   if(word.length<2||chars.slice(start,start+word.length).join('')!==word)return null;
+   if(!/^[가-힣]+$/.test(word))return null;
+   return typedRoot(word,lemma,tag,tokens,i,chars,db);
+  }
+  if(t.pos==='XSM'&&t.text==='히'){
+   const word=chars.slice(start,t.start).join('');
+   return typedRoot(word,word+'히','MAG',tokens,i,chars,db);
+  }
+  if(!/^(NNG|NNP|XR|XPN|XSN|NNB|NR|MM)$/.test(t.pos))break;
+ }
+ return null;
+}
+
+// A rare complete predicate may arrive as a single unknown noun, or with
+// a split inside its stem. Only recover attested whole derivations with an
+// explicit Korean ending. A conjunction like 하고 alone is not sufficient.
+const inflection=/^([가-힣]{2,6}?)(히|스럽(?:게|다|고|지)|스러(?:워|운|울|웠다)|(?:하|되)(?:다|여|였다|였던|며|면서|면|는|도록|지만|지|게|기|니까|려고|기로|고서|여도|여서|더니|거나)|했(?:다|어|던|고|지만|네|어요)|됐(?:다|어|던|고|네)|해(?:서|도|요|라|야)?)$/u;
+function surfaceDerivation(chars,tokens,i,db){
+ const first=tokens[i],start=first.start;
+ if(first.pos==='NNP'||first.pos==='IC')return null;
+ const run=chars.slice(start,start+13).join('').match(/^[가-힣]+/)?.[0];
+ const m=run&&inflection.exec(run);
+ if(!m||m[0].length===13)return null;
+ const [,word,tail]=m;
+ const suffix=tail==='히'?'히':tail.startsWith('스')?'스럽다':/^[되됐]/.test(tail)?'되다':'하다';
+ const lemma=word+suffix;
+ if(db.standard[run]||db.nouns[run]||db.modifiers['MAG'+run])return null;
+ if(suffix==='히'){
+  return typedRoot(word,lemma,'MAG',tokens,i,chars,db);
+ }
+ if(Object.hasOwn(db.predicates,lemma))return null;
+ const forms=new Set([db.derived['VV'+lemma],db.derived['VA'+lemma]].filter(s=>s!==undefined));
+ if([...forms].some(Array.isArray))return {word,spelling:'',source:'derived'};
+ if(forms.size!==1)return null;
+ return {word,spelling:[...forms][0],source:'derived'};
+}
+
 // Offsets are Unicode code points throughout. Preserve every edit boundary:
 // for a compound split by Kiwi each fragment gets its own aligned substring.
 export function annotateOrigins(parts,tokens,db,legacy){
@@ -248,13 +418,18 @@ export function annotateOrigins(parts,tokens,db,legacy){
   const part=parts[index];
   if(part.origin?.spelling||part.source==='custom'||part.type==='plain')continue;
   let end=first.end,j=i;
+  const derived=derivedRoot(chars,tokens,i,db)??surfaceDerivation(chars,tokens,i,db);
+  if(derived&&!derived.spelling)continue;
   const predicate=/^V/.test(first.pos);
   if(!predicate){
    while(tokens[j+1]?.start===end&&/^(?:NNG|NNP|XR|XSN|NNB|NR|XPN)$/.test(tokens[j+1].pos)&&
          tokens[j+1].text!=='들'&&tokens[j+1].end-start<=8)end=tokens[++j].end;
   }
   let word=chars.slice(start,end).join(''),lemma='';
-  if(predicate){
+  if(derived){
+   word=derived.word;
+   end=start+word.length;
+  }else if(predicate){
    if(!/[하되]$/.test(first.text))continue;
    lemma=first.text+'다';
    word=first.text.slice(0,-1);
@@ -264,8 +439,9 @@ export function annotateOrigins(parts,tokens,db,legacy){
   }
   if(!/^[가-힣]+$/.test(word)||chars.slice(start,end).join('')!==word)continue;
   let choice;
-  const whole=!predicate&&!lemma&&part.type!=='loan'&&compound(chars,tokens,i,db);
-  if(whole){
+  const whole=!derived&&!predicate&&!lemma&&part.type!=='loan'&&compound(chars,tokens,i,db);
+  if(derived)choice=derived;
+  else if(whole){
    word=whole.word;
    end=whole.end;
    choice={spelling:whole.spelling,source:'standard'};
@@ -295,7 +471,9 @@ export function annotateOrigins(parts,tokens,db,legacy){
    const p=parts[k];
    if(p.source==='custom'||p.type==='plain'||p.origin?.spelling||!/^[가-힣]+$/.test(p.text))break;
    const spelling=choice.spelling.slice(at-start,at-start+p.text.length);
-   updates.push([p,{spelling,word,full:choice.spelling,source:choice.source,entry:choice.entry,continuation:k!==index}]);
+   const staleNoun=derived&&p.dictionaryEvidence?.lemma===word&&db.nouns[word]?.every(r=>r[1]!==choice.spelling);
+   updates.push([p,{spelling,word,full:choice.spelling,source:choice.source,entry:choice.entry,
+    staleNoun:!!staleNoun,continuation:k!==index}]);
    at+=p.text.length;
   }
   if(at>=end)for(const [p,value] of updates)p.origin=value;
@@ -325,7 +503,7 @@ export function presentation(p){
    const labels=p.dictionaryEvidence.senses?.filter(s=>s.entryId===o.entry).flatMap(s=>s.labels)||[];
    if(!labels.includes(gloss))gloss=labels[0]||'';
   }
-  if(spelling&&(o.full!==spelling||(o.source==='definition'&&!o.entry&&p.dictionaryEvidence?.lemma===o.word)))gloss='';
+  if(spelling&&(o.staleNoun||o.full!==spelling||(['definition','family'].includes(o.source)&&!o.entry&&p.dictionaryEvidence?.lemma===o.word)))gloss='';
  }
  if(spelling)gloss=gloss.split(' · ').filter(label=>label.normalize('NFC')!==spelling).join(' · ');
  const annotation=gloss||spelling;
@@ -339,6 +517,10 @@ export function originDescription(p){
  if(o?.candidate)return '同音詞待確認，'+o.word+' 的可能寫法為 '+o.candidate;
  if(!o?.spelling)return '';
  const label={
+  derivedContext:'用言詞性與韓文釋義交叉核對',
+  derived:'標準國語大辭典詞性與詞根核對',
+  family:'關聯詞詞根交叉核對',
+  joined:'跨空格複合詞原字',
   verified:'標準國語大辭典與 libhangul 核對',
   phrase:'韓國語基礎詞典相鄰搭配',general:'常用義與專科詞核對',standard:'標準國語大辭典原語',definition:'韓文釋義搭配推定',
   predicate:'韓國語基礎詞典用言詞根',modifier:'韓國語基礎詞典詞性核對',

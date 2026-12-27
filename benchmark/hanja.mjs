@@ -1,6 +1,6 @@
 // Exact displayed Hanja, not a match against a Chinese gloss. No Chinese hints.
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -9,14 +9,20 @@ import {runPanel} from './panel-runner.mjs';
 import {displayAnnotation} from '../src/contextual-meaning.js';
 import {decodeOrigins,annotateOrigins,presentation} from '../src/hanja-origin.js';
 import {DICTIONARY_REVISION,LOCAL_DICTIONARY} from '../src/krdict.js';
-const db=decodeOrigins(JSON.parse(readFileSync('public/'+LOCAL_DICTIONARY+'origins-v2.json')),DICTIONARY_REVISION);
+const db=decodeOrigins(JSON.parse(readFileSync('public/'+LOCAL_DICTIONARY+'origins-v3.json')),DICTIONARY_REVISION);
 const old=new Map(Object.entries(JSON.parse(readFileSync('public/hanja-dict.json'))));
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const split=(process.argv[2]||'--dev').replace(/^--/,'');
 const reference=process.argv.find(arg=>arg.startsWith('--baseline='))?.slice(11);
 const prior=reference?await import(pathToFileURL(resolve(reference,'src/hanja-origin.js'))):null;
-const priorDb=reference?prior.decodeOrigins(JSON.parse(readFileSync(resolve(reference,'public',LOCAL_DICTIONARY,'origins-v1.json'))),DICTIONARY_REVISION):null;
+const priorVersion=reference&&existsSync(resolve(reference,'public',LOCAL_DICTIONARY,'origins-v2.json'))?'origins-v2':'origins-v1';
+const priorDb=reference?prior.decodeOrigins(JSON.parse(readFileSync(resolve(reference,'public',LOCAL_DICTIONARY,priorVersion+'.json'))),DICTIONARY_REVISION):null;
 const panels={
+ challenge:'f8ef2f967f3f90a897eb7cfd843687f72f64447fcfe3952d62616147ef70c1ab',
+ 'wiki-challenge':'afc9905f4b3123f9d595c02e3d818141225949f9ca01315caaf57c3afc10922a',
+ 'roots-dev':'0cf35330626e53786d31cf1117fafeb86209776e0a7fe105c5fe98525f369e61',
+ roots:'803d568cf261b836f6ef9277106e2a1b6955abade1d78f23a504480735514878',
+ 'lines-contrast':'424ee9c01dde8589b8c5e5779ac79d288504e118f9fc88fe5e63fa56b5cbe06d',
  reserve:'a7db6ea17a853284c71561246847bd691f0877166b932e127b2151bce74e983d',
  'wiki-reserve':'a8962ec3cf885fddc9d5947f7e50fc4ec896313812f87ec26056bc5024610cf6',
  browser:'1455ae1a7ce5cb71a192842780059536fb9cf76318a9e72a15af436d538c9fee',
@@ -42,6 +48,10 @@ const cases=split.startsWith('lines')?raw.toString().trimEnd().split('\n').slice
  return {word,gold,source,start:[...source.slice(0,source.indexOf(word))].length};
 }):JSON.parse(raw);
 assert.equal(new Set(cases.map(c=>c.source)).size,cases.length);
+for(const c of cases){
+ assert.equal([...c.source].slice(c.start,c.start+c.word.length).join(''),c.word);
+ assert.ok(!c.gold||c.gold.length===c.word.length);
+}
 function original(part){
  const visible=part.type==='hanja'&&(!part.semantic||part.semantic.gloss===part.gloss);
  return visible?displayAnnotation(part).split(' · ')[0]:'';
@@ -106,7 +116,7 @@ function comparison(filter){
   gained:b.filter((r,i)=>r.correct&&!a[i].correct).length,
   lost:b.filter((r,i)=>!r.correct&&a[i].correct).length};
 }
-const summary={split,baseline:prior?"origins-v1":"pre-origin",sha256:hash(raw),headwords:new Set(cases.map(c=>c.word)).size,
+const summary={split,baseline:prior?priorVersion:"pre-origin",sha256:hash(raw),headwords:new Set(cases.map(c=>c.word)).size,
  all:comparison(()=>true),
  existing:comparison(c=>old.has(c.word)),
  outsideOriginalLexicon:comparison(c=>!old.has(c.word)),
